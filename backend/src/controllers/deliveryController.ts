@@ -6,7 +6,7 @@ import prisma from '../services/prisma';
 import { emitOrderRealtimeEvent } from '../realtime/socket';
 import { pushToUser } from '../services/driverPush.service';
 import { recordFromDriver as recordCodFromDriver } from '../services/cod.service';
-import { calculateDeliveryDistance, getPlatformMaxDeliveryDistance } from '../services/platformDelivery.service';
+import { calculateDeliveryDistance, getPlatformMaxPickupDistance } from '../services/platformDelivery.service';
 
 // ==================== دوال مساعدة ====================
 
@@ -111,7 +111,7 @@ export const acceptOrder = async (
     // نشاط السائق — لا يقبل طلب متجر لا يعمل عنده
     const me = await prisma.user.findUnique({
       where: { id: driverId },
-      select: { restaurantId: true, storeId: true }
+      select: { restaurantId: true, storeId: true, lastLocationLat: true, lastLocationLng: true }
     });
 
     const businessScope: any = me?.restaurantId
@@ -1231,7 +1231,7 @@ export const getDriverOrders = async (
     // نشاط السائق — به نعرف أي طلبات غير معيَّنة يحقّ له رؤيتها
     const me = await prisma.user.findUnique({
       where: { id: driverId },
-      select: { restaurantId: true, storeId: true }
+      select: { restaurantId: true, storeId: true, lastLocationLat: true, lastLocationLng: true }
     });
 
     const businessScope: any = me?.restaurantId
@@ -1291,7 +1291,7 @@ export const getDriverOrders = async (
         creator: { select: { name: true, avatarUrl: true, phone: true } }
       }
     });
-    const platformDistanceLimit = businessScope ? 0 : await getPlatformMaxDeliveryDistance();
+    const platformDistanceLimit = businessScope ? 0 : await getPlatformMaxPickupDistance();
 
     const visibleOrders = businessScope || orders.length === 0
       ? orders
@@ -1300,12 +1300,12 @@ export const getDriverOrders = async (
           return orders.filter((order) => {
             if (order.assignedDriverId || order.deliveryProvider !== 'platform') return true;
             const business = order.restaurant || order.store;
-            if (!business?.latitude || !business?.longitude || order.deliveryLat == null || order.deliveryLng == null) return true;
+            if (!business?.latitude || !business?.longitude || me?.lastLocationLat == null || me.lastLocationLng == null) return true;
             return calculateDeliveryDistance(
+              me.lastLocationLat,
+              me.lastLocationLng,
               business.latitude,
-              business.longitude,
-              order.deliveryLat,
-              order.deliveryLng
+              business.longitude
             ) <= maxDistance;
           });
         })();

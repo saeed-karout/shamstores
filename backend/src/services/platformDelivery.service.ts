@@ -2,7 +2,7 @@ import prisma from './prisma';
 
 const DEFAULT_MAX_DELIVERY_DISTANCE_KM = 50;
 
-export const getPlatformMaxDeliveryDistance = async (): Promise<number> => {
+export const getPlatformMaxPickupDistance = async (): Promise<number> => {
   try {
     const setting = await prisma.extendedPlatformSetting.findUnique({
       where: { keyName: 'max_delivery_distance' },
@@ -15,6 +15,8 @@ export const getPlatformMaxDeliveryDistance = async (): Promise<number> => {
     return DEFAULT_MAX_DELIVERY_DISTANCE_KM;
   }
 };
+
+export const getPlatformMaxDeliveryDistance = getPlatformMaxPickupDistance;
 
 export const calculateDeliveryDistance = (
   fromLat: number,

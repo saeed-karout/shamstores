@@ -59,6 +59,7 @@ import DomainManager from '@/components/settings/DomainManager';
 import ShamCashSettingsTab, { PaymentSettingsValue } from '@/components/settings/ShamCashSettingsTab';
 import CheckoutOptionsSettings from '@/components/settings/CheckoutOptionsSettings';
 import VerificationSettingsCard from '@/components/settings/VerificationSettingsCard';
+import LocationPickerMap from '@/components/storefront/LocationPickerMap';
 
 // ==================== ثوابت التصميم الأساسية ====================
 const C = {
@@ -843,7 +844,20 @@ const StoreSettingsPage: React.FC = () => {
                 />
               </div>
             </div>
-            <p style={{ color: C.muted, fontSize: 12, marginTop: 8 }}>يمكنك الحصول على الإحداثيات من خرائط جوجل</p>
+            <LocationPickerMap
+              value={generalForm.latitude && generalForm.longitude ? {
+                lat: Number(generalForm.latitude),
+                lng: Number(generalForm.longitude),
+                address: generalForm.address
+              } : null}
+              onChange={(location) => setGeneralForm((prev) => ({
+                ...prev,
+                latitude: String(location.lat),
+                longitude: String(location.lng)
+              }))}
+              fallbackCenter={{ lat: 33.5138, lng: 36.2765 }}
+            />
+            <p style={{ color: C.muted, fontSize: 12, marginTop: 8 }}>استخدم GPS لتحديد موقعك الحالي أو اضغط على الخريطة واسحب الدبوس، ثم احفظ الإعدادات.</p>
           </div>
 
           <div style={{ marginTop: 20 }}>

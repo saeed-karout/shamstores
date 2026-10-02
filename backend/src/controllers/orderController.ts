@@ -15,7 +15,7 @@ import { canAcceptOrder } from '../services/orderQuota.service';
 import { validateSelection } from '../services/productOptions.service';
 import { createOrderPricer } from '../services/usdPricing.service';
 import { resolveCheckoutExtras, emailGiftPayer } from '../services/checkoutExtras.service';
-import { getPlatformMaxDeliveryDistance, calculateDeliveryDistance } from '../services/platformDelivery.service';
+import { getPlatformMaxPickupDistance } from '../services/platformDelivery.service';
 
 // ==================== دوال مساعدة ====================
 
@@ -138,6 +138,8 @@ const findBestDriver = async (
   businessId: string,
   deliveryLat?: number,
   deliveryLng?: number,
+  pickupLat?: number,
+  pickupLng?: number,
   scope: 'business' | 'platform' = 'business'
 ): Promise<any | null> => {
   try {
@@ -163,6 +165,16 @@ const findBestDriver = async (
         lastLocationUpdate: true
       }
     });
+
+    if (scope === 'platform' && pickupLat != null && pickupLng != null) {
+      const maxPickupDistance = await getPlatformMaxPickupDistance();
+      const nearbyDrivers = drivers.filter((driver) => {
+        if (driver.lastLocationLat == null || driver.lastLocationLng == null) return true;
+        return calculateDistance(driver.lastLocationLat, driver.lastLocationLng, pickupLat, pickupLng) <= maxPickupDistance;
+      });
+      if (nearbyDrivers.length === 0) return null;
+      drivers.splice(0, drivers.length, ...nearbyDrivers);
+    }
 
     if (drivers.length === 0) return null;
 
@@ -736,31 +748,14 @@ export const createOrder = async (req: AuthRequest, res: Response): Promise<void
         || deliverySettings?.usePlatformDelivery === true;
       deliveryProvider = usePlatformDelivery ? 'platform' : 'business';
 
-      const platformDistance = deliveryBusiness?.latitude != null && deliveryBusiness?.longitude != null &&
-        deliveryLat != null && deliveryLng != null
-        ? calculateDeliveryDistance(deliveryBusiness.latitude, deliveryBusiness.longitude, deliveryLat, deliveryLng)
-        : null;
-      const platformMaxDistance = await getPlatformMaxDeliveryDistance();
-      const platformDeliveryAllowed = platformDistance == null || platformDistance <= platformMaxDistance;
-
-      if (!platformDeliveryAllowed && usePlatformDelivery) {
-        res.status(400).json({
-          success: false,
-          error: `عنوان التوصيل خارج نطاق توصيل المنصة (${platformMaxDistance} كم)`
-        });
-        return;
-      }
-
       let bestDriver = usePlatformDelivery
-        ? platformDeliveryAllowed
-          ? await findBestDriver(deliveryBusinessType, deliveryBusinessId, deliveryLat, deliveryLng, 'platform')
-          : null
-        : await findBestDriver(deliveryBusinessType, deliveryBusinessId, deliveryLat, deliveryLng, 'business');
+        ? await findBestDriver(deliveryBusinessType, deliveryBusinessId, deliveryLat, deliveryLng, deliveryBusiness?.latitude ?? undefined, deliveryBusiness?.longitude ?? undefined, 'platform')
+        : await findBestDriver(deliveryBusinessType, deliveryBusinessId, deliveryLat, deliveryLng, deliveryBusiness?.latitude ?? undefined, deliveryBusiness?.longitude ?? undefined, 'business');
 
       // التوصيل الخاص بالنشاط هو الافتراضي، لكن غياب سائق محلي لا يترك
       // الطلب عالقاً: ينتقل تلقائياً إلى بركة سائقَي المنصة.
-      if (!bestDriver && !usePlatformDelivery && platformDeliveryAllowed) {
-        bestDriver = await findBestDriver(deliveryBusinessType, deliveryBusinessId, deliveryLat, deliveryLng, 'platform');
+      if (!bestDriver && !usePlatformDelivery) {
+        bestDriver = await findBestDriver(deliveryBusinessType, deliveryBusinessId, deliveryLat, deliveryLng, deliveryBusiness?.latitude ?? undefined, deliveryBusiness?.longitude ?? undefined, 'platform');
         deliveryProvider = 'platform';
       }
       if (bestDriver) {

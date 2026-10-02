@@ -2,6 +2,7 @@
 
 import prisma from './prisma';
 import firebaseService, { NotificationData } from './firebaseService';
+import { calculateDeliveryDistance, getPlatformMaxPickupDistance } from './platformDelivery.service';
 
 /**
  * إشعارات مندوبي التوصيل خارج التطبيق.
@@ -132,6 +133,9 @@ export const notifyDriversOfOrder = async (order: OrderLike): Promise<void> => {
       ? { restaurantId: businessId }
       : { storeId: businessId };
     const platformScope = { restaurantId: null, storeId: null };
+    const business = order.restaurantId
+      ? await prisma.restaurant.findUnique({ where: { id: order.restaurantId }, select: { latitude: true, longitude: true } })
+      : await prisma.store.findUnique({ where: { id: order.storeId! }, select: { latitude: true, longitude: true } });
     const localDrivers = forcePlatform ? [] : await prisma.user.findMany({
       where: { ...localScope, role: 'delivery_driver', isActive: true, isOnline: true },
       select: { id: true }
@@ -147,17 +151,31 @@ export const notifyDriversOfOrder = async (order: OrderLike): Promise<void> => {
         isOnline: true,
         fcmToken: { not: null }
       },
-      select: { id: true, fcmToken: true }
+      select: { id: true, fcmToken: true, lastLocationLat: true, lastLocationLng: true }
     });
 
+    const isPlatformScope = scope === platformScope;
+    const maxPickupDistance = isPlatformScope ? await getPlatformMaxPickupDistance() : 0;
+    const eligibleDrivers = isPlatformScope && business?.latitude != null && business.longitude != null
+      ? drivers.filter((driver) =>
+          driver.lastLocationLat == null || driver.lastLocationLng == null ||
+          calculateDeliveryDistance(
+            driver.lastLocationLat,
+            driver.lastLocationLng,
+            business.latitude!,
+            business.longitude!
+          ) <= maxPickupDistance
+        )
+      : drivers;
+
     const sent = await pushToDrivers(
-      drivers,
+      eligibleDrivers,
       { title: 'طلب متاح', body: `${body} — أوّل من يقبله يأخذه`, type: 'new_order', orderId: order.id },
       payload
     );
 
-    if (drivers.length > 0) {
-      console.log(`📣 إشعار بركة الطلبات: ${sent}/${drivers.length} للطلب ${order.orderNumber}`);
+    if (eligibleDrivers.length > 0) {
+      console.log(`📣 إشعار بركة الطلبات: ${sent}/${eligibleDrivers.length} للطلب ${order.orderNumber}`);
     }
   } catch (error) {
     console.error('notifyDriversOfOrder failed:', error);

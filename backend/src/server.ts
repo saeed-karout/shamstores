@@ -540,7 +540,7 @@ const seedPlatformSettings = async () => {
         { keyName: 'default_delivery_fee', value: '0', type: 'number', settingGroup: 'delivery', isPublic: true, isEditable: true, description: 'سعر التوصيل الافتراضي — يُضبط بالليرة السورية' },
         { keyName: 'free_delivery_threshold', value: '0', type: 'number', settingGroup: 'delivery', isPublic: true, isEditable: true, description: 'الحد الأدنى للتوصيل المجاني — بالليرة السورية، وصفر يعني بلا حدّ' },
         { keyName: 'estimated_delivery_time', value: '45', type: 'number', settingGroup: 'delivery', isPublic: true, isEditable: true, description: 'وقت التوصيل المتوقع بالدقائق' },
-        { keyName: 'max_delivery_distance', value: '50', type: 'number', settingGroup: 'delivery', isPublic: true, isEditable: true, description: 'أقصى مسافة لتوصيل المنصة بالكيلومتر' },
+        { keyName: 'max_delivery_distance', value: '50', type: 'number', settingGroup: 'delivery', isPublic: true, isEditable: true, description: 'أقصى مسافة بين سائق المنصة والمتجر لاستقبال الطلب بالكيلومتر' },
         
         // إعدادات الأمان
         { keyName: 'enable_2fa', value: 'false', type: 'boolean', settingGroup: 'auth', isPublic: false, isEditable: false, description: 'التحقق بخطوتين — غير مُنفَّذ بعد. المفتاح معطّل عمداً حتى لا يوحي بحماية غير موجودة' },
