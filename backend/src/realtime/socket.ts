@@ -25,6 +25,7 @@ export interface RealtimeOrderPayload {
   storeId?: string | null;
   createdBy?: string | null;
   assignedDriverId?: string | null;
+  deliveryProvider?: string | null;
 }
 
 export interface OrderRealtimeEventParams {
@@ -74,6 +75,8 @@ export const getOrderRoom = (orderId: string): string => `order:${orderId}`;
  * تذكرة دعم — كان يحتاج تحديث الصفحة يدوياً ليُرى.
  */
 export const ADMIN_ROOM = 'admins';
+/** غرفة السائقين الذين يعملون لصالح منصة التوصيل نفسها. */
+export const PLATFORM_DRIVERS_ROOM = 'platform:delivery-drivers';
 
 const extractToken = (socket: Socket): string | null => {
   const authToken = typeof socket.handshake.auth?.token === 'string' ? socket.handshake.auth.token : undefined;
@@ -153,13 +156,19 @@ const collectScopedRooms = (scope: RealtimeScope): string[] => {
 };
 
 const collectTargetRooms = (order: RealtimeOrderPayload): string[] => {
-  return collectScopedRooms({
+  const rooms = collectScopedRooms({
     restaurantId: order.restaurantId,
     storeId: order.storeId,
     createdBy: order.createdBy,
     assignedDriverId: order.assignedDriverId,
     orderId: order.id
   });
+
+  if (!order.assignedDriverId && order.deliveryProvider === 'platform') {
+    rooms.push(PLATFORM_DRIVERS_ROOM);
+  }
+
+  return Array.from(new Set(rooms));
 };
 
 const safeAcknowledge = (
@@ -202,12 +211,42 @@ const canAccessOrder = async (user: UserPayload, orderId: string): Promise<boole
   }
 };
 
-const bindConnectionHandlers = (socket: RealtimeSocket): void => {
-  const user = socket.data.user;
-  if (!user) {
+const bindConnectionHandlers = async (socket: RealtimeSocket): Promise<void> => {
+  const tokenUser = socket.data.user;
+  if (!tokenUser) {
     socket.disconnect(true);
     return;
   }
+
+  // JWT claims can outlive a driver's business assignment. Resolve the
+  // current record before joining scoped rooms so old tokens cannot retain
+  // access to platform-wide or business-specific order events.
+  const currentUser = await prisma.user.findUnique({
+    where: { id: tokenUser.id },
+    select: {
+      id: true,
+      email: true,
+      role: true,
+      restaurantId: true,
+      storeId: true,
+      isActive: true
+    }
+  });
+
+  if (!currentUser || !currentUser.isActive || currentUser.role !== tokenUser.role) {
+    socket.disconnect(true);
+    return;
+  }
+
+  const user: UserPayload = {
+    ...tokenUser,
+    id: currentUser.id,
+    email: currentUser.email,
+    role: currentUser.role,
+    restaurantId: currentUser.restaurantId ?? undefined,
+    storeId: currentUser.storeId ?? undefined
+  };
+  socket.data.user = user;
 
   socket.join(getUserRoom(user.id));
 
@@ -225,6 +264,9 @@ const bindConnectionHandlers = (socket: RealtimeSocket): void => {
 
   if (user.role === 'delivery_driver') {
     socket.join(getDriverRoom(user.id));
+    if (!user.restaurantId && !user.storeId) {
+      socket.join(PLATFORM_DRIVERS_ROOM);
+    }
   }
 
   socket.on('subscribe:order', async (orderId: unknown, acknowledge?: (response: { success: boolean; message?: string; error?: string }) => void) => {
@@ -287,7 +329,10 @@ export const initializeSocket = (httpServer: HttpServer): Server => {
   });
 
   io.on('connection', (socket) => {
-    bindConnectionHandlers(socket as RealtimeSocket);
+    void bindConnectionHandlers(socket as RealtimeSocket).catch((error) => {
+      console.error('Error initializing realtime connection:', error);
+      socket.disconnect(true);
+    });
   });
 
   return io;

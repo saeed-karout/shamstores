@@ -179,7 +179,8 @@ export const acceptOrder = async (
           restaurantId: order.restaurantId || null,
           storeId: order.storeId || null,
           createdBy: order.createdBy || null,
-          assignedDriverId: driverId || null
+          assignedDriverId: driverId || null,
+          deliveryProvider: order.deliveryProvider || null
         },
         extraData: { previousStatus: 'ready' }
       });
@@ -273,7 +274,8 @@ export const confirmPayment = async (
           restaurantId: updated.restaurantId,
           storeId: updated.storeId,
           createdBy: updated.createdBy,
-          assignedDriverId: updated.assignedDriverId
+          assignedDriverId: updated.assignedDriverId,
+          deliveryProvider: updated.deliveryProvider || null
         }
       });
     } catch (err) {
@@ -520,7 +522,8 @@ export const assignDeliveryDriver = async (
           restaurantId: order.restaurantId || null,
           storeId: order.storeId || null,
           createdBy: order.createdBy || null,
-          assignedDriverId: driverId || null
+          assignedDriverId: driverId || null,
+          deliveryProvider: order.deliveryProvider || null
         }
       });
     } catch (err) {
@@ -953,7 +956,8 @@ export const updateDeliveryStatus = async (
           restaurantId: order.restaurantId || null,
           storeId: order.storeId || null,
           createdBy: order.createdBy || null,
-          assignedDriverId: order.assignedDriverId || null
+          assignedDriverId: order.assignedDriverId || null,
+          deliveryProvider: order.deliveryProvider || null
         }
       });
     } catch (err) {
@@ -1253,8 +1257,21 @@ export const getDriverOrders = async (
           // إليها أوّلهم. بدونها يبقى الطلب الذي أُنشئ ولا سائق متصل
           // معلّقاً إلى الأبد — لا يراه أحد ولا يعيّنه أحد.
           ...(businessScope
-            ? [{ ...businessScope, assignedDriverId: null, orderType: 'delivery' as const, status: 'ready' as const }]
-            : [])
+            ? [{
+                ...businessScope,
+                assignedDriverId: null,
+                orderType: 'delivery' as const,
+                status: 'ready' as const,
+                deliveryProvider: 'business' as const
+              }]
+            : [{
+                // سائقو المنصة لا يملكون نشاطاً مرتبطاً، لذلك كان هذا
+                // الفرع غائباً تماماً عن قائمتهم رغم وصول إشعار الطلب.
+                assignedDriverId: null,
+                orderType: 'delivery' as const,
+                status: 'ready' as const,
+                deliveryProvider: 'platform' as const
+              }])
         ]
       },
       orderBy: { estimatedDeliveryTime: 'asc' },
@@ -1392,7 +1409,8 @@ export const completeOrder = async (
           restaurantId: order.restaurantId || null,
           storeId: order.storeId || null,
           createdBy: order.createdBy || null,
-          assignedDriverId: order.assignedDriverId || null
+          assignedDriverId: order.assignedDriverId || null,
+          deliveryProvider: order.deliveryProvider || null
         }
       });
     } catch (err) {

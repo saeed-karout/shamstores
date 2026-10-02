@@ -133,8 +133,8 @@ export const notifyDriversOfOrder = async (order: OrderLike): Promise<void> => {
       : { storeId: businessId };
     const platformScope = { restaurantId: null, storeId: null };
     const localDrivers = forcePlatform ? [] : await prisma.user.findMany({
-      where: { ...localScope, role: 'delivery_driver', isActive: true, isOnline: true, fcmToken: { not: null } },
-      select: { id: true, fcmToken: true }
+      where: { ...localScope, role: 'delivery_driver', isActive: true, isOnline: true },
+      select: { id: true }
     });
     const scope = forcePlatform || localDrivers.length === 0 ? platformScope : localScope;
 

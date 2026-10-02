@@ -108,7 +108,8 @@ const toRealtimeOrderPayload = (order: any): RealtimeOrderPayload => ({
   restaurantId: order.restaurantId || null,
   storeId: order.storeId || null,
   createdBy: order.createdBy || null,
-  assignedDriverId: order.assignedDriverId || null
+  assignedDriverId: order.assignedDriverId || null,
+  deliveryProvider: order.deliveryProvider || null
 });
 
 const emitOrderRealtimeNotification = (
