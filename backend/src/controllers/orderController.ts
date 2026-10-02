@@ -169,7 +169,7 @@ const findBestDriver = async (
     if (scope === 'platform' && pickupLat != null && pickupLng != null) {
       const maxPickupDistance = await getPlatformMaxPickupDistance();
       const nearbyDrivers = drivers.filter((driver) => {
-        if (driver.lastLocationLat == null || driver.lastLocationLng == null) return true;
+        if (driver.lastLocationLat == null || driver.lastLocationLng == null) return false;
         return calculateDistance(driver.lastLocationLat, driver.lastLocationLng, pickupLat, pickupLng) <= maxPickupDistance;
       });
       if (nearbyDrivers.length === 0) return null;

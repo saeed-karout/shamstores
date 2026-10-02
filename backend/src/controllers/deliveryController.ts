@@ -1300,7 +1300,8 @@ export const getDriverOrders = async (
           return orders.filter((order) => {
             if (order.assignedDriverId || order.deliveryProvider !== 'platform') return true;
             const business = order.restaurant || order.store;
-            if (!business?.latitude || !business?.longitude || me?.lastLocationLat == null || me.lastLocationLng == null) return true;
+            if (!business?.latitude || !business?.longitude) return true;
+            if (me?.lastLocationLat == null || me.lastLocationLng == null) return false;
             return calculateDeliveryDistance(
               me.lastLocationLat,
               me.lastLocationLng,

@@ -158,7 +158,7 @@ export const notifyDriversOfOrder = async (order: OrderLike): Promise<void> => {
     const maxPickupDistance = isPlatformScope ? await getPlatformMaxPickupDistance() : 0;
     const eligibleDrivers = isPlatformScope && business?.latitude != null && business.longitude != null
       ? drivers.filter((driver) =>
-          driver.lastLocationLat == null || driver.lastLocationLng == null ||
+          driver.lastLocationLat != null && driver.lastLocationLng != null &&
           calculateDeliveryDistance(
             driver.lastLocationLat,
             driver.lastLocationLng,
