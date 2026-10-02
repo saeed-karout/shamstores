@@ -59,6 +59,7 @@ import useStoreManifest from '../../hooks/useStoreManifest';
 import { StorefrontI18nProvider, makeT } from '@/i18n/storefront';
 import { track, setTrackScope } from '@/services/track';
 import { activatePixels } from '@/services/pixels';
+import { clearCheckoutDraft, readCheckoutDraft, writeCheckoutDraft } from '@/utils/checkoutDraft';
 
 // ==================== الأنواع ====================
 
@@ -212,11 +213,40 @@ const RestaurantPublicMenu: React.FC<RestaurantPublicMenuProps> = ({
   const [myOrders, setMyOrders] = useState<any[]>([]);
   const [trackingOrder, setTrackingOrder] = useState<any>(null);
   const [loadingOrders, setLoadingOrders] = useState(false);
+  const hydratedDraftScope = useRef<string | null>(null);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const currentSlug = propBusinessSlug || urlSlug || getCurrentSubdomain();
   const [identifier, setIdentifier] = useState<string | null | undefined>(currentSlug);
+
+  useEffect(() => {
+    const businessId = restaurant?.id as string | undefined;
+    if (!businessId || hydratedDraftScope.current === businessId) return;
+    const draft = readCheckoutDraft('restaurant', businessId);
+    if (draft) {
+      if (draft.customerName !== undefined) setCustomerName(draft.customerName);
+      if (draft.customerPhone !== undefined) setCustomerPhone(draft.customerPhone);
+      if (draft.orderNotes !== undefined) setOrderNotes(draft.orderNotes);
+      if (draft.address !== undefined) setAddress(draft.address);
+      if (draft.orderType) setOrderType(draft.orderType as StorefrontOrderType);
+      if (draft.paymentMethod) setPaymentMethod(draft.paymentMethod as StorefrontPaymentMethod);
+    }
+    hydratedDraftScope.current = businessId;
+  }, [restaurant?.id]);
+
+  useEffect(() => {
+    const businessId = restaurant?.id as string | undefined;
+    if (!businessId || hydratedDraftScope.current !== businessId) return;
+    writeCheckoutDraft('restaurant', businessId, {
+      customerName,
+      customerPhone,
+      orderNotes,
+      address,
+      orderType,
+      paymentMethod
+    });
+  }, [restaurant?.id, customerName, customerPhone, orderNotes, address, orderType, paymentMethod]);
 
   // عملة العرض: اختيار الزائر إن بدّل، وإلا افتراضيّ التاجر. الكائن يحمل
   // سعر الصرف معه، فيحوّل `formatPrice` بدل أن يبدّل الرمز وحده.
@@ -545,6 +575,7 @@ const RestaurantPublicMenu: React.FC<RestaurantPublicMenuProps> = ({
       toast.success(t('تم إرسال طلبك بنجاح 🎉'));
       // الرمز استُهلك: إبقاؤه ينسب كل طلبٍ لاحق للمسوّق نفسه
       clearRef((restaurant as any)?.id);
+      clearCheckoutDraft('restaurant', restaurant?.id);
       if (orderType === 'delivery' && deliveryAddr.enabled) deliveryAddr.remember();
       clearCart();
       setCartOpen(false);
@@ -568,6 +599,8 @@ const RestaurantPublicMenu: React.FC<RestaurantPublicMenuProps> = ({
       // عليه أن يرسلها بنفسه، فيظنّ من لم ينتبه أن طلبه لم يُسجَّل.
     } catch (error: any) {
       console.error('Error submitting order:', error);
+      clearCheckoutDraft('restaurant', restaurant?.id);
+      clearCart();
       toast.error(error?.response?.data?.error || 'تعذّر إرسال الطلب، حاول مجدداً');
     } finally {
       setSubmitting(false);

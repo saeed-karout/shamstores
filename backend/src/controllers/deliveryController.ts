@@ -6,6 +6,7 @@ import prisma from '../services/prisma';
 import { emitOrderRealtimeEvent } from '../realtime/socket';
 import { pushToUser } from '../services/driverPush.service';
 import { recordFromDriver as recordCodFromDriver } from '../services/cod.service';
+import { calculateDeliveryDistance, getPlatformMaxDeliveryDistance } from '../services/platformDelivery.service';
 
 // ==================== دوال مساعدة ====================
 
@@ -1290,10 +1291,28 @@ export const getDriverOrders = async (
         creator: { select: { name: true, avatarUrl: true, phone: true } }
       }
     });
+    const platformDistanceLimit = businessScope ? 0 : await getPlatformMaxDeliveryDistance();
+
+    const visibleOrders = businessScope || orders.length === 0
+      ? orders
+      : (() => {
+          const maxDistance = platformDistanceLimit;
+          return orders.filter((order) => {
+            if (order.assignedDriverId || order.deliveryProvider !== 'platform') return true;
+            const business = order.restaurant || order.store;
+            if (!business?.latitude || !business?.longitude || order.deliveryLat == null || order.deliveryLng == null) return true;
+            return calculateDeliveryDistance(
+              business.latitude,
+              business.longitude,
+              order.deliveryLat,
+              order.deliveryLng
+            ) <= maxDistance;
+          });
+        })();
 
     res.json({
       success: true,
-      data: orders.map((order) => ({
+      data: visibleOrders.map((order) => ({
         ...shapeDriverOrder(order),
         /** طلبٌ من البركة: لم يُعيَّن بعد، ويقبله السائق فيصير له */
         isAvailable: order.assignedDriverId === null

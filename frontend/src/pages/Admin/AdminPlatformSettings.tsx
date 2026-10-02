@@ -401,6 +401,7 @@ const AdminPlatformSettings: React.FC = () => {
                            setting.key_name === 'default_delivery_fee' ? '🚚 سعر التوصيل الافتراضي' :
                            setting.key_name === 'estimated_delivery_time' ? '⏰ وقت التوصيل المتوقع (دقائق)' :
                            setting.key_name === 'free_delivery_threshold' ? '🎁 الحد الأدنى للتوصيل المجاني' :
+                           setting.key_name === 'max_delivery_distance' ? '📍 أقصى مسافة لتوصيل المنصة (كم)' :
                            setting.key_name === 'default_currency' ? '💰 العملة الافتراضية' :
                            setting.key_name === 'currency_symbol' ? '💱 رمز العملة' :
                            setting.key_name === 'site_name' ? '🏷️ اسم المنصة' :

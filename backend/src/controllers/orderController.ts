@@ -15,6 +15,7 @@ import { canAcceptOrder } from '../services/orderQuota.service';
 import { validateSelection } from '../services/productOptions.service';
 import { createOrderPricer } from '../services/usdPricing.service';
 import { resolveCheckoutExtras, emailGiftPayer } from '../services/checkoutExtras.service';
+import { getPlatformMaxDeliveryDistance, calculateDeliveryDistance } from '../services/platformDelivery.service';
 
 // ==================== دوال مساعدة ====================
 
@@ -728,20 +729,37 @@ export const createOrder = async (req: AuthRequest, res: Response): Promise<void
       const deliveryBusinessType = storeId ? 'store' : 'restaurant';
       const deliveryBusinessId = (storeId || restaurantId)!;
       const deliveryBusiness = storeId
-        ? await prisma.store.findUnique({ where: { id: storeId }, select: { deliverySettings: true } })
-        : await prisma.restaurant.findUnique({ where: { id: restaurantId }, select: { deliverySettings: true } });
+        ? await prisma.store.findUnique({ where: { id: storeId }, select: { deliverySettings: true, latitude: true, longitude: true } })
+        : await prisma.restaurant.findUnique({ where: { id: restaurantId }, select: { deliverySettings: true, latitude: true, longitude: true } });
       const deliverySettings: any = deliveryBusiness?.deliverySettings;
       const usePlatformDelivery = deliverySettings?.deliveryProvider === 'platform'
         || deliverySettings?.usePlatformDelivery === true;
       deliveryProvider = usePlatformDelivery ? 'platform' : 'business';
 
+      const platformDistance = deliveryBusiness?.latitude != null && deliveryBusiness?.longitude != null &&
+        deliveryLat != null && deliveryLng != null
+        ? calculateDeliveryDistance(deliveryBusiness.latitude, deliveryBusiness.longitude, deliveryLat, deliveryLng)
+        : null;
+      const platformMaxDistance = await getPlatformMaxDeliveryDistance();
+      const platformDeliveryAllowed = platformDistance == null || platformDistance <= platformMaxDistance;
+
+      if (!platformDeliveryAllowed && usePlatformDelivery) {
+        res.status(400).json({
+          success: false,
+          error: `عنوان التوصيل خارج نطاق توصيل المنصة (${platformMaxDistance} كم)`
+        });
+        return;
+      }
+
       let bestDriver = usePlatformDelivery
-        ? await findBestDriver(deliveryBusinessType, deliveryBusinessId, deliveryLat, deliveryLng, 'platform')
+        ? platformDeliveryAllowed
+          ? await findBestDriver(deliveryBusinessType, deliveryBusinessId, deliveryLat, deliveryLng, 'platform')
+          : null
         : await findBestDriver(deliveryBusinessType, deliveryBusinessId, deliveryLat, deliveryLng, 'business');
 
       // التوصيل الخاص بالنشاط هو الافتراضي، لكن غياب سائق محلي لا يترك
       // الطلب عالقاً: ينتقل تلقائياً إلى بركة سائقَي المنصة.
-      if (!bestDriver && !usePlatformDelivery) {
+      if (!bestDriver && !usePlatformDelivery && platformDeliveryAllowed) {
         bestDriver = await findBestDriver(deliveryBusinessType, deliveryBusinessId, deliveryLat, deliveryLng, 'platform');
         deliveryProvider = 'platform';
       }

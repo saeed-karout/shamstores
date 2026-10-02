@@ -771,6 +771,7 @@ export const resetPlatformSettings = async (
       { keyName: 'default_delivery_fee', value: '0', type: 'number' as const, settingGroup: 'delivery' as const, isPublic: true },
       { keyName: 'free_delivery_threshold', value: '0', type: 'number' as const, settingGroup: 'delivery' as const, isPublic: true },
       { keyName: 'estimated_delivery_time', value: '45', type: 'number' as const, settingGroup: 'delivery' as const, isPublic: true },
+      { keyName: 'max_delivery_distance', value: '50', type: 'number' as const, settingGroup: 'delivery' as const, isPublic: true },
       { keyName: 'contact_email', value: 'support@shamstores.com', type: 'string' as const, settingGroup: 'general' as const, isPublic: true },
       { keyName: 'contact_phone', value: '+963 000 000 000', type: 'string' as const, settingGroup: 'general' as const, isPublic: true },
       { keyName: 'contact_whatsapp', value: '+963 000 000 000', type: 'string' as const, settingGroup: 'general' as const, isPublic: true },

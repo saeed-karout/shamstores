@@ -20,7 +20,7 @@
 //   • كانت صورة السلة تُقرأ من `product.imageUrl` وهو حقل لا وجود له،
 //     فتظهر السلة بلا صور دائماً.
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import toast from 'react-hot-toast';
@@ -85,6 +85,7 @@ import useStoreManifest from '../../hooks/useStoreManifest';
 import useCartSnapshot from '../../hooks/useCartSnapshot';
 import { StorefrontI18nProvider, makeT } from '@/i18n/storefront';
 import { activatePixels } from '@/services/pixels';
+import { clearCheckoutDraft, readCheckoutDraft, writeCheckoutDraft } from '@/utils/checkoutDraft';
 
 // ==================== الأنواع ====================
 
@@ -188,8 +189,41 @@ const StorePublicMenu: React.FC<StorePublicMenuProps> = ({
   const [myOrders, setMyOrders] = useState<any[]>([]);
   const [trackingOrder, setTrackingOrder] = useState<any>(null);
   const [loadingOrders, setLoadingOrders] = useState(false);
+  const hydratedDraftScope = useRef<string | null>(null);
 
   const currentSlug = propBusinessSlug || urlSlug || getCurrentSubdomain();
+
+  useEffect(() => {
+    const businessId = store?.id as string | undefined;
+    if (!businessId || hydratedDraftScope.current === businessId) return;
+    const draft = readCheckoutDraft('store', businessId);
+    if (draft) {
+      if (draft.customerName !== undefined) setCustomerName(draft.customerName);
+      if (draft.customerPhone !== undefined) setCustomerPhone(draft.customerPhone);
+      if (draft.governorate !== undefined) setGovernorate(draft.governorate);
+      if (draft.orderNotes !== undefined) setOrderNotes(draft.orderNotes);
+      if (draft.address !== undefined) setAddress(draft.address);
+      if (draft.orderType) setOrderType(draft.orderType as StorefrontOrderType);
+      if (draft.paymentMethod) setPaymentMethod(draft.paymentMethod as StorefrontPaymentMethod);
+      if (draft.deliveryLocation) setDeliveryLocation(draft.deliveryLocation as PickedLocation);
+    }
+    hydratedDraftScope.current = businessId;
+  }, [store?.id]);
+
+  useEffect(() => {
+    const businessId = store?.id as string | undefined;
+    if (!businessId || hydratedDraftScope.current !== businessId) return;
+    writeCheckoutDraft('store', businessId, {
+      customerName,
+      customerPhone,
+      governorate,
+      orderNotes,
+      address,
+      orderType,
+      paymentMethod,
+      deliveryLocation
+    });
+  }, [store?.id, customerName, customerPhone, governorate, orderNotes, address, orderType, paymentMethod, deliveryLocation]);
 
   /**
    * رابط صفحة المنتج.
@@ -891,26 +925,6 @@ const StorePublicMenu: React.FC<StorePublicMenuProps> = ({
       return;
     }
 
-    /**
-     * الطلب من المتجر يتطلّب حساباً.
-     *
-     * يختلف عن المطعم عمداً: زبون المطعم جالس على طاولة ويطلب مرة واحدة،
-     * وإلزامه بالتسجيل هناك يعني هجر الطلب. أما طلب المتجر فيُشحن ويُتابَع
-     * ويُرجَع — وبلا حساب لا يملك الزبون سجلّاً يرجع إليه، ولا التاجر
-     * وسيلةً للتحقّق ممّن طلب.
-     *
-     * والمسار يُحفظ ليعود الزبون إلى سلّته بعد الدخول لا إلى الرئيسية.
-     */
-    if (!isAuthenticated) {
-      try {
-        localStorage.setItem('redirectAfterLogin', window.location.pathname + window.location.search);
-      } catch {
-        /* وضع التصفّح الخاص قد يمنع التخزين — الدخول يبقى ممكناً */
-      }
-      toast('سجّل دخولك لإتمام الطلب ومتابعته', { icon: '🔐' });
-      navigate('/user/login');
-      return;
-    }
     // صاحب الحساب لا يُسأل عمّا نعرفه — إلا في الهدية (البيانات للمستلم)
     const account = isAuthenticated && user && !checkoutExtras.giftOn ? { name: user.name, phone: (user as any).phone } : null;
     const effectiveName = customerName.trim() || account?.name?.trim() || '';
@@ -976,6 +990,7 @@ const StorePublicMenu: React.FC<StorePublicMenuProps> = ({
       toast.success(t('تم إرسال طلبك — يتابعه المتجر الآن 🎉'));
       // الرمز استُهلك: إبقاؤه ينسب كل طلبٍ لاحق للمسوّق نفسه
       clearRef((store as any)?.id);
+      clearCheckoutDraft('store', store?.id);
       if (orderType === 'delivery' && deliveryAddr.enabled) deliveryAddr.remember();
       clearCart();
       setCartOpen(false);
@@ -1005,6 +1020,8 @@ const StorePublicMenu: React.FC<StorePublicMenuProps> = ({
       }
     } catch (error: any) {
       console.error('Error submitting order:', error);
+      clearCheckoutDraft('store', store?.id);
+      clearCart();
       // بلا ردٍّ = الشبكة لا الخادم: نقول ذلك صراحةً، فالزبون لا يعيد الطلب
       // عشر مرّات ظنّاً أن العطل في المتجر
       toast.error(
