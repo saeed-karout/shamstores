@@ -492,9 +492,27 @@ export const validateCoupon = async (
 
     let business: { type: 'restaurant' | 'store'; id: string; data?: any } | null = null;
 
-    // 1. من X-Subdomain header
-    business = await getBusinessFromXSubdomain(req);
-    
+    // ============================================================
+    // ⚠️ ثغرة أُغلقت هنا: ترتيب تحديد النشاط.
+    //
+    // كان `X-Subdomain` **أوّلاً** وهو ترويسة **يتحكّم بها العميل** — والوسيطة
+    // نفسها تحذّر من ذلك في `middleware/subdomain.ts`. فكان أي زائر يرسل
+    // `X-Subdomain: victim` فيُعاد إليه كائن كوبون ذلك النشاط **كاملاً**.
+    //
+    // والترتيب الصحيح: هوية المستدعي المسجَّل أوّلاً (لا يمكن تزويرها)،
+    // ثم الـslug، ثم المضيف. والترويسة آخراً ودائماً.
+    //
+    // **وحتى مع الترتيب الصحيح، هذا المسار عامّ** — فلا يكفي منع الترويسة:
+    // `?slug=victim` يُغني عنها. لذلك اقتُطع الردّ أيضاً (انظر أسفل) فلا
+    // يعود `usageCount` ولا `id` ولا تواريخ الإنشاء.
+    // ============================================================
+
+    // 1. من المستخدم المصادق — أعلى سلطة، ولا يُزيَّف
+    const fromAuth = await getBusinessIdFromAuth(req);
+    if (fromAuth) {
+      business = fromAuth;
+    }
+
     // 2. من slug في query
     if (!business && slug) {
       const restaurant = await prisma.restaurant.findFirst({
@@ -518,13 +536,10 @@ export const validateCoupon = async (
     if (!business) {
       business = await getBusinessFromHost(req);
     }
-    
-    // 4. من المستخدم المصادق
+
+    // 4. من X-Subdomain — آخراً، لأن العميل يتحكّم بالترويسة
     if (!business) {
-      const fromAuth = await getBusinessIdFromAuth(req);
-      if (fromAuth) {
-        business = fromAuth;
-      }
+      business = await getBusinessFromXSubdomain(req);
     }
 
     if (!business) {
@@ -583,7 +598,9 @@ export const validateCoupon = async (
     if (total < minOrder) {
       res.status(400).json({ 
         success: false,
-        error: `الحد الأدنى للطلب هو ${minOrder} ر.س` 
+        // بلا رمز عملة مكتوب: كان «ر.س» (ريال سعودي) في منتج سوري — والرمز
+        // الصحيح يختلف بعملة عرض كل نشاط، فتركُه للواجهة أسلم.
+        error: `الحد الأدنى للطلب هو ${minOrder}` 
       });
       return;
     }
@@ -603,10 +620,17 @@ export const validateCoupon = async (
       businessType: business.type
     });
 
+    // ⚠️ كان الردّ `...coupon` — أي كائن الكوبون **كاملاً**: المعرّف،
+    // وعدّاد الاستخدام، وحدّه، وتواريخ الإنشاء والتعديل، وارتباطه بالنشاط.
+    // وهذا مسار عامّ (بلا مصادقة)، فكان تعداد الأكواد يكشف بنية تسعير
+    // النشاط وحدود كوبوناته. الواجهة لا تحتاج إلا ما يلي.
     res.json({
       success: true,
       data: {
-        ...coupon,
+        code: coupon.code,
+        discountType: coupon.discountType,
+        discountValue: coupon.discountValue,
+        minOrderAmount: coupon.minOrderAmount,
         discountAmount: Math.round(discountAmount * 100) / 100
       }
     });

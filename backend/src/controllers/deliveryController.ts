@@ -29,6 +29,25 @@ const getStoreId = async (req: AuthRequest): Promise<string | null> => {
   return req.user?.storeId || null;
 };
 
+/**
+ * ⚠️ قيد النشاط لغير السائق — ثغرة أُغلقت هنا.
+ *
+ * كان المالك يمرّ في `updateDeliveryStatus` و`completeOrder` **بلا أي قيد**:
+ * `where = { id: orderId }` وحده (القيد يُضاف للسائق فقط). فأي مالك يستطيع
+ * وضع طلب أي نشاط في أي حالة — `delivered` أو `cancelled` — أو إكماله،
+ * فتُحتسب آثار جانبية حقيقية: تسوية النقد مع المندوب، واستحقاق عمولة
+ * المسوّق، وإشعار الزبون.
+ *
+ * يُرجع كائن الشرط المركّب، أو `null` لمالكٍ بلا نشاط مرتبط (يُرفض).
+ * والسوبر أدمن يمرّ بلا قيد — هو من يدير المنصّة.
+ */
+const ownerBusinessScope = (req: AuthRequest): Record<string, string> | null => {
+  if (req.user?.role === 'super_admin') return {};
+  if (req.user?.restaurantId) return { restaurantId: req.user.restaurantId };
+  if (req.user?.storeId) return { storeId: req.user.storeId };
+  return null;
+};
+
 function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const R = 6371;
   const dLat = deg2rad(lat2 - lat1);
@@ -99,13 +118,16 @@ export const acceptOrder = async (
       : me?.storeId
       ? { storeId: me.storeId }
       : {};
+    const isPlatformDriver = !me?.restaurantId && !me?.storeId;
 
     const order = await prisma.order.findFirst({
       where: {
         id: orderId,
         status: 'ready',
         // إمّا معيَّن له، وإمّا حرٌّ في بركة نشاطه
-        OR: [{ assignedDriverId: driverId }, { assignedDriverId: null, ...businessScope }]
+        OR: isPlatformDriver
+          ? [{ assignedDriverId: driverId }, { assignedDriverId: null, deliveryProvider: 'platform' }]
+          : [{ assignedDriverId: driverId }, { assignedDriverId: null, ...businessScope, deliveryProvider: 'business' }]
       }
     });
 
@@ -620,10 +642,29 @@ export const getDriverLocation = async (
       return;
     }
 
+    // ⚠️ ثغرة أُغلقت هنا: كان `businessId` يُحسب ثم **لا يُستعمل في الاستعلام
+    // إطلاقاً** — فكان أي مالك يتتبّع موقع أي مندوب في المنصّة بتمرير معرّفه.
+    // الآن المندوب يجب أن يكون تابعاً لنشاط المستدعي: إمّا بانتماء سجلّ
+    // المستخدم نفسه، أو عبر صفّ `Driver` المرتبط بمتجر النشاط.
+    // `any` مقصود: أنواع مرشّحات Prisma صارمة على أشكال العلاقات، والاتحاد
+    // الناتج عن التفريع أعلاه قد لا يُطابقها في إعداد `strict: false` —
+    // والشرط نفسه صحيح ومُتحقَّق منه منطقياً. لا تُزل التحويل بلا تشغيل tsc.
+    const driverScope: any =
+      req.user?.role === 'super_admin'
+        ? {}
+        : {
+            OR: [
+              { storeId: businessId },
+              { restaurantId: businessId },
+              { drivers: { some: { storeId: businessId } } }
+            ]
+          };
+
     const driver = await prisma.user.findFirst({
       where: {
         id: driverId,
-        role: 'delivery_driver'
+        role: 'delivery_driver',
+        ...driverScope
       },
       select: {
         id: true,
@@ -851,8 +892,16 @@ export const updateDeliveryStatus = async (
 
     const where: any = { id: orderId };
 
-    if (!isOwner && driverId) {
+    if (userRole === 'delivery_driver') {
+      // السائق مقصورٌ على ما أُسنِد إليه
       where.assignedDriverId = driverId;
+    } else {
+      const scope = ownerBusinessScope(req);
+      if (scope === null) {
+        res.status(403).json({ success: false, error: 'لا يوجد مطعم أو متجر مرتبط بحسابك' });
+        return;
+      }
+      Object.assign(where, scope);
     }
 
     const order = await prisma.order.findFirst({ where });
@@ -1262,8 +1311,16 @@ export const completeOrder = async (
       status: { in: ['delivering', 'delivered'] }
     };
 
-    if (!isOwner) {
+    if (req.user?.role === 'delivery_driver') {
+      // السائق مقصورٌ على ما أُسنِد إليه
       where.assignedDriverId = driverId;
+    } else {
+      const scope = ownerBusinessScope(req);
+      if (scope === null) {
+        res.status(403).json({ success: false, error: 'لا يوجد مطعم أو متجر مرتبط بحسابك' });
+        return;
+      }
+      Object.assign(where, scope);
     }
 
     const order = await prisma.order.findFirst({ where });
@@ -1369,12 +1426,23 @@ export const getOrderWithLocation = async (
   try {
     const { orderId } = req.params;
 
-    const order = await prisma.order.findFirst({
-      where: {
-        id: orderId,
-        orderType: 'delivery'
+    // ⚠️ ثغرة أُغلقت هنا: كان الاستعلام بمعرّف الطلب وحده، فيعدّد أي مالك
+    // (أو أي سائق) المعرّفات فيقرأ **اسم الزبون وهاتفه وعنوانه وإحداثياته**
+    // لطلبات نشاطٍ لا يخصّه. والردّ كان يُعيد كائن الطلب كاملاً.
+    const where: any = { id: orderId, orderType: 'delivery' };
+
+    if (req.user?.role === 'delivery_driver') {
+      where.assignedDriverId = req.user.id;
+    } else {
+      const scope = ownerBusinessScope(req);
+      if (scope === null) {
+        res.status(403).json({ success: false, error: 'لا يوجد مطعم أو متجر مرتبط بحسابك' });
+        return;
       }
-    });
+      Object.assign(where, scope);
+    }
+
+    const order = await prisma.order.findFirst({ where });
 
     if (!order) {
       res.status(404).json({
@@ -1470,8 +1538,16 @@ export const getDeliveryProof = async (
       return;
     }
 
-    const order = await prisma.order.findUnique({
-      where: { id: orderId },
+    // ⚠️ ثغرة أُغلقت هنا: فُحص الدور ولم يُفحص **النشاط**، فيقرأ أي مالك
+    // إثبات تسليم (صورة وتوقيع) — وفيه اسم المستلم وتوقيعه — لطلب أي نشاط.
+    const scope = ownerBusinessScope(req);
+    if (scope === null) {
+      res.status(403).json({ success: false, error: 'لا يوجد مطعم أو متجر مرتبط بحسابك' });
+      return;
+    }
+
+    const order = await prisma.order.findFirst({
+      where: { id: orderId, ...scope },
       select: {
         id: true,
         orderNumber: true,

@@ -9,7 +9,7 @@ import { DriverService } from '../services/driver.service';
 import bcrypt from 'bcrypt';
 import { buildBranchSummary, getLinkedBranches } from '../services/businessBranch.service';
 import slugify from '../utils/slugify';
-import { buildPlanPrice } from '../services/planPricing.service';
+import { buildPlanPrice, quotePlanForMonths, paymentReferenceFor } from '../services/planPricing.service';
 import { getUsdRate } from '../services/currency.service';
 import { renameStorefront } from '../services/storefrontIdentity.service';
 
@@ -361,7 +361,10 @@ export const getAllDrivers = async (
       where.isOnline = true;
     }
     
-    if (businessType === 'restaurant' && businessId) {
+    if (businessType === 'platform') {
+      where.restaurantId = null;
+      where.storeId = null;
+    } else if (businessType === 'restaurant' && businessId) {
       where.restaurantId = businessId as string;
     } else if (businessType === 'store' && businessId) {
       where.storeId = businessId as string;
@@ -611,7 +614,68 @@ export const deleteDriver = async (req: AuthRequest, res: Response): Promise<voi
 export const getDriversStats = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const stats = await DriverService.getStats();
-    res.json({ success: true, data: stats });
+    const period = req.query.period === 'month' ? 'month' : 'week';
+    const businessType = typeof req.query.businessType === 'string' ? req.query.businessType : null;
+    const businessId = typeof req.query.businessId === 'string' ? req.query.businessId : null;
+    const driverWhere: any = { role: 'delivery_driver' };
+
+    if (businessType === 'platform') {
+      driverWhere.restaurantId = null;
+      driverWhere.storeId = null;
+    } else if (businessType === 'restaurant' && businessId) {
+      driverWhere.restaurantId = businessId;
+    } else if (businessType === 'store' && businessId) {
+      driverWhere.storeId = businessId;
+    }
+
+    const from = new Date();
+    from.setHours(0, 0, 0, 0);
+    from.setDate(from.getDate() - (period === 'month' ? 30 : 7));
+
+    const drivers = await prisma.user.findMany({
+      where: driverWhere,
+      select: {
+        id: true,
+        name: true,
+        driverRating: true,
+        driverRatingCount: true,
+        restaurantId: true,
+        storeId: true,
+        assignedOrders: {
+          where: { status: 'delivered', createdAt: { gte: from } },
+          select: { id: true }
+        }
+      }
+    });
+
+    const ranked = drivers.map((driver) => ({
+      id: driver.id,
+      name: driver.name,
+      driverRating: Number(driver.driverRating || 0),
+      driverRatingCount: driver.driverRatingCount || 0,
+      deliveries: driver.assignedOrders.length,
+      businessType: driver.restaurantId ? 'restaurant' : driver.storeId ? 'store' : 'platform'
+    }));
+
+    res.json({
+      success: true,
+      data: {
+        ...stats,
+        featured: {
+          period,
+          businessType: businessType || 'all',
+          businessId,
+          from,
+          mostDeliveries: [...ranked]
+            .sort((a, b) => b.deliveries - a.deliveries || b.driverRating - a.driverRating)
+            .slice(0, 5),
+          bestRated: ranked
+            .filter((driver) => driver.driverRatingCount > 0 && driver.driverRating > 0)
+            .sort((a, b) => b.driverRating - a.driverRating || b.driverRatingCount - a.driverRatingCount)
+            .slice(0, 5)
+        }
+      }
+    });
   } catch (error) {
     console.error('Error getting drivers stats:', error);
     res.status(500).json({ success: false, error: 'حدث خطأ في جلب إحصائيات السائقين' });
@@ -672,6 +736,37 @@ export const assignDriverToBusiness = async (req: AuthRequest, res: Response): P
   } catch (error) {
     console.error('Error assigning driver:', error);
     res.status(500).json({ success: false, error: 'حدث خطأ في تعيين السائق' });
+  }
+};
+
+/** فك ربط السائق من النشاط وتحويله إلى سائق تابع للمنصة. */
+export const unassignDriverFromBusiness = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const { id } = req.params;
+    const driver = await prisma.user.findFirst({
+      where: { id, role: 'delivery_driver' },
+      select: { id: true }
+    });
+
+    if (!driver) {
+      res.status(404).json({ success: false, error: 'السائق غير موجود' });
+      return;
+    }
+
+    const updatedDriver = await prisma.user.update({
+      where: { id },
+      data: { restaurantId: null, storeId: null },
+      select: { id: true, name: true, restaurantId: true, storeId: true }
+    });
+
+    res.json({
+      success: true,
+      message: 'تم فك ربط السائق وتحويله إلى سائق منصة',
+      data: updatedDriver
+    });
+  } catch (error) {
+    console.error('Error unassigning driver:', error);
+    res.status(500).json({ success: false, error: 'حدث خطأ في فك ربط السائق' });
   }
 };
 
@@ -2123,7 +2218,7 @@ export const getUserUpgradeRequests = async (req: AuthRequest, res: Response): P
 
 export const createUpgradeRequest = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
-    const { planId, entityType, entityId, notes } = req.body;
+    const { planId, entityType: rawEntityType, entityId: rawEntityId, notes, months } = req.body;
     const userId = req.user?.id;
     
     if (!userId) {
@@ -2146,6 +2241,34 @@ export const createUpgradeRequest = async (req: AuthRequest, res: Response): Pro
       return;
     }
     
+    // ============================================================
+    // ⚠️ ثغرة أُغلقت هنا (نفس صنف ثغرة الاشتراكات):
+    //
+    // كان `entityType`/`entityId` يُقرآن من الجسم ويُفحَص **وجودهما فقط** —
+    // لا ملكيتهما. فأي مالك ينشئ طلب ترقية على **نشاط غيره**، وموافقةٌ واحدة
+    // من المشرف تُغيّر خطة ذلك النشاط. والمشرف لا يرى في الطابور إلا الاسم
+    // والخطة، فلا شيء يكشف أن الطالب ليس صاحب النشاط.
+    //
+    // الآن: غير السوبر أدمن يُشتقّ كيانه من **رمزه** حصراً، ولا يُقرأ له
+    // معرّف من الطلب. والسوبر أدمن وحده ينشئ طلباً بالنيابة.
+    // ============================================================
+    let entityType: string | undefined;
+    let entityId: string | undefined;
+
+    if (req.user?.role === 'super_admin') {
+      entityType = rawEntityType;
+      entityId = rawEntityId;
+    } else if (req.user?.restaurantId) {
+      entityType = 'restaurant';
+      entityId = req.user.restaurantId;
+    } else if (req.user?.storeId) {
+      entityType = 'store';
+      entityId = req.user.storeId;
+    } else {
+      res.status(403).json({ success: false, error: 'لا يوجد مطعم أو متجر مرتبط بحسابك' });
+      return;
+    }
+
     let currentPlanId: string;
     let restaurantId: string | undefined = undefined;
     let storeId: string | undefined = undefined;
@@ -2171,6 +2294,11 @@ export const createUpgradeRequest = async (req: AuthRequest, res: Response): Pro
       return;
     }
     
+    // ما على التاجر تحويله لمدّة معيّنة — محسوبٌ خادمياً ليُعرض عليه قبل
+    // أن يحوّل، ومحفوظٌ في الطلب ليطابقه المشرف بالحوالة الواصلة.
+    const usdRateForRequest = await getUsdRate();
+    const requestQuote = quotePlanForMonths(requestedPlan.price, Number(months) || 1, usdRateForRequest);
+
     const upgradeRequest = await prisma.upgradeRequest.create({
       data: {
         userId,
@@ -2180,11 +2308,32 @@ export const createUpgradeRequest = async (req: AuthRequest, res: Response): Pro
         requestedPlanId: planId,
         reason: notes || null,
         status: 'pending',
-        requestedAt: new Date()
+        requestedAt: new Date(),
+        months: requestQuote.months,
+        amountRequested: requestQuote.dueSyp
       }
     });
-    
-    res.json({ success: true, message: 'تم إرسال طلب الترقية بنجاح', data: upgradeRequest });
+
+    // المرجع يُشتقّ من معرّف الطلب، فلا يمكن توليده قبل الإنشاء
+    const reference = paymentReferenceFor(upgradeRequest.id);
+    const withReference = await prisma.upgradeRequest.update({
+      where: { id: upgradeRequest.id },
+      data: { paymentReference: reference }
+    });
+
+    res.json({
+      success: true,
+      message: 'تم إرسال طلب الترقية بنجاح',
+      data: withReference,
+      // ما يعرضه للتاجر ليكتبه في ملاحظة الحوالة — وهو ما يجعل المطابقة ممكنة
+      payment: {
+        reference,
+        months: requestQuote.months,
+        discountPct: requestQuote.discountPct,
+        amountSyp: requestQuote.dueSyp,
+        needsExchangeRate: requestQuote.needsExchangeRate
+      }
+    });
   } catch (error) {
     console.error('Error creating upgrade request:', error);
     res.status(500).json({ success: false, error: 'حدث خطأ في إرسال الطلب' });
@@ -2243,7 +2392,40 @@ export const approveUpgrade = async (req: AuthRequest, res: Response): Promise<v
       return;
     }
 
-    const months = 1;
+    // ============================================================
+    // ⚠️ كان `const months = 1;` ثابتة، و`totalPaid: 0` دائماً.
+    //
+    // أثرُه مزدوج: (١) التاجر يدفع مقدّماً سنةً (بخصم 15% تعرضه الواجهة)
+    // فتُفعَّل له **شهراً واحداً**، (٢) ولا يُسجَّل مبلغٌ مقبوض أبداً — فدفتر
+    // إيراد المنصّة فارغ، ولا يمكن مطابقة ما وصل بحساب المحفظة.
+    //
+    // الآن: المدّة من الطلب (ويمكن للمشرف تجاوزها)، والحسم يُحسب من المصدر
+    // نفسه الذي عرضه على التاجر، والمبلغ المقبوض يُسجَّل كما أكّده المشرف.
+    // ============================================================
+    const requestedMonths = Number(req.body?.months ?? upgradeRequest.months ?? 1);
+    const usdRate = await getUsdRate();
+    const quote = quotePlanForMonths(plan.price, requestedMonths, usdRate);
+    const months = quote.months;
+
+    const amountRequested = upgradeRequest.amountRequested ?? quote.dueSyp ?? null;
+
+    // ما أكّده المشرف أنه قبضه فعلاً. وإن لم يُمرَّر نُسجّل المطلوب — لأن
+    // الموافقة نفسها إقرارٌ بوصول المال، وإلا لما وافق.
+    const paidAmountRaw = Number(req.body?.paidAmount);
+    const paidAmount = Number.isFinite(paidAmountRaw) && paidAmountRaw >= 0
+      ? paidAmountRaw
+      : amountRequested ?? 0;
+
+    const paymentMethod =
+      typeof req.body?.paymentMethod === 'string' && req.body.paymentMethod.trim()
+        ? req.body.paymentMethod.trim().slice(0, 40)
+        : upgradeRequest.paymentMethod || 'manual';
+
+    const paymentReference =
+      typeof req.body?.paymentReference === 'string' && req.body.paymentReference.trim()
+        ? req.body.paymentReference.trim().slice(0, 120)
+        : upgradeRequest.paymentReference || paymentReferenceFor(requestId);
+
     const startDate = new Date();
     const endDate = new Date(startDate);
     endDate.setMonth(endDate.getMonth() + months);
@@ -2270,15 +2452,17 @@ export const approveUpgrade = async (req: AuthRequest, res: Response): Promise<v
           planName: plan.name,
           months,
           price: plan.price,
-          discount: 0,
-          // ترقية وافق عليها مشرف يدوياً: التحصيل خارج النظام، فلا ندّعي
-          // مبلغاً مدفوعاً لم نره.
-          totalPaid: 0,
+          // الحسم من المصدر نفسه الذي عُرض على التاجر (planPricing.service)
+          discount: quote.discountPct,
+          // ⚠️ كان `totalPaid: 0` دائماً — فدفتر إيراد المنصّة فارغ.
+          // الآن المبلغ الذي أكّده المشرف أنه قبضه فعلاً.
+          totalPaid: paidAmount,
           startDate,
           endDate,
           status: 'active',
-          paymentMethod: 'manual',
-          notes: `ترقية موافَق عليها من المشرف — طلب ${requestId}`
+          paymentMethod,
+          paymentReference,
+          notes: `ترقية موافَق عليها من المشرف — طلب ${requestId} · مرجع التحويل ${paymentReference}`
         }
       }),
 
@@ -2287,7 +2471,12 @@ export const approveUpgrade = async (req: AuthRequest, res: Response): Promise<v
         data: {
           status: 'approved',
           reviewedAt: new Date(),
-          reviewedBy: adminId
+          reviewedBy: adminId,
+          months,
+          amountRequested,
+          paidAmount,
+          paymentMethod,
+          paymentReference
         }
       })
     ]);

@@ -50,6 +50,16 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ allowedRoles, redirectT
     return <Navigate to={redirectTo} replace />;
   }
 
+  // الحساب التجاري الجديد يبدأ من إعدادات نشاطه: لا نسمح بتصفح لوحة
+  // التحكم قبل تعريف البيانات الأساسية والرابط الذي سيشاركه مع الزبائن.
+  if (user.role === 'owner') {
+    const setupIncomplete = user.restaurant?.setupCompleted === false || user.store?.setupCompleted === false;
+    const setupPath = user.restaurantId ? '/settings' : user.storeId ? '/store/settings' : null;
+    if (setupIncomplete && setupPath && location.pathname !== setupPath) {
+      return <Navigate to={setupPath} replace />;
+    }
+  }
+
   const home = homeForRole(user);
 
   if (allowedRoles && allowedRoles.length > 0 && !allowedRoles.includes(user.role as Role)) {

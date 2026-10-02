@@ -12,11 +12,36 @@
 # (توليد مفتاح جديد يُخرج كل المستخدمين من جلساتهم).
 
 param(
-  [string]$App        = 'shamstores',
+  # ============================================================
+  # ⚠️ اسم التطبيق — كان الافتراضي `shamstores` وهو **غير** التطبيق الحيّ.
+  #
+  # الاسم الصحيح مثبَّت في شيفرة الحافة نفسها:
+  #   functions/_seo.js            → API_ORIGIN
+  #   workers/subdomain-proxy/index.js → API_HOST
+  # وكلاهما `shamstores-5fa37cec9e6e`.
+  #
+  # والأثر لم يكن نظرياً: `heroku addons:create jawsdb:kitefin --app shamstores`
+  # يزوّد إضافة **على تطبيق آخر** (يكلّف مالاً ويضلّل)، و`db-studio.ps1`
+  # بنفس الافتراضي الخاطئ يفتح Prisma Studio على قاعدة **غير** قاعدة الإنتاج،
+  # مع تحذير «لا تراجع ولا نسخة احتياطية» — أي تعديل «دائم» على القاعدة الخطأ.
+  # ============================================================
+  [string]$App        = 'shamstores-5fa37cec9e6e',
   [string]$EnvFile    = 'backend/.env',
   [string]$AppDomain  = 'shamstores.com',
   [string]$CdnUrl     = 'https://cdn.shamstores.com'
 )
+
+# حارسٌ ضدّ النداء بالاسم القديم (أو أي اسم لا يطابق ما في شيفرة الحافة).
+$EDGE_APP_NAME = 'shamstores-5fa37cec9e6e'
+if ($App -ne $EDGE_APP_NAME) {
+  throw @"
+اسم التطبيق '$App' لا يطابق الاسم المثبَّت في شيفرة الحافة ($EDGE_APP_NAME).
+إن كان التطبيق قد انتقل فعلاً إلى اسم آخر، فحدّثه في الموضعين معاً أولاً:
+  functions/_seo.js  → API_ORIGIN
+  workers/subdomain-proxy/index.js → API_HOST
+وإلا فأنت تضبط متغيّرات على تطبيق لا يخدم النطاق.
+"@
+}
 
 # ملاحظة: Continue لا Stop — PowerShell 5.1 يغلّف stderr الأوامر الأصلية في
 # NativeCommandError، فـ Stop كان سيُسقط السكربت على تحذير عابر من heroku.
@@ -100,7 +125,18 @@ Add-Var 'JWT_EXPIRE'    '7d'                  | Out-Null
 Add-Var 'APP_DOMAIN'    $AppDomain            | Out-Null
 Add-Var 'CLIENT_URL'    "https://$AppDomain"  | Out-Null
 Add-Var 'TRUST_PROXY'   '1'                   | Out-Null
-Add-Var 'SERVE_FRONTEND' 'true'               | Out-Null
+
+# ⚠️ `false` لا `true` — الواجهة تُخدَم من Cloudflare Pages خلف الـWorker،
+# وبديل «هيروكو يخدم الواجهة» ملغى (docs/deployment/heroku.md). وكان هذا
+# السكربت يضبط `true` بينما الوثيقة تأمر بـ`false`، و`app.json` يقول `true`
+# — ثلاثة مصادر بثلاث إجابات. القيمة الصحيحة واحدة.
+Add-Var 'SERVE_FRONTEND' 'false'              | Out-Null
+
+# ⚠️ منطقة زمنية صريحة: دينو هيروكو يعمل بـUTC، و`node-cron` في المشروع بلا
+# `timezone`، فـ«03:00» في الوثيقة كانت تعني 06:00 بدمشق، وحدود «اليوم» في
+# حصص الذكاء الاصطناعي والرسائل التلقائية تنقلب في منتصف ليل UTC لا ليل
+# التاجر. والتوقيت الصيفي في سوريا أُلغي، فالإزاحة +03:00 ثابتة.
+Add-Var 'TZ' 'Asia/Damascus' | Out-Null
 
 # متغيرات الواجهة — تُحقن وقت البناء، فيجب ضبطها قبل النشر
 Add-Var 'VITE_API_URL'       '/api'                 | Out-Null
@@ -116,11 +152,43 @@ Add-Var 'R2_MAX_DIRECT_VIDEO_MB' '25'    | Out-Null
 
 # ---------- الأسرار المنقولة من .env ----------
 
+# ============================================================
+# ⚠️ كان هذا السكربت — و`app.json` — **لا يذكران** المفاتيح التالية إطلاقاً،
+# فكان نشرٌ بسكربت الإعداد أو بزرّ «Deploy to Heroku» ينتج منصّة:
+#   • بلا مساعد ذكاء اصطناعي (ANTHROPIC_API_KEY)
+#   • بلا تنبيهات تيليجرام (TELEGRAM_*) — وهي القناة الموثوقة للتاجر
+#   • بلا ربط نطاقات آلي (CLOUDFLARE_*)
+#   • **بلا نسخ احتياطي** (R2_BACKUP_BUCKET يرفض `backup.service` العمل بدونه)
+#   • **وبلا تنبيه أن النسخة فشلت** (SMTP_ALERT_EMAIL)
+# والتدهور لطيف في الكود (لا يسقط الخادم)، لكن لا شيء كان ينبّه المشغّل إلى
+# أن نصف المنصّة مطفأ.
+# ============================================================
 $fromEnv = @(
+  # التخزين والوسائط
   'R2_ACCOUNT_ID', 'R2_BUCKET_NAME', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_ENDPOINT',
+  # النسخ الاحتياطي — حاوية **خاصة منفصلة** عن حاوية الوسائط العامة
+  'R2_BACKUP_BUCKET',
+  # البريد
   'SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASSWORD', 'SMTP_FROM_EMAIL', 'SMTP_FROM_NAME',
-  'FIREBASE_PROJECT_ID', 'FIREBASE_CLIENT_EMAIL', 'FIREBASE_PRIVATE_KEY'
+  # وجهة تنبيهات الأعطال الصامتة (فشل النسخة)
+  'SMTP_ALERT_EMAIL',
+  # Firebase
+  'FIREBASE_PROJECT_ID', 'FIREBASE_CLIENT_EMAIL', 'FIREBASE_PRIVATE_KEY',
+  # المساعد الذكي
+  'ANTHROPIC_API_KEY',
+  # تنبيهات التاجر عبر تيليجرام
+  'TELEGRAM_BOT_TOKEN', 'TELEGRAM_BOT_USERNAME', 'TELEGRAM_WEBHOOK_SECRET',
+  # Cloudflare for SaaS (ربط نطاقات التجّار آلياً)
+  'CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ZONE_ID', 'CLOUDFLARE_FALLBACK_ORIGIN'
 )
+
+# ⚠️ فخّ معروف وموثَّق في الكود نفسه: مشروع المصادقة Firebase غير مشروع
+# الإشعارات (`shamstores` مقابل `shamstores-ba667`). ورمز يُصدره مشروع
+# ويرسل إليه آخر ترفضه Google بـ`mismatched-credential` — «وكل الفحوص تمرّ
+# وisConfigured صحيح، ولا يصل إشعار واحد» (services/firebaseService.ts).
+# هذا السكربت يمرّر FIREBASE_PROJECT_ID كما هو في backend/.env، فتأكّد أنه
+# المشروع الذي يُرسل منه فعلاً، أو اضبط الإشعارات عبر تيليجرام بدلاً منه.
+Write-Warn 'تذكير: تأكّد أن FIREBASE_PROJECT_ID يطابق مشروع إشعارات FCM الفعلي، وإلا لن يصل إشعار (والمخزن سليم).'
 
 $missing = @()
 foreach ($key in $fromEnv) {

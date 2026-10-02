@@ -11,7 +11,9 @@ import {
   sendRenewalReminders,
   checkExpiredSubscriptions,
   getAllSubscriptions,
-  adminCancelSubscription 
+  adminCancelSubscription,
+  getReconciliation,
+  lookupReconciliationReference
 } from '../controllers/subscriptionController';
 
 const router = Router();
@@ -37,10 +39,16 @@ router.get('/plan-status', authenticate, authorizeOwner, getPlanStatus);
 
 /**
  * @route   POST /api/subscriptions
- * @desc    إنشاء اشتراك جديد
- * @access  Private (Owner)
+ * @desc    إنشاء اشتراك جديد وتفعيل خطة
+ * @access  Private (Super Admin)
+ *
+ * ⚠️ كانت `authorizeOwner` — أي أن **أي مالك نشاط** يستطيع تفعيل خطة لنفسه.
+ * وكان المتحكّم يقرأ `planId` و`price` و`months` من جسم الطلب، فيكفي
+ * `{ planId: '<أعلى خطة>', price: 0, months: 120 }` لأخذ المؤسسات بعشر
+ * سنوات بلا دفع. تفعيلُ خطةٍ التزامٌ مالي، فلا يفعّله إلا من يملك المنصّة.
+ * مسار التاجر مشروعه هو `POST /api/admin/upgrade-request` ثم موافقة المشرف.
  */
-router.post('/', authenticate, authorizeOwner, createSubscription);
+router.post('/', authenticate, authorizeAdmin, createSubscription);
 
 /**
  * @route   POST /api/subscriptions/:id/cancel
@@ -79,5 +87,14 @@ router.post('/admin/send-reminders', authenticate, authorizeAdmin, sendRenewalRe
  * @access  Private (Super Admin)
  */
 router.post('/admin/check-expired', authenticate, authorizeAdmin, checkExpiredSubscriptions);
+
+// ============================================================
+// دفتر مطابقة التحصيل — للمشرف وحده، وللقراءة فقط.
+//
+// راجع services/subscriptionReconciliation.service.ts: الغرض أن يطابق المشرف
+// ما وصل إلى محفظته بما في السجلّ، **بالمرجع** لا بالذاكرة. ولا تفعيل هنا.
+// ============================================================
+router.get('/admin/reconciliation', authenticate, authorizeAdmin, getReconciliation);
+router.get('/admin/reconciliation/lookup', authenticate, authorizeAdmin, lookupReconciliationReference);
 
 export default router;

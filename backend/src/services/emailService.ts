@@ -1,6 +1,7 @@
 // backend/src/services/emailService.ts
 
 import nodemailer from 'nodemailer';
+import crypto from 'crypto';
 import prisma from './prisma';
 import settingsService from './settingsService';
 
@@ -96,9 +97,36 @@ class EmailService {
   }
 
   async generateVerificationCode(email: string, expiryMinutes: number = 15): Promise<string> {
-    // Generate 6-digit code
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
-    
+    // ============================================================
+    // ⚠️ ثغرة أُغلقت هنا: كان الكود من `Math.random()` — مولّد غير تعموي
+    // (CWE-338). والأسوأ أن **نفس الدالة** تصدر كود `/forgot-password`،
+    // وهو مسار يمنح استيلاءً كاملاً على أي حساب بمعرفة بريده.
+    //
+    // `Math.random()` في V8 مولّد xorshift128+ بحالةٍ داخلية يمكن استنتاجها
+    // من عددٍ صغير من المخارج، لا مولّد تعموي. وفضاء الكود ٩٠٠ ألف فقط،
+    // والحدّ ١٠ محاولات لكل (IP + بريد) — فيبقى التخمين العمياء مكلفاً،
+    // لكن التنبّؤ بمولّد قابل للانعكاس ليس تخميناً.
+    //
+    // `crypto.randomInt` تعموي ومتوازن. وأُضيفت إعادة محاولة لأن العمود
+    // `@unique` في المخطّط: تصادمٌ نادر كان سيُسقط التسجيل بخطأ 500.
+    // ============================================================
+    let code = '';
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const candidate = crypto.randomInt(100000, 1000000).toString();
+      const clash = await prisma.emailVerificationCode.findUnique({
+        where: { code: candidate },
+        select: { id: true }
+      });
+      if (!clash) {
+        code = candidate;
+        break;
+      }
+    }
+    if (!code) {
+      // خمسة تصادمات متتالية احتمالها مهمل — لكن الفشل الصريح أهون من كود مكرّر
+      throw new Error('تعذّر توليد كود تحقّق فريد. حاول مرة أخرى.');
+    }
+
     // Set expiry time
     const expiresAt = new Date(Date.now() + expiryMinutes * 60 * 1000);
 

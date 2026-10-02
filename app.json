@@ -42,8 +42,13 @@
       "required": false
     },
     "SERVE_FRONTEND": {
-      "description": "تقديم ملفات الواجهة المبنية من نفس السيرفر (true للنشر بتطبيق واحد).",
-      "value": "true",
+      "description": "تقديم الواجهة المبنية من نفس السيرفر. false: الواجهة تُخدَم من Cloudflare Pages خلف الـWorker (راجع docs/deployment/frontend-cloudflare.md). كانت true هنا بينما الوثيقة تأمر بـfalse.",
+      "value": "false",
+      "required": false
+    },
+    "TZ": {
+      "description": "المنطقة الزمنية للعملية. دينو هيروكو يعمل بـUTC وnode-cron بلا timezone، فبلا هذا تصير المجدولات وحدود «اليوم» بمنتصف ليل UTC.",
+      "value": "Asia/Damascus",
       "required": false
     },
     "TRUST_PROXY": {
@@ -78,9 +83,24 @@
     "SMTP_PASSWORD": { "description": "كلمة مرور SMTP", "required": false },
     "SMTP_FROM_EMAIL": { "description": "بريد المُرسِل", "required": false },
     "SMTP_FROM_NAME": { "description": "اسم المُرسِل", "value": "Sham Stores", "required": false },
-    "FIREBASE_PROJECT_ID": { "description": "Firebase — معرّف المشروع (لتسجيل الدخول عبر Google)", "required": false },
+    "FIREBASE_PROJECT_ID": { "description": "Firebase — معرّف المشروع (لتسجيل الدخول عبر Google). ⚠️ يجب أن يطابق مشروع إشعارات FCM الفعلي وإلا رفضت Google الإرسال بـmismatched-credential بلا أن يظهر عطل (services/firebaseService.ts).", "required": false },
     "FIREBASE_CLIENT_EMAIL": { "description": "Firebase — بريد حساب الخدمة", "required": false },
-    "FIREBASE_PRIVATE_KEY": { "description": "Firebase — المفتاح الخاص لحساب الخدمة", "required": false }
+    "FIREBASE_PRIVATE_KEY": { "description": "Firebase — المفتاح الخاص لحساب الخدمة", "required": false },
+    "R2_BACKUP_BUCKET": {
+      "description": "⚠️ حاوية R2 **خاصة ومنفصلة** للنسخ الاحتياطي اليومي. بلا ضبطها يرفض backup.service العمل، ويتخطّى المجدول النسخة بصمت — وعلى خطة JawsDB المجانية لا نسخ من المزوّد إطلاقاً. ولا تُساوِ حاوية الوسائط العامة.",
+      "required": false
+    },
+    "SMTP_ALERT_EMAIL": {
+      "description": "وجهة تنبيهات الأعطال الصامتة (فشل النسخة الاحتياطية). بلا ضبطها يذهب التنبيه إلى المُرسِل نفسه، فلا يراه أحد.",
+      "required": false
+    },
+    "ANTHROPIC_API_KEY": { "description": "مفتاح Anthropic للمساعد الذكي (استيراد من الصور وكتابة الوصف). بغيابه تُطفأ الميزة بلطف.", "required": false },
+    "TELEGRAM_BOT_TOKEN": { "description": "توكن بوت تيليجرام — قناة تنبيه التاجر الموثوقة (تعمل والهاتف مقفل، وبلا قيود iOS)", "required": false },
+    "TELEGRAM_BOT_USERNAME": { "description": "اسم بوت تيليجرام بلا @", "required": false },
+    "TELEGRAM_WEBHOOK_SECRET": { "description": "⚠️ سرّ ترويسة webhook تيليجرام. بدونه يستطيع أي أحد يعرف المسار أن يزعم أنه تيليجرام ويربط محادثته بحساب تاجر.", "required": false },
+    "CLOUDFLARE_API_TOKEN": { "description": "Cloudflare for SaaS — ربط نطاقات التجّار آلياً. يحتاج صلاحية Zone / SSL and Certificates / Edit على المنطقة وحدها.", "required": false },
+    "CLOUDFLARE_ZONE_ID": { "description": "Cloudflare for SaaS — معرّف المنطقة", "required": false },
+    "CLOUDFLARE_FALLBACK_ORIGIN": { "description": "Cloudflare for SaaS — الأصل الاحتياطي الذي تشير إليه نطاقات التجّار", "required": false }
   },
   "formation": {
     "web": { "quantity": 1, "size": "basic" }

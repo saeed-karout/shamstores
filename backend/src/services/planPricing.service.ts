@@ -66,4 +66,97 @@ export const withDisplayPrices = async <T extends { price: number }>(
   return plans.map((plan) => ({ ...plan, pricing: buildPlanPrice(plan.price, usdRate) }));
 };
 
-export default { PLAN_PRICE_CURRENCY, roundSypPrice, buildPlanPrice, withDisplayPrices };
+// ==================== الاشتراك المدفوع مقدّماً ====================
+//
+// **لماذا هنا لا في المتحكّم:** الحسم على المدّة يُحسب في موضعين — حين يطلب
+// التاجر (فتُعرض عليه الأرقام)، وحين يوافق المشرف (فيُسجَّل ما قُبض فعلاً).
+// وحسابان في موضعين يفترقان بصمت، فيدفع التاجر مبلغاً ويُسجَّل آخر.
+
+/**
+ * نسبة الحسم حسب المدّة المدفوعة مقدّماً.
+ *
+ * المدّة الطويلة تفيد الطرفين: التاجر يدفع أقلّ، والمنصّة تحصّل نقداً مرّةً
+ * واحدة بدل شهرية — وهو الفرق بين نموذج يعمل ونموذج يتعطّل على التحصيل
+ * اليدوي في سوقٍ نقدي. وهذه هي النسب التي تعرضها الواجهة للتاجر.
+ */
+export const MULTI_MONTH_DISCOUNTS: ReadonlyArray<{ months: number; percent: number }> = [
+  { months: 12, percent: 15 },
+  { months: 6, percent: 10 },
+  { months: 3, percent: 5 }
+];
+
+export const multiMonthDiscountPct = (months: number): number => {
+  const safe = Math.floor(Number(months) || 0);
+  const match = MULTI_MONTH_DISCOUNTS.find((tier) => safe >= tier.months);
+  return match ? match.percent : 0;
+};
+
+export interface PlanQuote {
+  months: number;
+  discountPct: number;
+  /** سعر الشهر بالليرة */
+  unitSyp: number | null;
+  /** المجموع قبل الحسم */
+  grossSyp: number | null;
+  discountSyp: number | null;
+  /** المطلوب تحويله */
+  dueSyp: number | null;
+  /** بلا سعر صرف مضبوط لا نخترع رقماً — يُعرض «تواصل معنا» */
+  needsExchangeRate: boolean;
+}
+
+/**
+ * يقدّر ما على التاجر دفعه لمدّة معيّنة.
+ *
+ * الأسعار بالدولار (راجع أعلى الملف) والدفع بالليرة، فبلا سعر صرف مضبوط
+ * لا يُخترع رقم — ويُعلَن `needsExchangeRate` لتقول الواجهة السبب.
+ */
+export const quotePlanForMonths = (
+  priceUsd: number,
+  months: number,
+  usdRate: number | null
+): PlanQuote => {
+  const safeMonths = Math.max(1, Math.min(Math.floor(Number(months) || 1), 36));
+  const discountPct = multiMonthDiscountPct(safeMonths);
+
+  if (!usdRate || !Number.isFinite(usdRate) || usdRate <= 0) {
+    return {
+      months: safeMonths,
+      discountPct,
+      unitSyp: null,
+      grossSyp: null,
+      discountSyp: null,
+      dueSyp: null,
+      needsExchangeRate: true
+    };
+  }
+
+  const unitSyp = roundSypPrice((Number(priceUsd) || 0) * usdRate);
+  const grossSyp = unitSyp * safeMonths;
+  const discountSyp = Math.round((grossSyp * discountPct) / 100);
+  const dueSyp = Math.max(0, grossSyp - discountSyp);
+
+  return { months: safeMonths, discountPct, unitSyp, grossSyp, discountSyp, dueSyp, needsExchangeRate: false };
+};
+
+/**
+ * مرجع تحويل فريد يُعرض على التاجر ليكتبه في ملاحظة الحوالة.
+ *
+ * **هذا ما يجعل المطابقة ممكنة.** عشرات التحويلات تصل إلى محفظةٍ واحدة
+ * بلا كود، فلا يُعرف أيّها لأيّ تاجر — وهو ما يجعل التحصيل اليدوي يفشل لا
+ * لأنه يدوي بل لأنه غير قابل للمطابقة. المرجع مشتقّ من معرّف الطلب نفسه،
+ * فهو ثابت لا يتغيّر بإعادة القراءة، وفريد بلا عدّاد ولا جدول إضافي.
+ */
+export const paymentReferenceFor = (requestId: string): string =>
+  `SS-${String(requestId).replace(/[^a-zA-Z0-9]/g, '').slice(-8).toUpperCase()}`;
+
+export default {
+  PLAN_PRICE_CURRENCY,
+  roundSypPrice,
+  buildPlanPrice,
+  withDisplayPrices,
+  MULTI_MONTH_DISCOUNTS,
+  multiMonthDiscountPct,
+  quotePlanForMonths,
+  paymentReferenceFor
+};

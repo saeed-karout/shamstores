@@ -292,7 +292,9 @@ const PublicItem: React.FC = () => {
         {item.image && <meta property="og:image" content={getImageUrl(item.image)} />}
         <meta property="og:type" content="product" />
         <meta property="product:price:amount" content={item.price.toString()} />
-        <meta property="product:price:currency" content="SAR" />
+        {/* ⚠️ كانت "SAR" — تظهر في معاينة الرابط على واتساب وفيسبوك، وهي
+            القناة الأولى التي يتشارك بها السوريون روابط المنتجات. */}
+        <meta property="product:price:currency" content="SYP" />
       </Helmet>
 
       <div style={{ minHeight: '100vh', background: C.bg, fontFamily: 'Cairo, sans-serif' }} dir="rtl">

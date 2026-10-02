@@ -39,8 +39,12 @@ const isSilentPath = (url: string = ''): boolean => SILENT_ERROR_PATHS.some(path
 
 class ApiClient {
   private api: AxiosInstance;
-  private isRefreshing = false;
-  private failedQueue: Array<{ resolve: (value: unknown) => void; reject: (reason?: unknown) => void }> = [];
+  // ⚠️ أُزيل `isRefreshing` و`failedQueue`: لم يكن ثمة refresh token في
+  // المنصّة أصلاً (المصادقة برمز واحد في `localStorage` وبلا مسار تجديد)،
+  // فكان الطابور لا يُفرَّغ أبداً، وفيه `reject: () => resolve(originalRequest)`
+  // — دالة اسمها `reject` تنفّذ `resolve`، فلا الطلب يُرفض ولا يُعاد.
+  // والنتيجة أن مسار المصادقة في هذا العميل كان يسلك سلوكاً مختلفاً عن
+  // `services/api.ts`. الصواب ما يفعله ذاك: امسح الجلسة وحوّل، وانتهِ.
 
   constructor() {
     console.log('🌐 API Base URL:', API_URL);
@@ -124,18 +128,13 @@ class ApiClient {
   }
 
   private handleUnauthorizedError(originalRequest: any, error: AxiosError): Promise<never> {
-    if (this.isRefreshing) {
-      return new Promise((resolve, reject) => {
-        this.failedQueue.push({ resolve, reject: () => resolve(originalRequest) });
-      }).then(() => this.api(originalRequest));
-    }
-
     originalRequest._retry = true;
-    this.isRefreshing = true;
 
+    // لا تجديد: الرمز واحد ومنتهٍ، فالمسار الوحيد الصحيح هو إنهاء الجلسة
+    // والتحويل إلى شاشة الدخول المناسبة للدور. راجع `services/api.ts` — هما
+    // الآن متطابقان في السلوك بعد أن كانا يفترقان.
     this.clearAuthAndRedirect();
-    this.isRefreshing = false;
-    
+
     return Promise.reject(error);
   }
 

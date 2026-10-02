@@ -112,14 +112,28 @@ export const checkPlanFeature = (featureCode: string) => {
   };
 };
 
+/**
+ * بوابة «خطة محدّدة أو أعلى» — **غير منفَّذة، وترفض صراحةً.**
+ *
+ * ⚠️ كان جسمها `next()` وحده بتعليق «مؤقتاً - السماح للجميع»، ويتجاهل
+ * `requiredPlan` تماماً. وهي غير مستوردة في أي مكان اليوم (تحقّقنا)، فهي
+ * ليست ثغرة قائمة — **لكنها فخّ**: أوّل من يربطها بمسار مدفوع يظنّ أنه
+ * حرسه، فيمرّ الجميع بلا أن يظهر خطأ.
+ *
+ * ولذلك تُرفض الآن صراحةً بدل أن تسمح صامتة. من يريد بوّابة خطة فعلاً
+ * فليستعمل `checkPlanFeature(featureCode)` — فهي المنفَّذة والمختبَرة —
+ * أو يُنفّذ هذه بمقارنة رتبة الخطة الحقيقية ثم يحذف هذا التعليق.
+ */
 export const checkPlan = (requiredPlan: string) => {
   return async (req: AuthRequest, res: Response, next: NextFunction) => {
-    try {
-      // مؤقتاً - السماح للجميع
-      next();
-    } catch (error) {
-      res.status(403).json({ message: 'الخطة الحالية لا تدعم هذه الميزة' });
-    }
+    console.error(
+      `[checkPlan] ⛔ مسارٌ مربوط ببوابة غير منفَّذة (الخطة المطلوبة: ${requiredPlan}). ` +
+        'استعمل checkPlanFeature بدلاً منها.'
+    );
+    res.status(501).json({
+      success: false,
+      error: 'بوابة الخطة غير مهيّأة. راجع إعدادات المنصّة.'
+    });
   };
 };
 

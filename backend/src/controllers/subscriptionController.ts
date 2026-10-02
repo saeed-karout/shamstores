@@ -4,6 +4,12 @@ import { AuthRequest } from '../types';
 import prisma from '../services/prisma';
 import { cancelSubscription as cancelSubscriptionService } from '../services/subscriptionCancel.service';
 import { getOrderQuota } from '../services/orderQuota.service';
+import {
+  listPendingPayments,
+  lookupByReference,
+  getCollectionSummary,
+  listRecentCollections
+} from '../services/subscriptionReconciliation.service';
 
 // دالة مساعدة للحصول على businessId (مطعم أو متجر)
 const getBusinessId = async (req: AuthRequest): Promise<{ type: 'restaurant' | 'store', id: string } | null> => {
@@ -58,22 +64,44 @@ export const createSubscription = async (
       businessId    // اختياري للسوبر أدمن
     } = req.body;
 
-    // تحديد نوع النشاط التجاري
-    let targetBusinessType = businessType;
-    let targetBusinessId = businessId;
+    // ============================================================
+    // ⚠️ ثغرة أُغلقت هنا: من يحدّد النشاط؟
+    //
+    // كان `businessType`/`businessId` يُقرآن من **جسم الطلب** بلا فحص ملكية،
+    // فكان أي مالك يمرّر معرّف **نشاط غيره** فيغيّر خطته (ترقيةً أو تخفيضاً)،
+    // أو يمرّر معرّف نشاطه هو فيرقّي نفسه. والمفتاح كان في السطر نفسه:
+    // `authorizeOwner` تسمح للمالك، والجسم يحدّد الضحية.
+    //
+    // الآن: غير السوبر أدمن يُشتقّ نشاطه من **رمزه** حصراً ولا يُقرأ له أي
+    // معرّف من الطلب. والسوبر أدمن وحده يمرّر معرّفاً صريحاً — لأنه هو من
+    // يفعّل اشتراكاً بعد تحصيل فعلي.
+    // ============================================================
+    let targetBusinessType: 'restaurant' | 'store' | undefined;
+    let targetBusinessId: string | undefined;
+
+    if (req.user?.role === 'super_admin') {
+      const rawType = businessType === 'restaurant' || businessType === 'store' ? businessType : undefined;
+      const rawId = typeof businessId === 'string' && businessId.trim() ? businessId.trim() : undefined;
+      if (rawType && rawId) {
+        targetBusinessType = rawType;
+        targetBusinessId = rawId;
+      }
+    }
 
     if (!targetBusinessType || !targetBusinessId) {
       const business = await getBusinessId(req);
       if (business) {
         targetBusinessType = business.type;
         targetBusinessId = business.id;
-      } else {
-        res.status(400).json({ 
-          success: false,
-          error: 'معرف النشاط التجاري غير موجود' 
-        });
-        return;
       }
+    }
+
+    if (!targetBusinessType || !targetBusinessId) {
+      res.status(400).json({
+        success: false,
+        error: 'معرف النشاط التجاري غير موجود'
+      });
+      return;
     }
 
     // التحقق من وجود النشاط التجاري
@@ -95,25 +123,60 @@ export const createSubscription = async (
       }
     }
 
-    // حساب الخصم
-    const finalDiscount = calculateDiscount(months, discount);
-    const monthlyPrice = price;
-    const totalBeforeDiscount = monthlyPrice * months;
+    // ============================================================
+    // ⚠️ ثغرة أُغلقت هنا: السعر والحصّة سلطة الخادم لا العميل.
+    //
+    // كان `price` و`months` و`discount` تُقرأ من الجسم كما هي، فيكفي
+    // `price: 0` لأخذ أعلى خطة، و`months: 120` لعشر سنوات. السعر الآن
+    // يُقرأ من جدول `Plan`، ويُتحقّق من الخطة (موجودة ونشطة)، ويُقيَّد عدد
+    // الشهور بسقف، والخصم بين 0 و100.
+    // ============================================================
+    const planRow = typeof planId === 'string' && planId.trim()
+      ? await prisma.plan.findUnique({ where: { id: planId.trim() } })
+      : null;
+
+    if (!planRow) {
+      res.status(400).json({ success: false, error: 'الخطة المطلوبة غير موجودة' });
+      return;
+    }
+    if (!planRow.isActive) {
+      res.status(400).json({ success: false, error: 'هذه الخطة غير متاحة للاشتراك' });
+      return;
+    }
+
+    const rawMonths = Number(months);
+    if (!Number.isInteger(rawMonths) || rawMonths < 1) {
+      res.status(400).json({ success: false, error: 'عدد الشهور غير صالح' });
+      return;
+    }
+    /** سقفٌ يمنع «اشتراك عشر سنوات» بنداءٍ واحد — حتى من مشرف */
+    const MAX_MONTHS = 36;
+    const billingMonths = Math.min(rawMonths, MAX_MONTHS);
+
+    /** السعر من قاعدة البيانات لا من الطلب */
+    const monthlyPrice = Number(planRow.price) || 0;
+
+    const customDiscount =
+      discount === undefined || discount === null
+        ? undefined
+        : Math.min(Math.max(Number(discount) || 0, 0), 100);
+    const finalDiscount = calculateDiscount(billingMonths, customDiscount);
+    const totalBeforeDiscount = monthlyPrice * billingMonths;
     const discountAmount = (totalBeforeDiscount * finalDiscount) / 100;
-    const totalPaid = totalBeforeDiscount - discountAmount;
+    const totalPaid = Math.max(0, totalBeforeDiscount - discountAmount);
 
     const startDate = new Date();
     const endDate = new Date();
-    endDate.setMonth(endDate.getMonth() + months);
+    endDate.setMonth(endDate.getMonth() + billingMonths);
 
     // إنشاء الاشتراك
     const subscription = await prisma.subscription.create({
       data: {
         businessType: targetBusinessType,
         businessId: targetBusinessId,
-        planId,
-        planName,
-        months,
+        planId: planRow.id,
+        planName: planRow.name,
+        months: billingMonths,
         price: monthlyPrice,
         discount: finalDiscount,
         totalPaid,
@@ -133,7 +196,7 @@ export const createSubscription = async (
       await prisma.restaurant.update({
         where: { id: targetBusinessId },
         data: {
-          planId,
+          planId: planRow.id,
           subscriptionStart: startDate,
           subscriptionEnd: endDate
         }
@@ -142,7 +205,7 @@ export const createSubscription = async (
       await prisma.store.update({
         where: { id: targetBusinessId },
         data: {
-          planId,
+          planId: planRow.id,
           subscriptionStart: startDate,
           subscriptionEnd: endDate
         }
@@ -652,5 +715,68 @@ export const getAllSubscriptions = async (
       success: false,
       error: 'حدث خطأ في جلب الاشتراكات' 
     });
+  }
+};
+
+// ============================================================
+// دفتر مطابقة التحصيل — للمشرف وحده، **للقراءة فقط**.
+//
+// لا تفعيل ولا تغيير حالة هنا: التفعيل يبقى في
+// `adminController.approveUpgrade` وحده، فلا يوجد مسارٌ ثانٍ يُخالف الأول
+// أو يتجاوزه. هذه النقاط تجهّز للمشرف ما يحتاجه ليقرّر:
+//   • ما يجب أن يصل (طابور معلّق بمبالغه ومراجعه)
+//   • ما وصل فعلاً (اشتراكات مسجَّلة بمبالغها وطرق دفعها)
+//   • وربط الاثنين بالمرجع المكتوب في ملاحظة الحوالة
+// ============================================================
+
+const clampInt = (value: unknown, fallback: number, max: number): number => {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n <= 0) return fallback;
+  return Math.min(Math.floor(n), max);
+};
+
+/** GET /api/subscriptions/admin/reconciliation — الصورة الكاملة */
+export const getReconciliation = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const windowDays = clampInt(req.query.days, 30, 365);
+
+    const [summary, pending, recent] = await Promise.all([
+      getCollectionSummary(windowDays),
+      listPendingPayments(clampInt(req.query.limit, 100, 500)),
+      listRecentCollections(windowDays, clampInt(req.query.limit, 100, 500))
+    ]);
+
+    res.json({
+      success: true,
+      data: {
+        summary,
+        pending,
+        recent,
+        /** يذكّر المشرف أن المرجع هو ما يجعل المطابقة ممكنة */
+        note:
+          'المطابقة تجري بالمرجع المكتوب في ملاحظة الحوالة. ' +
+          'والتفعيل يتم من مسار الموافقة على طلب الترقية، لا من هنا.'
+      }
+    });
+  } catch (error) {
+    console.error('Error building reconciliation view:', error);
+    res.status(500).json({ success: false, error: 'تعذّر تجهيز دفتر المطابقة' });
+  }
+};
+
+/** GET /api/subscriptions/admin/reconciliation/lookup?reference=SS-XXXXXXXX */
+export const lookupReconciliationReference = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const result = await lookupByReference(req.query.reference ?? req.body?.reference);
+
+    if (!result.found) {
+      res.status(404).json({ success: false, error: result.reason });
+      return;
+    }
+
+    res.json({ success: true, data: result });
+  } catch (error) {
+    console.error('Error looking up reference:', error);
+    res.status(500).json({ success: false, error: 'تعذّر البحث بالمرجع' });
   }
 };

@@ -88,7 +88,13 @@ const StickyCategoryNav: React.FC<StickyCategoryNavProps> = ({
   useEffect(() => {
     if (!current || !listRef.current) return;
     const button = listRef.current.querySelector<HTMLElement>(`[data-cat="${current}"]`);
-    button?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    if (!button) return;
+
+    // scrollIntoView قد يحرّك الصفحة العمودية كلها. المطلوب هنا تحريك شريط
+    // الأقسام الأفقي فقط حتى لا تقفز قائمة المنتجات أثناء التمرير.
+    const list = listRef.current;
+    const targetLeft = button.offsetLeft - (list.clientWidth - button.offsetWidth) / 2;
+    list.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
   }, [current]);
 
   const handleClick = (id: string) => {

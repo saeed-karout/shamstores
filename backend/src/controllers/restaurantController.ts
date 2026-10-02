@@ -474,13 +474,20 @@ export const updateProfile = async (
     // كان يكتب `subdomain` وحده بفحص داخل جدول المطاعم فقط — فيبقى `slug`
     // قديماً ويعمل الرابطان، ويمكن أن يتصادم مع متجر يحمل الاسم نفسه.
     const handleInput = req.body?.slug ?? subdomain;
-    if (handleInput !== undefined && req.user?.role === 'super_admin') {
+    if (handleInput !== undefined && (req.user?.role === 'super_admin' || req.user?.role === 'owner')) {
       const renamed = await renameStorefront('restaurant', restaurant.id, handleInput);
       if (!renamed.ok) {
         res.status(renamed.status || 400).json({ success: false, error: renamed.error });
         return;
       }
     }
+
+    const setupName = String(updateData.name ?? restaurant.name ?? '').trim();
+    const setupPhone = String(updateData.phone ?? restaurant.phone ?? '').trim();
+    const setupAddress = String(updateData.address ?? restaurant.address ?? '').trim();
+    const setupDescription = String(updateData.description ?? restaurant.description ?? '').trim();
+    const setupSlug = String(handleInput ?? restaurant.slug ?? '').trim();
+    updateData.setupCompleted = Boolean(setupName && setupPhone && setupAddress && setupDescription && setupSlug);
 
     // تصفية undefined values
     Object.keys(updateData).forEach(key => {

@@ -87,6 +87,7 @@ interface OpeningHours {
 
 interface DeliverySettings {
   enableDelivery: boolean;
+  deliveryProvider: 'business' | 'platform';
   baseFee: number;
   feePerKm: number;
   minDistance: number;
@@ -113,6 +114,7 @@ const defaultOpeningHours: OpeningHours = {
 
 const defaultDeliverySettings: DeliverySettings = {
   enableDelivery: true,
+  deliveryProvider: 'business',
   baseFee: 5,
   feePerKm: 2,
   minDistance: 1,
@@ -301,6 +303,9 @@ export const SettingsPage: React.FC = () => {
     try {
       await updateRestaurant(generalForm);
       toast.success('تم تحديث البيانات العامة');
+      if ((restaurant as any)?.setupCompleted === false) {
+        window.location.reload();
+      }
     } catch (error) {}
   };
 
@@ -353,6 +358,7 @@ export const SettingsPage: React.FC = () => {
     try {
       const settingsToSave = {
         enableDelivery: deliverySettings.enableDelivery,
+        deliveryProvider: deliverySettings.deliveryProvider,
         baseFee: Number(deliverySettings.baseFee),
         feePerKm: Number(deliverySettings.feePerKm),
         minDistance: Number(deliverySettings.minDistance),
@@ -1229,6 +1235,18 @@ export const SettingsPage: React.FC = () => {
                 }} />
               </button>
               <span style={{ color: C.text, fontWeight: 600, fontSize: 14 }}>تفعيل خدمة التوصيل</span>
+            </div>
+
+            <div style={{ marginBottom: 20, padding: '14px 16px', background: C.surf, borderRadius: 10, border: `1px solid ${C.border}` }}>
+              <p style={{ color: C.text, fontWeight: 600, fontSize: 14, marginBottom: 10 }}>جهة تنفيذ التوصيل</p>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, color: C.text, fontSize: 13, marginBottom: 8 }}>
+                <input type="radio" name="restaurant-delivery-provider" checked={deliverySettings.deliveryProvider !== 'platform'} onChange={() => setDeliverySettings({ ...deliverySettings, deliveryProvider: 'business' })} />
+                سائقو المطعم، ثم التحويل تلقائياً للمنصة عند عدم توفرهم
+              </label>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, color: C.text, fontSize: 13 }}>
+                <input type="radio" name="restaurant-delivery-provider" checked={deliverySettings.deliveryProvider === 'platform'} onChange={() => setDeliverySettings({ ...deliverySettings, deliveryProvider: 'platform' })} />
+                توصيل المنصة لكل الطلبات
+              </label>
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16 }}>

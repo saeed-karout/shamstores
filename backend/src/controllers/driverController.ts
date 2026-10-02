@@ -64,7 +64,10 @@ export const getDrivers = async (
       const businessId = req.query.businessId as string;
       const businessType = req.query.businessType as string;
       
-      if (businessType === 'restaurant') {
+      if (businessType === 'platform') {
+        where.restaurantId = null;
+        where.storeId = null;
+      } else if (businessType === 'restaurant') {
         where.restaurantId = businessId;
       } else if (businessType === 'store') {
         where.storeId = businessId;
@@ -187,7 +190,9 @@ export const createDriver = async (
       const useBusinessId = businessId || bodyRestaurantId || bodyStoreId;
       const useBusinessType = businessType || (bodyRestaurantId ? 'restaurant' : (bodyStoreId ? 'store' : null));
       
-      if (useBusinessId && useBusinessType === 'restaurant') {
+      if (useBusinessType === 'platform') {
+        businessName = 'المنصة';
+      } else if (useBusinessId && useBusinessType === 'restaurant') {
         targetRestaurantId = useBusinessId;
         const restaurant = await prisma.restaurant.findUnique({
           where: { id: targetRestaurantId },
@@ -805,5 +810,46 @@ export const assignDriverToBusiness = async (
       success: false, 
       error: 'حدث خطأ في تعيين السائق' 
     });
+  }
+};
+
+/** إزالة ارتباط السائق بالمنشأة وتحويله إلى سائق تابع للمنصة */
+export const unassignDriverFromBusiness = async (
+  req: AuthRequest,
+  res: Response
+): Promise<void> => {
+  try {
+    if (!ensureSuperAdmin(req, res)) return;
+
+    const { driverId } = req.params;
+    const driver = await prisma.user.findFirst({
+      where: { id: driverId, role: 'delivery_driver' },
+      select: { id: true }
+    });
+
+    if (!driver) {
+      res.status(404).json({ success: false, error: 'السائق غير موجود' });
+      return;
+    }
+
+    const updatedDriver = await prisma.user.update({
+      where: { id: driverId },
+      data: { restaurantId: null, storeId: null },
+      select: {
+        id: true,
+        name: true,
+        restaurantId: true,
+        storeId: true
+      }
+    });
+
+    res.json({
+      success: true,
+      message: 'تمت إزالة السائق من المنشأة وأصبح تابعاً للمنصة',
+      data: updatedDriver
+    });
+  } catch (error) {
+    console.error('Error unassigning driver from business:', error);
+    res.status(500).json({ success: false, error: 'حدث خطأ في إزالة السائق من المنشأة' });
   }
 };

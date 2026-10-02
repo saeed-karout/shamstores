@@ -1,6 +1,7 @@
 // backend/src/routes/deliveryRoutes.ts
 
 import express from 'express';
+import rateLimit from 'express-rate-limit';
 import {
   getDeliveryOrders,
   assignDeliveryDriver,
@@ -41,7 +42,23 @@ const router = express.Router();
 
 // ==================== مسارات عامة (بدون مصادقة محددة) ====================
 // حساب سعر التوصيل
-router.post('/calculate-fee', calculateDeliveryFee);
+//
+// ⚠️ هذا المسار عامّ ويأخذ معرّف النشاط من الطلب، فيقرأ إعدادات توصيل أي
+// متجر أو مطعم بمعرّفه. الأجرة نفسها ليست سرّاً (تُعرض للزبون أصلاً)، لكن
+// بلا حدٍّ معدّل يصير تعداداً يمسح إعدادات المنصّة كلها ويكشف مناطقها
+// وأسعارها — وهي بيانات تنافسية للتجّار. والحدّ سخيّ: الحاسبة تُنادى عند
+// اختيار العنوان، لا في الحلقة.
+const feeCalcLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 30,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  handler: (_req, res) => {
+    res.status(429).json({ success: false, error: 'طلبات كثيرة. حاول بعد قليل.' });
+  }
+});
+
+router.post('/calculate-fee', feeCalcLimiter, calculateDeliveryFee);
 
 // ==================== مسارات المطعم/المتجر ====================
 

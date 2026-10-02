@@ -212,6 +212,46 @@ export const uploadMultipleImages = async (
 };
 
 /**
+ * هل يحقّ لهذا المستدعي التصرّف بهذا الكائن في R2؟
+ *
+ * **لماذا ثلاث طبقات:** أي واحدة وحدها تُخترَق.
+ *  1. السوبر أدمن يمرّ — هو من يدير وسائط المنصّة.
+ *  2. سجلّ `Image` في قاعدة البيانات هو المرجع إن وُجد: يُطابَق
+ *     `businessId` بنشاط المستدعي، أو `userId` بمعرّفه.
+ *  3. وإن لم يوجد سجلّ (صور رُفعت قبل وجود الجدول، أو رفع فشل بعد وضع
+ *     الكائن)، يُقرأ **مسار المفتاح** نفسه. الاصطلاح في
+ *     `r2Service.buildMediaKey` هو `entity/entityId/...`، فيجب أن يكون
+ *     الجزء الثاني هو معرّف نشاط المستدعي أو معرّفه الشخصي.
+ *
+ * وبلا هذا: أي حساب مسجَّل — بدور `user` حتى — يمسح صور وفيديو **كل**
+ * التجّار، والوسائط في R2 لا تشملها النسخة الاحتياطية اليومية (التي تنسخ
+ * صفوف قاعدة البيانات وحدها). فالحذف كان غير قابل للاستعادة.
+ */
+const canManageMediaKey = async (req: AuthRequest, key: string): Promise<boolean> => {
+  if (req.user?.role === 'super_admin') return true;
+
+  const myBusinessId = req.user?.restaurantId || req.user?.storeId || null;
+  const myUserId = req.user?.id || null;
+
+  const record = await prisma.image.findFirst({
+    where: { OR: [{ cloudflareImageId: key }, { imageUrl: { endsWith: key } }] },
+    select: { businessId: true, userId: true }
+  });
+
+  if (record) {
+    if (myBusinessId && record.businessId === myBusinessId) return true;
+    if (myUserId && record.userId === myUserId) return true;
+    return false;
+  }
+
+  const [entity, entityId] = key.split('/');
+  if (!entity || !entityId) return false;
+  if (myBusinessId && entityId === myBusinessId) return true;
+  if (myUserId && entityId === myUserId) return true;
+  return false;
+};
+
+/**
  * حذف صورة من R2
  */
 export const deleteImage = async (
@@ -223,7 +263,19 @@ export const deleteImage = async (
 
     // المفتاح يُستخرج من الرابط العام — يعمل مع النطاق المخصص ومع r2.dev معاً،
     // ويشمل الفيديو لأن كليهما كائن واحد في نفس الحاوية.
-    let idToDelete = imageId || (imageUrl ? r2Service.keyFromUrl(imageUrl) : null);
+    const idToDelete = imageId || (imageUrl ? r2Service.keyFromUrl(imageUrl) : null);
+
+    // ⚠️ ثغرة أُغلقت هنا: كان هذا المسار يُنفّذ الحذف بلا أي فحص ملكية،
+    // وحارسه `authenticate` وحده في الموجّه — أي **أي دور، بما فيه `user`**.
+    // ومعرّف الكائن يأتي من جسم الطلب، وروابط الوسائط عامّة، فيكفي حسابٌ
+    // مسجَّل واحد لمسح صور وفيديو كل تجّار المنصّة.
+    if (idToDelete && !(await canManageMediaKey(req, String(idToDelete)))) {
+      res.status(403).json({
+        success: false,
+        error: 'لا تملك صلاحية حذف هذا الملف'
+      });
+      return;
+    }
 
     if (idToDelete) {
       // ✅ حذف من R2
@@ -294,6 +346,56 @@ export const getBusinessImages = async (
 /**
  * تسجيل سجل وسائط دون ملف multer (يُستخدم بعد الرفع المباشر إلى R2).
  */
+/**
+ * هل يخصّ الكيانُ المستدعي؟
+ *
+ * `id` في جسم طلب الفيديو يصير **مقطعاً في مسار التخزين**
+ * (`entity/entityId/...`) — فتمريره بمعرّف متجر آخر يكتب ملفات في مجلّد
+ * مستأجرٍ غيره، ويُرصّ محتوى غريباً في واجهته إن كانت تقرأ المجلّد.
+ *
+ * ولذلك: الكيانات التجارية تُطابَق بمعرّف نشاط المستدعي حصراً، والمنتج
+ * والصنف يُتحقَّق من ملكيتهما فعلاً في قاعدة البيانات، والمستخدم بمعرّفه.
+ * وما عداها (`misc` مثلاً) يمرّ — فلا يُعرض في واجهة أحد.
+ */
+const entityBelongsToCaller = async (
+  req: AuthRequest,
+  entity: string,
+  entityId: string
+): Promise<boolean> => {
+  if (req.user?.role === 'super_admin') return true;
+
+  const myBusinessId = req.user?.restaurantId || req.user?.storeId || null;
+  const myUserId = req.user?.id || null;
+
+  if (entity === 'restaurants' || entity === 'stores') {
+    return !!myBusinessId && entityId === myBusinessId;
+  }
+
+  if (entity === 'products') {
+    if (!myBusinessId) return false;
+    const found = await prisma.product.findFirst({
+      where: { id: entityId, storeId: myBusinessId },
+      select: { id: true }
+    });
+    return !!found;
+  }
+
+  if (entity === 'menu-items') {
+    if (!myBusinessId) return false;
+    const found = await prisma.menuItem.findFirst({
+      where: { id: entityId, restaurantId: myBusinessId },
+      select: { id: true }
+    });
+    return !!found;
+  }
+
+  if (entity === 'users') {
+    return !!myUserId && entityId === myUserId;
+  }
+
+  return true;
+};
+
 const saveMediaRecord = async (
   req: AuthRequest,
   params: {
@@ -352,9 +454,20 @@ export const createVideoUploadUrl = async (
       return;
     }
 
+    const entity = getValidEntity(String(type));
     const entityId = id ? String(id) : resolveBusinessId(req) || req.user?.id || 'unknown';
+
+    // ⚠️ معرّفٌ من الطلب يجب أن يخصّ المستدعي — انظر entityBelongsToCaller
+    if (id && !(await entityBelongsToCaller(req, entity, entityId))) {
+      res.status(403).json({
+        success: false,
+        error: 'لا تملك صلاحية الرفع لهذا الكيان'
+      });
+      return;
+    }
+
     const key = r2Service.buildMediaKey({
-      entity: getValidEntity(String(type)),
+      entity,
       entityId,
       subType: String(subType),
       kind: 'video',
@@ -458,9 +571,20 @@ export const uploadVideoDirect = async (
       return;
     }
 
+    const entity = getValidEntity(String(type));
     const entityId = id ? String(id) : resolveBusinessId(req) || req.user?.id || 'unknown';
+
+    // ⚠️ معرّفٌ من الطلب يجب أن يخصّ المستدعي — انظر entityBelongsToCaller
+    if (id && !(await entityBelongsToCaller(req, entity, entityId))) {
+      res.status(403).json({
+        success: false,
+        error: 'لا تملك صلاحية الرفع لهذا الكيان'
+      });
+      return;
+    }
+
     const key = r2Service.buildMediaKey({
-      entity: getValidEntity(String(type)),
+      entity,
       entityId,
       subType: String(subType),
       kind: 'video',

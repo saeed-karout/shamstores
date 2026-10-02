@@ -509,7 +509,10 @@ model Restaurant {
   storefrontDesign         Json?
 
   // ✅ أضف هذه الحقول الجديدة هنا
-  timezone String @default("Asia/Riyadh")
+  /// ⚠️ كان `Asia/Riyadh` — منطقة سعودية في منتج سوري. الفرق في الإزاحة
+  /// صفر اليوم (+03:00)، لكنه خطأ مفهومي يظهر في التقارير وحساب «اليوم»
+  /// لو تغيّر التوقيت الصيفي في أي من البلدين.
+  timezone String @default("Asia/Damascus")
   currency String @default("SYP")
   language String @default("ar")
 
@@ -532,6 +535,9 @@ model Restaurant {
   /// آخر خطأ تحقّق، يُعرض للتاجر لأن سببه في إعداد نطاقه
   customDomainError            String?   @db.Text
   isActive                     Boolean   @default(true)
+  /// يفتح لوحة التحكم للمالك بعد حفظ البيانات الأساسية والرابط.
+  /// القيمة الافتراضية true تحافظ على الحسابات القديمة، والتسجيل الجديد يضبطها false صراحةً.
+  setupCompleted               Boolean   @default(true)
   deliverySettings             Json?
   /// إعدادات طرق الدفع لكل نشاط: { shamCash: { enabled, accountNumber, accountName, note } }
   paymentSettings              Json?
@@ -654,7 +660,8 @@ model Store {
 
   /// شكل واجهة المتجر — انظر التعليق نفسه على Restaurant.
   storefrontDesign        Json?
-  timezone                String  @default("Asia/Riyadh")
+  /// الوقت المحلي للنشاط — كان `Asia/Riyadh` خطأً، راجع التعليق على Restaurant.
+  timezone                String  @default("Asia/Damascus")
   currency                String  @default("SYP")
   language                String  @default("ar")
 
@@ -722,6 +729,9 @@ model Store {
   customDomainError            String?   @db.Text
 
   isActive          Boolean   @default(true)
+  /// يفتح لوحة التحكم للمالك بعد حفظ البيانات الأساسية والرابط.
+  /// القيمة الافتراضية true تحافظ على الحسابات القديمة، والتسجيل الجديد يضبطها false صراحةً.
+  setupCompleted    Boolean   @default(true)
   subscriptionStart DateTime?
   subscriptionEnd   DateTime?
   createdAt         DateTime  @default(now())
@@ -1021,6 +1031,9 @@ model Order {
   tax                    Float              @default(0)
   createdBy              String?
   orderType              OrderType          @default(dine_in)
+  /// جهة تنفيذ التوصيل وقت إنشاء الطلب: business أو platform.
+  /// لقطة ثابتة حتى لا يتغير مسار طلب قديم عند تعديل إعدادات النشاط لاحقاً.
+  deliveryProvider       String             @default("business")
   deliveryAddress        String?
   deliveryLat            Float?
   deliveryLng            Float?
@@ -1584,6 +1597,33 @@ model UpgradeRequest {
   requestedPlanId String
   status          String    @default("pending")
   reason          String?   @db.Text
+  /// ============================================================
+  /// حقول التحصيل — أُضيفت لأن الإيراد لم يكن يُسجَّل إطلاقاً.
+  ///
+  /// **المشكلة المقيسة:** الموافقة كانت تثبّت `months = 1` و`totalPaid = 0`
+  /// دائماً، وأنشأت `Subscription` بـ`paymentMethod: 'manual'`. فلم يكن في
+  /// المنصّة رقمٌ واحد يقول كم قُبض فعلاً ولا لأيّ مدّة — أي أن **دفتر
+  /// الإيراد كان فارغاً**، ولا يمكن مطابقة ما وصل بحساب المحفظة.
+  ///
+  /// **والأهم:** الواجهة كانت تعرض خصومات 5%/10%/15% لمدّة 3/6/12 شهراً
+  /// وتُرسل `months` — والمخطّط **بلا عمود يحمله**، فكان العرض بلا أثر:
+  /// يدفع التاجر مقدّماً ثم تُفعَّل له شهراً واحداً.
+  ///
+  /// الدفع المقدّم هو الحلّ المزدوج لمشكلة التحصيل النقدي ومشكلة الفقد معاً،
+  /// فلزم أن يُحمَل الطلبُ المدّةَ والمبلغ.
+  /// ============================================================
+  /// المدّة المطلوبة بالشهور (الفارغ = شهر واحد)
+  months          Int?
+  /// المبلغ الذي حسبه الخادم على التاجر تحويله (بالليرة)
+  amountRequested Float?
+  /// المبلغ الذي أكّد المشرف قبضه فعلاً (بالليرة) — قد يخالف المطلوب
+  paidAmount      Float?
+  /// مرجع التحويل كما كتبه التاجر في ملاحظة الحوالة
+  paymentReference String?
+  /// طريقتها: sham_cash | bank_transfer | cash | other
+  paymentMethod   String?
+  /// متى أعلن التاجر أنه حوّل — يفصل «بانتظار الدفع» عن «بانتظار المراجعة»
+  paymentClaimedAt DateTime?
   reviewedBy      String?
   reviewedAt      DateTime?
   requestedAt     DateTime  @default(now())

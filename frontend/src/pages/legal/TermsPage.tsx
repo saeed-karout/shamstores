@@ -148,7 +148,7 @@ const TermsPage: React.FC = () => {
               </h2>
             </div>
             <ul style={{ color: colors.muted, fontSize: 14, lineHeight: 1.8, paddingRight: 20, margin: 0 }}>
-              <li style={{ marginBottom: 8 }}>جميع الأسعار المذكورة بالريال السعودي (SAR).</li>
+              <li style={{ marginBottom: 8 }}>جميع الأسعار المذكورة  باليرة السورية (SY).</li>
               <li style={{ marginBottom: 8 }}>يتم تجديد الاشتراكات تلقائياً في نهاية كل فترة.</li>
               <li style={{ marginBottom: 8 }}>يمكنك إلغاء التجديد التلقائي من إعدادات حسابك.</li>
               <li style={{ marginBottom: 8 }}>المبالغ المدفوعة غير قابلة للاسترداد إلا في حالات خاصة.</li>

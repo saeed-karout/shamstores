@@ -1,6 +1,17 @@
-[build]
-  command = "npm run build"
-  publish = "dist"
-
-[build.environment]
-  NODE_VERSION = "18"
+# ==================================================
+# ⛔ ملفٌّ ميّت ومُضلِّل — يُحذف.
+#
+# لا شيء في المستودع ينشر إلى Netlify. النشر الفعلي هو **Cloudflare Pages**
+# للواجهة (راجع docs/deployment/frontend-cloudflare.md و frontend/wrangler.toml).
+#
+# وكان الإعداد خاطئاً لو استُعمل:
+#   - `command = "npm run build"` من **جذر المستودع** (يبني الخادم والواجهة
+#     معاً) لا من `frontend/`.
+#   - `publish = "dist"` — لا وجود لـ`dist` في الجذر؛ الناتج `frontend/dist`.
+#     والنقص في `base = "frontend"` هو سبب مباشر لنشر فاشل.
+#   - `NODE_VERSION = "18"` يناقض `engines.node = "20.x"` في
+#     frontend/package.json، ويتعارض مع `@tailwindcss/postcss@^4` الذي
+#     يطلب Node 20+. (`.node-version` في الجذر يقول 20.20.2.)
+#
+# إبقاءُ ملفٍّ خاطئ أخطر من غيابه: مشغّلٌ يتبعه ينشر بناءً لا يخاطب الـAPI.
+# ==================================================

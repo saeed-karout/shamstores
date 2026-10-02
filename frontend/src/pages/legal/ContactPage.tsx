@@ -1,6 +1,6 @@
 // frontend/src/pages/legal/ContactPage.tsx
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useTheme } from '@/context/ThemeContext';
 import { 
   IoCall, 
@@ -17,6 +17,7 @@ import {
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
+import settingsService from '../../services/settingsService';
 
 const ContactPage: React.FC = () => {
   const theme = useTheme();
@@ -29,6 +30,51 @@ const ContactPage: React.FC = () => {
     message: '',
   });
   const [sending, setSending] = useState(false);
+
+  /**
+   * بيانات التواصل تُقرأ من **إعدادات المنصّة** لا من ثوابت في الشيفرة.
+   *
+   * ⚠️ كانت مكتوبة هنا بقيم سعودية: هاتف `+966 12 345 6789`، وعنوان
+   * «الرياض، المملكة العربية السعودية»، وواتساب `wa.me/966123456789`،
+   * وساعات عمل «السبت - الخميس» (أسبوع عمل خليجي). وهذه صفحة عامّة على
+   * `/contact` يفتحها التاجر السوري قبل أن يسجّل، فتُكذّب «منصة سورية»
+   * في أوّل انطباع — وكانت أيضاً بمعزل عن إعدادات المنصّة التي يضبطها
+   * المشرف، فلا تنعكس أي تعديلاته عليها.
+   *
+   * والقيم أدناه **بديلة سورية** تُستبدل بما في الإعدادات إن وُجد.
+   */
+  const [contact, setContact] = useState({
+    email: 'support@shamstores.com',
+    phone: '+963 000 000 000',
+    whatsapp: '+963 000 000 000',
+    address: 'دمشق، سوريا'
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const [email, phone, whatsapp, address] = await Promise.all([
+          settingsService.getString('contact_email', ''),
+          settingsService.getString('contact_phone', ''),
+          settingsService.getString('contact_whatsapp', ''),
+          settingsService.getString('address', '')
+        ]);
+        if (cancelled) return;
+        setContact((prev) => ({
+          email: email || prev.email,
+          phone: phone || prev.phone,
+          whatsapp: whatsapp || prev.whatsapp,
+          address: address || prev.address
+        }));
+      } catch {
+        /* الإعدادات تحسين — تبقى القيم البديلة */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const colors = {
     bg: theme.backgroundColor || '#082E24',
@@ -64,17 +110,21 @@ const ContactPage: React.FC = () => {
     }
   };
 
+  const contactPhoneDigits = contact.phone.replace(/[^\d+]/g, '');
+  const contactWhatsappDigits = contact.whatsapp.replace(/\D/g, '');
+
   const contactInfo = [
-    { icon: <IoCall size={20} />, title: 'الهاتف', value: '+966 12 345 6789', link: 'tel:+966123456789' },
-    { icon: <IoMail size={20} />, title: 'البريد الإلكتروني', value: 'support@shamstores.com', link: 'mailto:support@shamstores.com' },
-    { icon: <IoLocation size={20} />, title: 'العنوان', value: 'الرياض، المملكة العربية السعودية', link: null },
-    { icon: <IoTime size={20} />, title: 'ساعات العمل', value: 'السبت - الخميس: 9 صباحاً - 9 مساءً', link: null },
+    { icon: <IoCall size={20} />, title: 'الهاتف', value: contact.phone, link: `tel:${contactPhoneDigits}` },
+    { icon: <IoMail size={20} />, title: 'البريد الإلكتروني', value: contact.email, link: `mailto:${contact.email}` },
+    { icon: <IoLocation size={20} />, title: 'العنوان', value: contact.address, link: null },
+    // ⚠️ أسبوع العمل السوري يبدأ الأحد، لا السبت (كان «السبت - الخميس»)
+    { icon: <IoTime size={20} />, title: 'ساعات العمل', value: 'الأحد - الخميس: 9 صباحاً - 5 مساءً', link: null },
   ];
 
   const socialLinks = [
     { icon: <IoLogoFacebook size={22} />, url: 'https://facebook.com/shamstores', color: '#1877F2' },
     { icon: <IoLogoInstagram size={22} />, url: 'https://instagram.com/shamstores', color: '#E4405F' },
-    { icon: <IoLogoWhatsapp size={22} />, url: 'https://wa.me/966123456789', color: '#25D366' },
+    { icon: <IoLogoWhatsapp size={22} />, url: `https://wa.me/${contactWhatsappDigits}`, color: '#25D366' },
     { icon: <IoLogoTwitter size={22} />, url: 'https://twitter.com/shamstores', color: '#1DA1F2' },
   ];
 

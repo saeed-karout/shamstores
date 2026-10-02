@@ -52,6 +52,7 @@ import {
   getDriversStats,
   getBusinessesWithoutDrivers,
   assignDriverToBusiness,
+  unassignDriverFromBusiness,
   
   // إدارة الخطط
   getAllPlans,
@@ -324,6 +325,7 @@ router.get('/drivers/:id', (req, res, next) => {
 router.post('/drivers', authorize(['super_admin']), createDriver);
 router.patch('/drivers/:id/toggle', authorize(['super_admin']), toggleDriverStatus);
 router.post('/drivers/:id/assign', authorize(['super_admin']), assignDriverToBusiness);
+router.delete('/drivers/:id/assign', authorize(['super_admin']), unassignDriverFromBusiness);
 router.delete('/drivers/:id', authorize(['super_admin']), deleteDriver);
 
 // -------------------- إدارة الخطط --------------------

@@ -4,6 +4,7 @@
 // وحدها — تتبّع الزيارة عامّ لأن الزائر ليس مسجّلاً ولا يملك خطة.
 
 import { Router } from 'express';
+import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 import { authenticate, authorize } from '../middleware/auth';
 import { checkPlanFeature } from '../middleware/checkPlan';
 import {
@@ -17,8 +18,28 @@ import {
 
 const router = Router();
 
+/**
+ * ⚠️ كان هذا المسار عامّاً **بلا أي حدّ معدّل**: يحقّ لأي أحد أن يزيد عدّاد
+ * نقرات أي مسوّق برمزه بعدد لا نهائي بنداءات متتابعة. والعدّاد يُعرض للمسوّق
+ * كدليل جهد، فرقمٌ منفوخ يضلّله ويضلّل قرار التاجر في استمرار البرنامج.
+ * الحدّ لكل IP + رمز: نداء واحد كل بضع ثوانٍ يكفي زيارةً حقيقية.
+ */
+const affiliateTrackLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 12,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  keyGenerator: (req) => {
+    const code = typeof req.body?.code === 'string' ? req.body.code.trim().toLowerCase() : '';
+    return `${ipKeyGenerator(req.ip || '')}:${code}`;
+  },
+  handler: (_req, res) => {
+    res.status(429).json({ success: false, error: 'طلبات كثيرة. حاول بعد قليل.' });
+  }
+});
+
 /** قبل `authenticate` — ترتيب express يعني أن حارساً فوقه سيمنع الزائر */
-router.post('/track', trackVisit);
+router.post('/track', affiliateTrackLimiter, trackVisit);
 
 router.use(authenticate);
 router.use(authorize(['owner', 'staff', 'super_admin']));

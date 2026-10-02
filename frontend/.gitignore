@@ -1,5 +1,17 @@
-# إضافة المحتوى
-@"
+# ==================================================
+# frontend/.gitignore
+#
+# ⚠️ كان هذا الملف تالفاً: محتواه كان **نصّ أمر PowerShell** لا ناتجه
+#    (سطر `@"` في أعلاه وسطر `"@ | Out-File -FilePath .gitignore`
+#    في أسفله)، لأن أحدهم لصق السكربت في الملف بدل تشغيله.
+#    كان يعمل «بالصدفة» لأن الأنماط مكتوبة أسطراً حرفية.
+#
+# ⚠️ وأُزيل منه النمط `*.json` — وهو الخطأ الذي ينبّه منه
+#    .gitignore في جذر المستودع: أنماطٌ كهذه تتجاهل ملفات الإعداد
+#    (package.json، tsconfig.json، أي إعداد جديد) بصمت.
+#    ملفات حساب الخدمة مستثناة صراحةً بالاسم أسفله.
+# ==================================================
+
 # Dependencies
 node_modules/
 npm-debug.log*
@@ -12,21 +24,19 @@ build/
 .next/
 out/
 
-# Environment files
+# Environment files — قد تحمل أسراراً
 .env
-.env.local
-.env.production
-.env.development
-*.env
+.env.*
+!.env.example
 
-# IDE files
+# IDE
 .vscode/
 .idea/
 *.swp
 *.swo
 *~
 
-# OS files
+# OS
 .DS_Store
 Thumbs.db
 
@@ -34,53 +44,13 @@ Thumbs.db
 logs/
 *.log
 
-# Secrets and keys (مهم جداً!)
+# Secrets and keys
 *.pem
 *.key
 *.crt
 *.p12
 *.pfx
 serviceAccountKey.json
-*.json
+**/serviceAccountKey.json
 
-# Backend specific
-backend/uploads/
-backend/dist/
-backend/node_modules/
-backend/*.log
-backend/.env
-backend/.env.*
-
-# Frontend specific
-frontend/node_modules/
-frontend/dist/
-frontend/build/
-frontend/.env
-frontend/.env.*
-
-# Database files
-*.db
-*.sqlite
-*.sqlite3
-
-# Temp files
-tmp/
-temp/
-*.tmp
-
-# Coverage
-coverage/
-.nyc_output/
-
-# Debug
-debug.log
-
-# Uploads
-uploads/
-temp-uploads/
-
-# Config files with secrets
-**/config/serviceAccountKey.json
-**/config/*.key
-**/config/*.pem
-"@ | Out-File -FilePath .gitignore -Encoding utf8
+# ⚠️ لا تُضِف `*.json` هنا إطلاقاً — راجع التعليق أعلاه.

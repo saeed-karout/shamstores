@@ -21,9 +21,23 @@ import { AuthRequest } from '../types';
 import prisma from '../services/prisma';
 import { getPricingConfig, priceForItem } from '../services/usdPricing.service';
 import { emitOrderRealtimeEvent } from '../realtime/socket';
+import SettingService from '../services/setting.service';
 
 /** طرق الدفع كما في تعداد Prisma — قيمة خارجها ترتدّ 500 بلا سبب مفهوم */
 const PAYMENT_METHODS = ['cash', 'card', 'online', 'sham_cash'];
+
+/**
+ * سقف نسبة خصم الكاشير — مفتاح في إعدادات المنصّة.
+ *
+ * ⚠️ كان الخصم يُقبل من **جهاز الكاشير** بلا أي سقف: `discountAmount` من جسم
+ * الطلب، ويُقصّ على المجموع الفرعي فقط. أي موظّف يسجّل بيعة بخصم 100% ويأخذ
+ * النقد من الزبون، والمخزون ينقص، والتقارير تقول «تخفيض» — ولا شيء يمنعه
+ * ولا ينبّه التاجر. وهو مسار بيع حقيقي بمال حقيقي.
+ *
+ * الافتراضي **100** عمداً: لا يتغيّر سلوك أي تاجر حتى يضبط المشرف سقفاً
+ * أضيق من إعدادات المنصّة. والقرار قراره لا قرارنا.
+ */
+const POS_MAX_DISCOUNT_KEY = 'pos_max_discount_percent';
 
 type BusinessKind = 'restaurant' | 'store';
 interface Business {
@@ -308,6 +322,10 @@ export const createSale = async (req: AuthRequest, res: Response): Promise<void>
       ? req.body.paymentMethod
       : 'cash';
     const discountAmount = Math.max(0, Number(req.body?.discountAmount) || 0);
+    /** سبب الخصم — يُسجَّل في ملاحظات البيعة ليُراجَع لاحقاً */
+    const discountReason = typeof req.body?.discountReason === 'string'
+      ? req.body.discountReason.trim().slice(0, 200)
+      : '';
     const customerName = typeof req.body?.customerName === 'string'
       ? req.body.customerName.trim().slice(0, 120) || null
       : null;
@@ -401,6 +419,21 @@ export const createSale = async (req: AuthRequest, res: Response): Promise<void>
 
     const subtotal = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
     const discount = Math.min(discountAmount, subtotal);
+
+    // سقف الخصم — انظر POS_MAX_DISCOUNT_KEY أعلاه
+    const maxPercentRaw = await SettingService.getNumber(POS_MAX_DISCOUNT_KEY, 100);
+    const maxPercent = Number.isFinite(maxPercentRaw)
+      ? Math.min(Math.max(Number(maxPercentRaw), 0), 100)
+      : 100;
+    const maxDiscount = Math.round(((subtotal * maxPercent) / 100) * 100) / 100;
+    if (discount > maxDiscount + 0.001) {
+      res.status(400).json({
+        success: false,
+        error: `الخصم يتجاوز الحدّ المسموح (${maxPercent}% من قيمة البيعة). راجع إدارة المنصّة.`
+      });
+      return;
+    }
+
     const total = subtotal - discount;
     const orderNumber = `POS-${Date.now().toString(36).toUpperCase()}`;
 
@@ -436,7 +469,15 @@ export const createSale = async (req: AuthRequest, res: Response): Promise<void>
           idempotencyKey,
           ...(soldAt ? { createdAt: soldAt, offlineSoldAt: soldAt } : {}),
           stockShortage,
-          notes: shortageNote,
+          // أثر تدقيقي: من أعطى الخصم مسجَّل في `createdBy`، وكم ولماذا هنا
+          notes: [
+            shortageNote,
+            discount > 0
+              ? `خصم ${discount}${discountReason ? ` — السبب: ${discountReason}` : ' (بلا سبب مسجَّل)'}`
+              : null
+          ]
+            .filter(Boolean)
+            .join(' | ') || null,
           exchangeRate: items.some((i) => i.priceUsd !== null) ? pricing?.effectiveRate ?? null : null
         }
       });

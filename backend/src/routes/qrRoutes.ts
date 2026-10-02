@@ -1,6 +1,6 @@
 // backend/src/routes/qrRoutes.ts
 import { Router } from 'express';
-import { authenticate } from '../middleware/auth';
+import { authenticate, authorize } from '../middleware/auth';
 import { checkPlanFeature } from '../middleware/checkPlan';
 import {
   generateRestaurantQR,
@@ -26,7 +26,10 @@ router.post('/store', authenticate, checkPlanFeature('table_qr'), generateStoreQ
 router.post('/store-product/:productId', authenticate, checkPlanFeature('table_qr'), generateStoreProductQR);
 
 // ==================== مسارات السوبر أدمن ====================
-router.post('/admin/restaurant/:restaurantId', authenticate, checkPlanFeature('table_qr'), generateAdminRestaurantQR);
-router.post('/admin/store/:storeId', authenticate, checkPlanFeature('table_qr'), generateAdminStoreQR);
+// ⚠️ كانت `authenticate` وحدها مع بوابة خطة **المستدعي** — أي أن أي تاجر
+// يمرّر معرّف مطعم أو متجر غيره فيولّد رموز QR له. الأثر محدود (الرمز يشير
+// إلى رابط عام) لكنه قراءة عابرة للمستأجرين، والمسار اسمه `admin`.
+router.post('/admin/restaurant/:restaurantId', authenticate, authorize(['super_admin']), checkPlanFeature('table_qr'), generateAdminRestaurantQR);
+router.post('/admin/store/:storeId', authenticate, authorize(['super_admin']), checkPlanFeature('table_qr'), generateAdminStoreQR);
 
 export default router;

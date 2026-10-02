@@ -132,14 +132,22 @@ const emitOrderRealtimeNotification = (
 // ==================== التوزيع التلقائي للسائقين ====================
 
 const findBestDriver = async (
-  storeId: string,
+  businessType: 'store' | 'restaurant',
+  businessId: string,
   deliveryLat?: number,
-  deliveryLng?: number
+  deliveryLng?: number,
+  scope: 'business' | 'platform' = 'business'
 ): Promise<any | null> => {
   try {
+    const businessScope = scope === 'platform'
+      ? { restaurantId: null, storeId: null }
+      : businessType === 'store'
+      ? { storeId: businessId }
+      : { restaurantId: businessId };
+
     const drivers = await prisma.user.findMany({
       where: {
-        storeId,
+        ...businessScope,
         role: 'delivery_driver',
         isActive: true,
         isOnline: true
@@ -649,6 +657,7 @@ export const createOrder = async (req: AuthRequest, res: Response): Promise<void
     const finalTotal = Math.max(0, computedSubtotal - computedDiscount);
 
     const orderNumber = `ORD-${Date.now().toString(36).toUpperCase()}-${Math.floor(Math.random() * 99).toString().padStart(2, '0')}`;
+    let deliveryProvider = 'business';
 
     const orderData: any = {
       orderNumber,
@@ -664,6 +673,7 @@ export const createOrder = async (req: AuthRequest, res: Response): Promise<void
       notes: notes || null,
       paymentMethod,
       orderType: effectiveOrderType,
+      deliveryProvider,
       governorate: governorate || null,
       // `customerAddress` اسمٌ كانت واجهة المطعم ترسله فيُسقَط — فيصل طلب
       // التوصيل بلا عنوان
@@ -713,8 +723,27 @@ export const createOrder = async (req: AuthRequest, res: Response): Promise<void
     // أعلاه، وإسنادُه إلى سائقٍ في مدينة المتجر يعني سائقاً يرفض وطلباً
     // يتعطّل بلا سببٍ ظاهر لأحد.
     // طلبٌ ينتظر تحويلاً أو عربوناً لا يُسنَد لسائق — لن يخرج قبل الدفع
-    if (storeId && effectiveOrderType === 'delivery' && !checkoutExtras.holdDispatch) {
-      const bestDriver = await findBestDriver(storeId, deliveryLat, deliveryLng);
+    if ((storeId || restaurantId) && effectiveOrderType === 'delivery' && !checkoutExtras.holdDispatch) {
+      const deliveryBusinessType = storeId ? 'store' : 'restaurant';
+      const deliveryBusinessId = (storeId || restaurantId)!;
+      const deliveryBusiness = storeId
+        ? await prisma.store.findUnique({ where: { id: storeId }, select: { deliverySettings: true } })
+        : await prisma.restaurant.findUnique({ where: { id: restaurantId }, select: { deliverySettings: true } });
+      const deliverySettings: any = deliveryBusiness?.deliverySettings;
+      const usePlatformDelivery = deliverySettings?.deliveryProvider === 'platform'
+        || deliverySettings?.usePlatformDelivery === true;
+      deliveryProvider = usePlatformDelivery ? 'platform' : 'business';
+
+      let bestDriver = usePlatformDelivery
+        ? await findBestDriver(deliveryBusinessType, deliveryBusinessId, deliveryLat, deliveryLng, 'platform')
+        : await findBestDriver(deliveryBusinessType, deliveryBusinessId, deliveryLat, deliveryLng, 'business');
+
+      // التوصيل الخاص بالنشاط هو الافتراضي، لكن غياب سائق محلي لا يترك
+      // الطلب عالقاً: ينتقل تلقائياً إلى بركة سائقَي المنصة.
+      if (!bestDriver && !usePlatformDelivery) {
+        bestDriver = await findBestDriver(deliveryBusinessType, deliveryBusinessId, deliveryLat, deliveryLng, 'platform');
+        deliveryProvider = 'platform';
+      }
       if (bestDriver) {
         orderData.assignedDriverId = bestDriver.id;
         orderData.status = 'preparing';
@@ -725,6 +754,7 @@ export const createOrder = async (req: AuthRequest, res: Response): Promise<void
       }
     }
 
+    orderData.deliveryProvider = deliveryProvider;
     const order = await prisma.order.create({
       data: orderData
     });

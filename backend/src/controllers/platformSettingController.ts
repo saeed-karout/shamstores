@@ -512,11 +512,13 @@ export const getPublicPlatformSettings = async (
         max_login_attempts: 5,
         session_timeout_minutes: 720,
         default_currency: 'SYP',
-        currency_symbol: 'ر.س',
-        contact_email: 'support@digitalmenu.com',
-        contact_phone: '+966 123456789',
-        default_delivery_fee: 5,
-        free_delivery_threshold: 100,
+        // ⚠️ كانت «ر.س» و«+966…» و«support@digitalmenu.com» — بقايا قالب
+        // سعودي في منصّة سورية. لا تُعِدها.
+        currency_symbol: 'ل.س',
+        contact_email: 'support@shamstores.com',
+        contact_phone: '+963 000 000 000',
+        default_delivery_fee: 0,
+        free_delivery_threshold: 0,
         estimated_delivery_time: 45
       }
     });
@@ -763,15 +765,15 @@ export const resetPlatformSettings = async (
       { keyName: 'max_login_attempts', value: '5', type: 'number' as const, settingGroup: 'security' as const, isPublic: true },
       { keyName: 'session_timeout_minutes', value: '720', type: 'number' as const, settingGroup: 'security' as const, isPublic: true },
       { keyName: 'default_currency', value: 'SYP', type: 'string' as const, settingGroup: 'payment' as const, isPublic: true },
-      { keyName: 'currency_symbol', value: 'ر.س', type: 'string' as const, settingGroup: 'payment' as const, isPublic: true },
+      { keyName: 'currency_symbol', value: 'ل.س', type: 'string' as const, settingGroup: 'payment' as const, isPublic: true },
       { keyName: 'enable_cash_on_delivery', value: 'true', type: 'boolean' as const, settingGroup: 'payment' as const, isPublic: true },
       { keyName: 'enable_online_payment', value: 'false', type: 'boolean' as const, settingGroup: 'payment' as const, isPublic: true },
-      { keyName: 'default_delivery_fee', value: '5', type: 'number' as const, settingGroup: 'delivery' as const, isPublic: true },
-      { keyName: 'free_delivery_threshold', value: '100', type: 'number' as const, settingGroup: 'delivery' as const, isPublic: true },
+      { keyName: 'default_delivery_fee', value: '0', type: 'number' as const, settingGroup: 'delivery' as const, isPublic: true },
+      { keyName: 'free_delivery_threshold', value: '0', type: 'number' as const, settingGroup: 'delivery' as const, isPublic: true },
       { keyName: 'estimated_delivery_time', value: '45', type: 'number' as const, settingGroup: 'delivery' as const, isPublic: true },
-      { keyName: 'contact_email', value: 'support@digitalmenu.com', type: 'string' as const, settingGroup: 'general' as const, isPublic: true },
-      { keyName: 'contact_phone', value: '+966 123456789', type: 'string' as const, settingGroup: 'general' as const, isPublic: true },
-      { keyName: 'contact_whatsapp', value: '+966 123456789', type: 'string' as const, settingGroup: 'general' as const, isPublic: true },
+      { keyName: 'contact_email', value: 'support@shamstores.com', type: 'string' as const, settingGroup: 'general' as const, isPublic: true },
+      { keyName: 'contact_phone', value: '+963 000 000 000', type: 'string' as const, settingGroup: 'general' as const, isPublic: true },
+      { keyName: 'contact_whatsapp', value: '+963 000 000 000', type: 'string' as const, settingGroup: 'general' as const, isPublic: true },
       { keyName: 'primary_color', value: '#C8E235', type: 'string' as const, settingGroup: 'general' as const, isPublic: true },
       { keyName: 'secondary_color', value: '#10B981', type: 'string' as const, settingGroup: 'general' as const, isPublic: true }
     ];

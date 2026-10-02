@@ -12,6 +12,7 @@ export interface User {
   createdAt: string;
   updatedAt: string;
   restaurant?: Restaurant;
+  store?: Store;
 }
 
 export interface BusinessBranchSummary {
@@ -55,6 +56,7 @@ export interface BusinessBranchSummary {
     fontFamily: string;
     templateId: number;
     isActive: boolean;
+    setupCompleted?: boolean;
     subscriptionStart?: string;
     subscriptionEnd?: string;
     createdAt: string;
@@ -67,6 +69,16 @@ export interface BusinessBranchSummary {
     branchLinkType?: 'custom_domain' | 'subdomain' | 'slug';
     linkedBranches?: BusinessBranchSummary[];
   }
+
+export interface Store {
+  id: string;
+  planId: string;
+  name: string;
+  slug: string;
+  phone?: string;
+  address?: string;
+  setupCompleted?: boolean;
+}
   
   // frontend/src/services/types.ts
 export interface Plan {

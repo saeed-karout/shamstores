@@ -80,6 +80,7 @@ const C = {
 
 interface DeliverySettings {
   enableDelivery: boolean;
+  deliveryProvider: 'business' | 'platform';
   baseFee: number;
   feePerKm: number;
   minDistance: number;
@@ -100,6 +101,7 @@ interface Branch {
 
 const defaultDeliverySettings: DeliverySettings = {
   enableDelivery: true,
+  deliveryProvider: 'business',
   baseFee: 5,
   feePerKm: 2,
   minDistance: 1,
@@ -312,6 +314,9 @@ const StoreSettingsPage: React.FC = () => {
     try {
       await updateStore(generalForm);
       toast.success('تم تحديث البيانات العامة');
+      if ((store as any)?.setupCompleted === false) {
+        window.location.reload();
+      }
     } catch (error) {
       toast.error('فشل تحديث البيانات');
     }
@@ -1229,6 +1234,18 @@ const StoreSettingsPage: React.FC = () => {
                 <span style={{ position: 'absolute', top: 3, right: deliverySettings.enableDelivery ? 3 : undefined, left: deliverySettings.enableDelivery ? undefined : 3, width: 20, height: 20, borderRadius: '50%', background: '#fff', transition: 'all 0.2s' }} />
               </button>
               <span style={{ color: C.text, fontWeight: 600, fontSize: 14 }}>تفعيل خدمة التوصيل</span>
+            </div>
+
+            <div style={{ marginBottom: 20, padding: '14px 16px', background: C.surf, borderRadius: 10, border: `1px solid ${C.border}` }}>
+              <p style={{ color: C.text, fontWeight: 600, fontSize: 14, marginBottom: 10 }}>جهة تنفيذ التوصيل</p>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, color: C.text, fontSize: 13, marginBottom: 8 }}>
+                <input type="radio" name="store-delivery-provider" checked={deliverySettings.deliveryProvider !== 'platform'} onChange={() => setDeliverySettings({ ...deliverySettings, deliveryProvider: 'business' })} disabled={!canUpdateSettings} />
+                سائقو المتجر، ثم التحويل تلقائياً للمنصة عند عدم توفرهم
+              </label>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, color: C.text, fontSize: 13 }}>
+                <input type="radio" name="store-delivery-provider" checked={deliverySettings.deliveryProvider === 'platform'} onChange={() => setDeliverySettings({ ...deliverySettings, deliveryProvider: 'platform' })} disabled={!canUpdateSettings} />
+                توصيل المنصة لكل الطلبات
+              </label>
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16 }}>

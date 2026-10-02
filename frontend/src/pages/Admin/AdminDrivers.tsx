@@ -1,7 +1,7 @@
 // frontend/src/pages/Admin/AdminDrivers.tsx
 
 import React, { useEffect, useState } from 'react';
-import { IoSearch, IoTrash, IoEye, IoCar, IoAdd, IoClose, IoLocation, IoCall, IoMail, IoCalendar, IoStatsChart, IoCheckmarkCircle, IoTime, IoCard, IoRefresh, IoMap, IoPerson, IoKey, IoBusiness, IoWarning } from 'react-icons/io5';
+import { IoSearch, IoTrash, IoEye, IoCar, IoAdd, IoClose, IoLocation, IoCall, IoMail, IoCalendar, IoStatsChart, IoCheckmarkCircle, IoTime, IoCard, IoRefresh, IoMap, IoPerson, IoKey, IoBusiness, IoWarning, IoTrophy, IoStar } from 'react-icons/io5';
 import api from '../../services/api';
 import Loader from '../../components/common/Loader';
 import Modal from '../../components/common/Modal';
@@ -76,6 +76,10 @@ const AdminDrivers: React.FC = () => {
   const [businesses, setBusinesses] = useState<Business[]>([]);
   const [driverStats, setDriverStats] = useState<any>(null);
   const [statsLoading, setStatsLoading] = useState(false);
+  const [featuredPeriod, setFeaturedPeriod] = useState<'week' | 'month'>('week');
+  const [featuredScope, setFeaturedScope] = useState('all');
+  const [featuredDrivers, setFeaturedDrivers] = useState<any>(null);
+  const [featuredLoading, setFeaturedLoading] = useState(false);
   const [editFormData, setEditFormData] = useState({
     name: '',
     email: '',
@@ -88,7 +92,7 @@ const AdminDrivers: React.FC = () => {
     password: '',
     phone: '',
     businessId: '',
-    businessType: 'restaurant' as 'restaurant' | 'store'
+    businessType: 'restaurant' as 'restaurant' | 'store' | 'platform'
   });
   const [assignData, setAssignData] = useState({
     driverId: '',
@@ -100,6 +104,29 @@ const AdminDrivers: React.FC = () => {
     fetchDrivers();
     fetchBusinessesWithoutDrivers();
   }, []);
+
+  useEffect(() => {
+    fetchFeaturedDrivers(featuredPeriod, featuredScope);
+  }, [featuredPeriod, featuredScope]);
+
+  const fetchFeaturedDrivers = async (period: 'week' | 'month', scope: string) => {
+    setFeaturedLoading(true);
+    try {
+      const [businessType, businessId] = scope.split(':');
+      const params: Record<string, string> = { period };
+      if (businessType !== 'all') {
+        params.businessType = businessType;
+        if (businessId) params.businessId = businessId;
+      }
+      const response: any = await api.get('/admin/drivers/stats', params);
+      setFeaturedDrivers(response?.featured || null);
+    } catch (error) {
+      console.error('Error fetching featured drivers:', error);
+      setFeaturedDrivers(null);
+    } finally {
+      setFeaturedLoading(false);
+    }
+  };
 
   // ✅ جلب السائقين مع معالجة صحيحة للبيانات
   const fetchDrivers = async () => {
@@ -363,7 +390,8 @@ const fetchBusinessesWithoutDrivers = async () => {
       
       const response = await api.post('/admin/drivers', payload);
       
-      if (response.data?.success || response.success) {
+      // api.post يعيد data.data مباشرة، لذلك نجاح الطلب يعني أن السائق أُنشئ.
+      if (response) {
         toast.success('تم إنشاء السائق بنجاح');
         setShowCreateModal(false);
         setFormData({ name: '', email: '', password: '', phone: '', businessId: '', businessType: 'restaurant' });
@@ -404,6 +432,20 @@ const fetchBusinessesWithoutDrivers = async () => {
     driver.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     driver.phone?.toLowerCase().includes(searchTerm.toLowerCase())
   );
+
+  const featuredScopes = [
+    { value: 'all', label: 'كل السائقين' },
+    { value: 'platform', label: 'سائقو المنصة' },
+    ...Array.from(new Map(
+      drivers
+        .filter((driver) => driver.business?.id && driver.business?.name)
+        .map((driver) => [
+          `${driver.business!.type}:${driver.business!.id}`,
+          { value: `${driver.business!.type}:${driver.business!.id}`, label: driver.business!.name }
+        ])
+    ).values())
+  ];
+
 
   if (loading) return <Loader fullScreen />;
 
@@ -540,6 +582,60 @@ const fetchBusinessesWithoutDrivers = async () => {
           </div>
         </div>
       </div>
+
+      {/* السائقون المميزون */}
+      <section style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 16, padding: 20, marginBottom: 24 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
+          <div>
+            <h2 style={{ margin: 0, fontSize: 17, fontWeight: 800, display: 'flex', alignItems: 'center', gap: 8 }}>
+              <IoTrophy color={C.yellow} /> السائقون المميزون
+            </h2>
+            <p style={{ margin: '5px 0 0', color: C.muted, fontSize: 12 }}>الأداء محسوب من الرحلات المكتملة والتقييمات الفعلية</p>
+          </div>
+          <div style={{ display: 'flex', gap: 6, background: C.surf, padding: 4, borderRadius: 9 }}>
+            {(['week', 'month'] as const).map((period) => (
+              <button
+                key={period}
+                type="button"
+                onClick={() => setFeaturedPeriod(period)}
+                style={{ border: 'none', borderRadius: 7, padding: '7px 12px', cursor: 'pointer', background: featuredPeriod === period ? C.accent : 'transparent', color: featuredPeriod === period ? '#fff' : C.muted, fontSize: 12, fontWeight: 700 }}
+              >
+                {period === 'week' ? 'هذا الأسبوع' : 'هذا الشهر'}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <select
+          value={featuredScope}
+          onChange={(event) => setFeaturedScope(event.target.value)}
+          style={{ width: '100%', maxWidth: 360, marginBottom: 16, padding: '9px 12px', border: `1px solid ${C.border}`, borderRadius: 9, background: C.surf, color: C.text, fontSize: 13 }}
+          aria-label="فلترة السائقين المميزين حسب الجهة"
+        >
+          {featuredScopes.map((scope) => <option key={scope.value} value={scope.value}>{scope.label}</option>)}
+        </select>
+
+        {featuredLoading ? (
+          <div style={{ color: C.muted, fontSize: 13 }}>جاري تحميل الترتيب...</div>
+        ) : (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16 }}>
+            {[
+              { title: 'الأكثر رحلات مكتملة', icon: IoCar, color: C.blue, rows: featuredDrivers?.mostDeliveries || [], value: (driver: any) => `${driver.deliveries} رحلة` },
+              { title: 'الأفضل تقييماً', icon: IoStar, color: C.yellow, rows: featuredDrivers?.bestRated || [], value: (driver: any) => `${driver.driverRating.toFixed(1)} / 5 (${driver.driverRatingCount})` }
+            ].map((group) => (
+              <div key={group.title} style={{ background: C.surf, borderRadius: 12, padding: 14 }}>
+                <h3 style={{ margin: '0 0 10px', fontSize: 14, display: 'flex', alignItems: 'center', gap: 7 }}><group.icon color={group.color} /> {group.title}</h3>
+                {group.rows.length === 0 ? <p style={{ margin: 0, color: C.muted, fontSize: 12 }}>لا توجد بيانات كافية بعد</p> : group.rows.map((driver: any, index: number) => (
+                  <div key={driver.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '9px 0', borderTop: index ? `1px solid ${C.border}` : 'none' }}>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}><b style={{ color: group.color, width: 18 }}>{index + 1}</b><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{driver.name}</span></span>
+                    <strong style={{ fontSize: 12, whiteSpace: 'nowrap' }}>{group.value(driver)}</strong>
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
 
       {/* Search Bar */}
       <div style={{ marginBottom: 20 }}>
@@ -767,14 +863,15 @@ const fetchBusinessesWithoutDrivers = async () => {
             <label style={labelStyle}>نوع المنشأة</label>
             <select
               value={formData.businessType}
-              onChange={(e) => setFormData({ ...formData, businessType: e.target.value as 'restaurant' | 'store', businessId: '' })}
+              onChange={(e) => setFormData({ ...formData, businessType: e.target.value as 'restaurant' | 'store' | 'platform', businessId: '' })}
               style={inputStyle}
             >
               <option value="restaurant">🍽️ مطعم</option>
               <option value="store">🛍️ متجر</option>
+              <option value="platform">🚚 المنصة</option>
             </select>
           </div>
-          <div style={{ marginBottom: 16 }}>
+          {formData.businessType !== 'platform' && <div style={{ marginBottom: 16 }}>
             <label style={labelStyle}>المنشأة (اختياري)</label>
             <select
               value={formData.businessId}
@@ -786,7 +883,7 @@ const fetchBusinessesWithoutDrivers = async () => {
                 <option key={business.id} value={business.id}>{business.name}</option>
               ))}
             </select>
-          </div>
+          </div>}
           <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end', marginTop: 20 }}>
             <button type="button" onClick={() => setShowCreateModal(false)} style={{ padding: '8px 16px', background: 'transparent', border: `1px solid ${C.border}`, borderRadius: 8, color: C.muted, cursor: 'pointer' }}>
               إلغاء

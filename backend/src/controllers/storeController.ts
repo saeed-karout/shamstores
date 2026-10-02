@@ -669,6 +669,17 @@ export const updateProfile = async (req: AuthRequest, res: Response): Promise<vo
       }
     }
 
+    const currentStore = await prisma.store.findUnique({
+      where: { id: storeId },
+      select: { name: true, phone: true, address: true, description: true, slug: true }
+    });
+    const setupName = String(updateData.name ?? currentStore?.name ?? '').trim();
+    const setupPhone = String(updateData.phone ?? currentStore?.phone ?? '').trim();
+    const setupAddress = String(updateData.address ?? currentStore?.address ?? '').trim();
+    const setupDescription = String(updateData.description ?? currentStore?.description ?? '').trim();
+    const setupSlug = String(handleInput ?? currentStore?.slug ?? '').trim();
+    updateData.setupCompleted = Boolean(setupName && setupPhone && setupAddress && setupDescription && setupSlug);
+
     const updatedStore = await prisma.store.update({ 
       where: { id: storeId }, 
       data: updateData,

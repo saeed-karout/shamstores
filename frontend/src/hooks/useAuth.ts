@@ -187,13 +187,15 @@ export const useAuth = () => {
         navigate('/admin', { replace: true });
       } else if (response.user.role === 'owner') {
         if (response.user.restaurantId) {
-          console.log('🔍 Redirecting to restaurant dashboard');
+          const destination = response.user.restaurant?.setupCompleted === false ? '/settings' : '/dashboard';
+          console.log('🔍 Redirecting restaurant owner to:', destination);
           setLoading(false);
-          navigate('/dashboard', { replace: true });
+          navigate(destination, { replace: true });
         } else if (response.user.storeId) {
-          console.log('🔍 Redirecting to store dashboard');
+          const destination = response.user.store?.setupCompleted === false ? '/store/settings' : '/dashboard';
+          console.log('🔍 Redirecting store owner to:', destination);
           setLoading(false);
-          navigate('/dashboard', { replace: true });
+          navigate(destination, { replace: true });
         } else {
           console.log('🔍 Redirecting to /');
           setLoading(false);

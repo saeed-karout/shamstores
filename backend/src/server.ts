@@ -508,11 +508,15 @@ const seedPlatformSettings = async () => {
         { keyName: 'maintenance_mode', value: 'false', type: 'boolean', settingGroup: 'general', isPublic: true, isEditable: true, description: 'تفعيل وضع الصيانة' },
         { keyName: 'maintenance_message', value: 'نعمل على تحسين المنصة، نعتذر عن الإزعاج', type: 'string', settingGroup: 'general', isPublic: true, isEditable: true, description: 'رسالة الصيانة بالعربية' },
         { keyName: 'maintenance_message_en', value: 'We are improving the platform, sorry for the inconvenience', type: 'string', settingGroup: 'general', isPublic: true, isEditable: true, description: 'رسالة الصيانة بالإنجليزية' },
-        { keyName: 'contact_email', value: 'support@digitalmenu.com', type: 'string', settingGroup: 'general', isPublic: true, isEditable: true, description: 'بريد الدعم الفني' },
-        { keyName: 'contact_phone', value: '+966 123456789', type: 'string', settingGroup: 'general', isPublic: true, isEditable: true, description: 'رقم الدعم الفني' },
-        { keyName: 'contact_whatsapp', value: '+966 123456789', type: 'string', settingGroup: 'general', isPublic: true, isEditable: true, description: 'رقم واتساب الدعم' },
-        { keyName: 'address', value: 'الرياض، المملكة العربية السعودية', type: 'string', settingGroup: 'general', isPublic: true, isEditable: true, description: 'عنوان المنصة' },
-        { keyName: 'address_en', value: 'Riyadh, Saudi Arabia', type: 'string', settingGroup: 'general', isPublic: true, isEditable: true, description: 'عنوان المنصة بالإنجليزية' },
+        // ⚠️ كانت هذه القيم سعودية: `support@digitalmenu.com`، و`+966 123456789`،
+        // و«الرياض، المملكة العربية السعودية» — تُزرع في قاعدة بيانات إنتاجية
+        // وتظهر للتاجر السوري في «تواصل معنا»، على منصّة تُعرّف نفسها «منصة
+        // سورية». صارت قيماً سورية **بديلة تحتاج ضبطاً** من إعدادات المنصّة.
+        { keyName: 'contact_email', value: 'support@shamstores.com', type: 'string', settingGroup: 'general', isPublic: true, isEditable: true, description: 'بريد الدعم الفني' },
+        { keyName: 'contact_phone', value: '+963 000 000 000', type: 'string', settingGroup: 'general', isPublic: true, isEditable: true, description: 'رقم الدعم الفني — يُضبط من إعدادات المنصّة' },
+        { keyName: 'contact_whatsapp', value: '+963 000 000 000', type: 'string', settingGroup: 'general', isPublic: true, isEditable: true, description: 'رقم واتساب الدعم — يُضبط من إعدادات المنصّة' },
+        { keyName: 'address', value: 'دمشق، سوريا', type: 'string', settingGroup: 'general', isPublic: true, isEditable: true, description: 'عنوان المنصة' },
+        { keyName: 'address_en', value: 'Damascus, Syria', type: 'string', settingGroup: 'general', isPublic: true, isEditable: true, description: 'عنوان المنصة بالإنجليزية' },
         
         // إعدادات المصادقة
         { keyName: 'allow_registration', value: 'true', type: 'boolean', settingGroup: 'auth', isPublic: true, isEditable: true, description: 'السماح بتسجيل حسابات جديدة' },
@@ -526,11 +530,15 @@ const seedPlatformSettings = async () => {
         { keyName: 'enable_online_payment', value: 'false', type: 'boolean', settingGroup: 'payment', isPublic: true, isEditable: true, description: 'تفعيل الدفع الإلكتروني' },
         { keyName: 'default_currency', value: 'SYP', type: 'string', settingGroup: 'payment', isPublic: true, isEditable: true, description: 'العملة الافتراضية' },
         { keyName: 'usd_exchange_rate', value: '0', type: 'number', settingGroup: 'payment', isPublic: true, isEditable: true, description: 'سعر صرف الدولار بالليرة السورية — يضبطه السوبر أدمن وحده ويسري على المنصة كلها' },
-        { keyName: 'currency_symbol', value: 'ر.س', type: 'string', settingGroup: 'payment', isPublic: true, isEditable: true, description: 'رمز العملة' },
+        // ⚠️ كان «ر.س» (ريال سعودي). والرمز يُقرأ من الواجهة كعملة المنصّة
+        // الافتراضية، فكان يظهر على متاجر سورية بالريال.
+        { keyName: 'currency_symbol', value: 'ل.س', type: 'string', settingGroup: 'payment', isPublic: true, isEditable: true, description: 'رمز العملة' },
         
-        // إعدادات التوصيل
-        { keyName: 'default_delivery_fee', value: '5', type: 'number', settingGroup: 'delivery', isPublic: true, isEditable: true, description: 'سعر التوصيل الافتراضي' },
-        { keyName: 'free_delivery_threshold', value: '100', type: 'number', settingGroup: 'delivery', isPublic: true, isEditable: true, description: 'الحد الأدنى للتوصيل المجاني' },
+        // إعدادات التوصيل — ⚠️ القيم أدناه بمقياس **الريال** لا الليرة
+        // (5 و100)، أي صفر فعلي بالليرة السورية. تُضبط من إعدادات المنصّة
+        // بقيم سورية حقيقية قبل الاعتماد عليها.
+        { keyName: 'default_delivery_fee', value: '0', type: 'number', settingGroup: 'delivery', isPublic: true, isEditable: true, description: 'سعر التوصيل الافتراضي — يُضبط بالليرة السورية' },
+        { keyName: 'free_delivery_threshold', value: '0', type: 'number', settingGroup: 'delivery', isPublic: true, isEditable: true, description: 'الحد الأدنى للتوصيل المجاني — بالليرة السورية، وصفر يعني بلا حدّ' },
         { keyName: 'estimated_delivery_time', value: '45', type: 'number', settingGroup: 'delivery', isPublic: true, isEditable: true, description: 'وقت التوصيل المتوقع بالدقائق' },
         
         // إعدادات الأمان

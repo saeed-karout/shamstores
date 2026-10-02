@@ -109,7 +109,10 @@ class SeoService {
       "offers": {
         "@type": "Offer",
         "price": "0",
-        "priceCurrency": "SAR"
+        // ⚠️ كانت "SAR" — بيانات منظَّمة تُقرأ في نتائج جوجل، فكانت متاجر
+        // سورية تُعلن أسعارها بالريال السعودي. والعملة الأساسية في المنصّة
+        // كلها هي الليرة السورية (راجع utils/currency.ts وcurrency.service).
+        "priceCurrency": "SYP"
       },
       "aggregateRating": {
         "@type": "AggregateRating",

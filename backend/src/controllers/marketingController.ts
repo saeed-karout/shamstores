@@ -43,20 +43,41 @@ const normalizeSectionOrder = (value: unknown): MarketingSectionType[] | null =>
   return sanitized;
 };
 
+/**
+ * ⚠️ ثغرة أُغلقت هنا (عابرة للمستأجرين):
+ *
+ * كان النشاط يُحدَّد من `req.query`/`req.body` بلا فحص ملكية، والحارس الوحيد
+ * في الموجّه `authorize(['super_admin','owner'])` + بوابة ميزة على خطة
+ * **المهاجم**. فكان أي مالك يمرّر `businessId` متجر غيره فيكتب بانرات
+ * وعروضاً في واجهة ذلك المتجر، أو يحذف محتواه التسويقي بنداء واحد.
+ *
+ * والآن: غير السوبر أدمن يُشتقّ نشاطه من **رمزه** حصراً، ولا يُقرأ له أي
+ * معرّف من الطلب. والسوبر أدمن وحده يمرّر معرّفاً صريحاً — لأنه يدير
+ * تسويق أي نشاط من لوحة الإدارة.
+ */
 const resolveBusinessContext = (
   req: AuthRequest
 ): { businessType: MarketingBusinessType; businessId: string } | null => {
-  const rawType = (req.query.businessType ?? req.body?.businessType) as unknown;
-  const rawId = (req.query.businessId ?? req.body?.businessId) as unknown;
+  if (req.user?.role === 'super_admin') {
+    const rawType = (req.query.businessType ?? req.body?.businessType) as unknown;
+    const rawId = (req.query.businessId ?? req.body?.businessId) as unknown;
 
-  const businessType =
-    rawType === 'restaurant' || rawType === 'store'
-      ? (rawType as MarketingBusinessType)
-      : null;
-  const businessId = normalizeString(rawId);
+    const businessType =
+      rawType === 'restaurant' || rawType === 'store'
+        ? (rawType as MarketingBusinessType)
+        : null;
+    const businessId = normalizeString(rawId);
 
-  if (!businessType || !businessId) return null;
-  return { businessType, businessId };
+    if (businessType && businessId) return { businessType, businessId };
+  }
+
+  const ownId = req.user?.restaurantId || req.user?.storeId || null;
+  if (!ownId) return null;
+
+  return {
+    businessType: req.user?.restaurantId ? 'restaurant' : 'store',
+    businessId: ownId
+  };
 };
 
 const ensureScheduleIsValid = (startAt: Date | null, endAt: Date | null): void => {

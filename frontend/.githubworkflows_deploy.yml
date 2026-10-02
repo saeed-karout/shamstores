@@ -1,51 +1,24 @@
-name: Deploy to GitHub Pages
-
-on:
-  push:
-    branches:
-      - main
-  workflow_dispatch:
-
-permissions:
-  contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: false
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: '18'
-          cache: 'npm'
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build
-        run: npm run build
-
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: './dist'
-
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    needs: build
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+# ==================================================
+# ⛔ ملفٌّ ميّت — لا يُنفَّذ، ومُبقىً موثّقاً حتى يُحذف.
+#
+# كان سير عمل نشر إلى **GitHub Pages**، لكنه موضوع في مسارٍ خاطئ:
+#   المكان الصحيح:  .github/workflows/deploy.yml
+#   مكانه الفعلي:  frontend/.githubworkflows_deploy.yml
+# ومجلّد `.github/` غير موجود في المستودع إطلاقاً، فـGitHub Actions
+# لا يراه أبداً. و`frontend/create_dirs.bat` كان محاولةً ناقصة لإنشاء
+# المجلّد — وهي دليل على أن الخطأ لم يُلاحَظ.
+#
+# وحتى لو نُقل إلى مكانه، لفشل لثلاثة أسباب مستقلّة:
+#   1. `npm ci` على جذر المستودع — ولا يوجد `package-lock.json` في الجذر.
+#   2. `path: './dist'` — لا وجود له؛ الناتج هو `frontend/dist`.
+#   3. الهدف GitHub Pages، بينما النشر الفعلي Cloudflare Pages
+#      (راجع docs/deployment/frontend-cloudflare.md).
+#
+# **النشر الحقيقي مساران لا ثالث لهما:**
+#   - الواجهة:    npx wrangler pages deploy frontend/dist --project-name shamstores --branch main
+#   - الخادم:     git push heroku <branch>:main   (راجع docs/deployment/heroku.md)
+#
+# ⚠️ يُحذف هذا الملف. وأي CI مستقبلي يجب أن يُوضع في
+# `.github/workflows/` وأن يشغّل `tsc --noEmit` — لكن **بعد** تنظيف
+# أخطاء الأنواع القائمة، وإلا بدأ أحمرَ من أوّل تشغيل فابتُلع.
+# ==================================================

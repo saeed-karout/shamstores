@@ -166,7 +166,8 @@ export const register = async (
           phone: phone || null,
           planId: '11111111-1111-1111-1111-111111111111',
           userId: user.id,
-          isActive: true
+          isActive: true,
+          setupCompleted: false
         }
       });
 
@@ -315,7 +316,8 @@ export const registerStore = async (
         phone: phone || null,
         userId: user.id,
         planId: '11111111-1111-1111-1111-111111111111',
-        isActive: true
+        isActive: true,
+        setupCompleted: false
       }
     });
 
@@ -537,7 +539,10 @@ export const getMe = async (
       return;
     }
 
-    const user = await UserService.findById(req.user.id);
+    const user = await prisma.user.findUnique({
+      where: { id: req.user.id },
+      include: { restaurant: true, stores: true }
+    });
 
     if (!user) {
       res.status(404).json({ 
@@ -564,12 +569,13 @@ export const getMe = async (
     }
 
     // إزالة كلمة المرور من الاستجابة
-    const { password, ...userWithoutPassword } = user;
+    const { password, stores, ...userWithoutPassword } = user;
 
     res.json({
       success: true,
       data: {
         ...userWithoutPassword,
+        store: stores.find((store) => store.id === user.storeId) || null,
         ...additionalData
       }
     });
@@ -935,41 +941,40 @@ export const resendVerificationEmail = async (
       return;
     }
 
-    console.log('🔁 Resend verification requested:', { email });
-    const user = await UserService.findByEmail(email);
-    if (!user) {
-      res.status(404).json({
-        success: false,
-        error: 'المستخدم غير موجود'
-      });
-      return;
-    }
-
-    if (user.isEmailVerified) {
-      res.status(400).json({
-        success: false,
-        error: 'البريد الإلكتروني مفعل بالفعل'
-      });
-      return;
-    }
-
-    const emailService = require('../services/emailService').default;
-    const code = await emailService.resendVerificationCode(email);
-
-    if (!code) {
-      res.status(500).json({
-        success: false,
-        error: 'فشل في إرسال البريد الإلكتروني'
-      });
-      return;
-    }
-
-    console.log(`📧 Verification code resent to: ${email}`);
-
-    res.json({
+    // ============================================================
+    // ⚠️ ثغرة أُغلقت هنا: كان الردّ يفرّق بين ثلاث حالات —
+    // `404 المستخدم غير موجود`، و`400 البريد مفعّل بالفعل`، و`200 أُرسل`.
+    // فكان المسار **كاشفاً لوجود أي حساب** ببريدٍ معطى (user enumeration)،
+    // وهو ما يسبق هجوم تخمين موجّهاً (credential stuffing): تعرف من له حساب
+    // ثم تركّز عليه. والحدّ ٦ رسائل/ساعة لكل (IP + بريد) لا يمنع تعداد
+    // قائمة بريد لأن كل بريد يُحسب وحده.
+    //
+    // الآن ردٌّ واحد متماثل لكل الحالات، والفرق الحقيقي لا يظهر إلا في
+    // صندوق بريد صاحب الحساب. وهذا هو النمط نفسه المستعمل في
+    // `forgotPassword` — راجع التعليق هناك.
+    // ============================================================
+    const genericResponse = {
       success: true,
-      message: 'تم إرسال كود التحقق إلى بريدك الإلكتروني'
-    });
+      message: 'إن كان الحساب بحاجة إلى تفعيل، فقد أُرسل كود التحقق إلى بريده.'
+    };
+
+    const user = await UserService.findByEmail(email);
+    if (!user || user.isEmailVerified) {
+      res.json(genericResponse);
+      return;
+    }
+
+    try {
+      const emailService = require('../services/emailService').default;
+      const code = await emailService.resendVerificationCode(email);
+      if (!code) {
+        console.error(`📧 تعذّر إرسال كود التحقق إلى ${email}`);
+      }
+    } catch (sendError) {
+      console.error('Error resending verification email:', sendError);
+    }
+
+    res.json(genericResponse);
   } catch (error) {
     console.error('Error resending verification email:', error);
     res.status(500).json({ success: false, error: 'حدث خطأ في إعادة إرسال التحقق' });

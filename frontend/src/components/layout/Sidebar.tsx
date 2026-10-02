@@ -75,7 +75,14 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, onOpen }) => {
   const hasStaff = permissions.canViewStaff;
 
   const handleLogout = () => {
-    localStorage.clear();
+    // ⚠️ كان هنا `localStorage.clear()` — يمحو **كل** تخزين النطاق لا الجلسة
+    // وحدها: سلة الزبون (`useCart`)، ولغته المختارة، ومفضّلته، وتفضيل توفير
+    // البيانات، ومعرّف الزائر، وعنوان التوصيل المحفوظ، وإعدادات تصميم رمز QR.
+    // وعلى جهازٍ مشترك — وهو الشائع في محلٍّ سوري فيه أكثر من حساب — يعني أن
+    // خروج موظّف يمحو ما بناه غيره. الحذف الآن مقصور على مفاتيح الجلسة.
+    ['token', 'user', 'userRole', 'redirectAfterLogin'].forEach((key) =>
+      localStorage.removeItem(key)
+    );
     logout();
     navigate('/login');
   };

@@ -1,12 +1,30 @@
+// backend/src/utils/whatsapp.ts
+//
+// ============================================================
+// ⛔ هذا الملف كان **هيكلاً يعيد نجاحاً كاذباً** — أُفرغ عن قصد.
+//
+// **ما كان فيه:**
+//     export const sendWhatsAppMessage = async (to, message) => {
+//       console.log(`Sending WhatsApp to ${to}: ${message}`);
+//       return { success: true };
+//     };
+//
+// **ولماذا كان خطراً ولو كان غير مستورَد:** دالةٌ تُعيد `{ success: true }`
+// بلا أن ترسل شيئاً هي أسوأ من دالةٍ غائبة. من يربطها لاحقاً يبني عليها
+// منطقاً — «أُرسل التنبيه» — ويُخفي فشلاً دائماً: لا رسالة تصل، ولا خطأ
+// يظهر، ولا شيء في السجلّات يدلّ على ذلك. وهو بالضبط نمط العطل الصامت.
+//
+// **وكان آمن الحذف فعلاً:** لا ملف في الخادم يستورده ولا يشير إليه (تحقّقنا
+// بالبحث في كل `backend/src` — صفر نتيجة).
+//
+// **والتكامل الحقيقي مع واتساب موجود ومقصود على الواجهة:** روابط `wa.me`
+// المباشرة في `frontend/src/utils/whatsapp.ts` مع تطبيع الرقم السوري
+// (`09…` ← `9639…`)، وفي `components/orders/OrderCheckoutPanel.tsx`.
+// وهذا هو الخيار الصحيح في سوريا: **صفر كلفة وصفر توثيق Meta**، بخلاف
+// WhatsApp Business API المدفوع وغير المتاح تجارياً هناك.
+//
+// **ويُحذف هذا الملف** عند أوّل تشغيل لطرفية:
+//     Remove-Item backend/src/utils/whatsapp.ts
+// ============================================================
 
-export const sendWhatsAppReminder = async (to: string, message: string) => {
-  console.log(`Sending WhatsApp reminder to ${to}: ${message}`);
-  return { success: true };
-};
-
-export const sendWhatsAppMessage = async (to: string, message: string) => {
-  console.log(`Sending WhatsApp to ${to}: ${message}`);
-  return { success: true };
-};
-
-export default { sendWhatsAppReminder, sendWhatsAppMessage };
+export {};

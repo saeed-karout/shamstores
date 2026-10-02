@@ -146,7 +146,7 @@ const Register: React.FC = () => {
           navigate('/auth/email-verification', { state: { email: formData.email.trim(), accountType: 'owner' } });
         } else {
           toast.success('تم إنشاء حساب المطعم بنجاح');
-          navigate('/dashboard');
+          navigate('/settings');
         }
       } else {
         const response = await apiClient.post('/auth/register-store', {
@@ -172,7 +172,7 @@ const Register: React.FC = () => {
             navigate('/auth/email-verification', { state: { email: formData.email.trim(), accountType: 'owner' } });
           } else {
             toast.success('تم إنشاء حساب المتجر بنجاح');
-            navigate('/dashboard');
+            navigate('/store/settings');
           }
         }
       }

@@ -85,6 +85,7 @@ interface OrderLike {
   orderNumber: string;
   status: string;
   orderType: string;
+  deliveryProvider?: string | null;
   assignedDriverId: string | null;
   restaurantId: string | null;
   storeId: string | null;
@@ -122,12 +123,20 @@ export const notifyDriversOfOrder = async (order: OrderLike): Promise<void> => {
     // عند التاجر، وإشعارُ الجميع به يعلّم السائقين تجاهل التنبيه.
     if (order.status !== 'ready') return;
 
-    const scope = order.restaurantId
-      ? { restaurantId: order.restaurantId }
-      : order.storeId
-      ? { storeId: order.storeId }
-      : null;
-    if (!scope) return;
+    const businessType = order.restaurantId ? 'restaurant' : 'store';
+    const businessId = order.restaurantId || order.storeId;
+    if (!businessId) return;
+
+    const forcePlatform = order.deliveryProvider === 'platform';
+    const localScope = businessType === 'restaurant'
+      ? { restaurantId: businessId }
+      : { storeId: businessId };
+    const platformScope = { restaurantId: null, storeId: null };
+    const localDrivers = forcePlatform ? [] : await prisma.user.findMany({
+      where: { ...localScope, role: 'delivery_driver', isActive: true, isOnline: true, fcmToken: { not: null } },
+      select: { id: true, fcmToken: true }
+    });
+    const scope = forcePlatform || localDrivers.length === 0 ? platformScope : localScope;
 
     const drivers = await prisma.user.findMany({
       where: {

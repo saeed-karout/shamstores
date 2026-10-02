@@ -16,7 +16,17 @@
     "noUnusedParameters": false,
     "noFallthroughCasesInSwitch": true,
     "baseUrl": ".",
-    "types": ["node", "sharp"],
+    // ⚠️ كان `["node", "sharp"]` — و`@types/sharp` **غير موجود** في المشروع
+    // (تحقّقنا: لا وجود له تحت node_modules/@types، و`sharp` يحمل تعريفاته
+    // داخل حزمته لا في @types). وخيار `types` لا يقرأ إلا من `@types`، فيُنتج
+    // المترجم:
+    //     error TS2688: Cannot find type definition file for 'sharp'.
+    // وهو خطأ **يمنع `tsc --noEmit` من النجاح مهما كان باقي الكود سليماً** —
+    // أي أنه كان أحد أسباب تعذّر تفعيل فحص الأنواع في البناء.
+    //
+    // والاستيراد الوحيد لـ`sharp` كان في `src/utils/qrGenerator.ts`، وقد كان
+    // ملفاً ميتاً يستورد مكتبة Node داخل كود متصفّح — وأُفرغ.
+    "types": ["node"],
     "paths": {
       "@/*": ["./src/*"]
     }
