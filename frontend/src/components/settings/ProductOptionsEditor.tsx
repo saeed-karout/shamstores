@@ -34,6 +34,7 @@ export interface OptionValue {
 
 export interface OptionGroup {
   name: string;
+  nameEn?: string;
   type: 'single' | 'multi';
   required: boolean;
   values: OptionValue[];

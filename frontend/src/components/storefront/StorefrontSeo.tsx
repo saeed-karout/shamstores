@@ -24,11 +24,15 @@
 import { useEffect } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { getImageUrl } from '@/utils/imageHelpers';
+import { localized } from '@/utils/localized';
+import type { LangCode } from '@/hooks/useStorefrontLanguage';
 
 /** ما يحسمه الخادم من إعدادات التاجر — انظر `resolveBusinessSeo` */
 export interface ResolvedSeo {
   title?: string;
+  titleEn?: string;
   description?: string;
+  descriptionEn?: string;
   keywords?: string[];
   image?: string | null;
   favicon?: string | null;
@@ -38,7 +42,9 @@ export interface ResolvedSeo {
 
 interface Business {
   name?: string;
+  nameEn?: string;
   description?: string;
+  descriptionEn?: string;
   logo?: string;
   coverImage?: string;
   address?: string;
@@ -58,9 +64,14 @@ interface Business {
 export interface SeoProduct {
   id: string;
   name: string;
+  nameEn?: string | null;
   /** عنوانٌ كتبه التاجر أو المساعد لمحرّكات البحث — يغلب «الاسم | المتجر» */
   seoTitle?: string | null;
+  seoTitleEn?: string | null;
   description?: string | null;
+  descriptionEn?: string | null;
+  seoDescription?: string | null;
+  seoDescriptionEn?: string | null;
   image?: string | null;
   price?: number;
   sku?: string | null;
@@ -78,6 +89,8 @@ interface Props {
   product?: SeoProduct | null;
   /** مسار الصفحة من أصل الواجهة — لصفحة المنتج */
   path?: string;
+  lang?: LangCode;
+  dir?: 'rtl' | 'ltr';
 }
 
 /** العنوان القانوني للواجهة: النطاق المخصّص إن وُثِّق، وإلا النطاق الفرعي */
@@ -135,8 +148,9 @@ const useFavicon = (href: string | null) => {
   }, [href]);
 };
 
-const StorefrontSeo: React.FC<Props> = ({ business, type, itemCount, product, path }) => {
-  const name = business.name || (type === 'restaurant' ? 'مطعم' : 'متجر');
+const StorefrontSeo: React.FC<Props> = ({ business, type, itemCount, product, path, lang = 'ar', dir }) => {
+  const direction = dir || (lang === 'en' ? 'ltr' : 'rtl');
+  const name = localized(lang, business.name, business.nameEn) || (type === 'restaurant' ? 'مطعم' : 'متجر');
   const seo = business.seo || {};
   const origin = canonicalUrl(business).replace(/\/$/, '');
   const url = product && path ? `${origin}${path.startsWith('/') ? path : `/${path}`}` : `${origin}/`;
@@ -148,18 +162,27 @@ const StorefrontSeo: React.FC<Props> = ({ business, type, itemCount, product, pa
   useFavicon(favicon ? getImageUrl(favicon) : null);
 
   const businessTitle =
-    seo.title ||
+    localized(lang, seo.title, seo.titleEn) ||
     (type === 'restaurant' ? `${name} — القائمة الرقمية والطلب أونلاين` : `${name} — متجر إلكتروني`);
-  const title = product ? product.seoTitle?.trim() || `${product.name} | ${name}` : businessTitle;
+  const productName = product ? localized(lang, product.name, product.nameEn) : '';
+  const productSeoTitle = product ? localized(lang, product.seoTitle, product.seoTitleEn) : '';
+  const title = product ? productSeoTitle || `${productName} | ${name}` : businessTitle;
 
   const businessDescription =
-    seo.description ||
-    business.description?.trim() ||
+    localized(lang, seo.description, seo.descriptionEn) ||
+    localized(lang, business.description, business.descriptionEn) ||
     (type === 'restaurant'
       ? `تصفّح قائمة ${name} واطلب أونلاين. الأسعار بالليرة السورية.`
       : `تصفّح منتجات ${name} واطلب أونلاين. الأسعار بالليرة السورية.`);
+  const productDescription = product
+    ? localized(
+        lang,
+        product.seoDescription?.trim() || product.description,
+        product.seoDescriptionEn?.trim() || product.descriptionEn
+      )
+    : '';
   const description = clamp(
-    product ? product.description?.trim() || `${product.name} من ${name} — اطلبه أونلاين.` : businessDescription,
+    product ? productDescription || `${productName} — ${name}` : businessDescription,
     170
   );
 
@@ -169,7 +192,8 @@ const StorefrontSeo: React.FC<Props> = ({ business, type, itemCount, product, pa
     ? {
         '@context': 'https://schema.org',
         '@type': 'Product',
-        name: product.name,
+        name: productName,
+        inLanguage: lang,
         url,
         description,
         ...(product.image ? { image: getImageUrl(product.image) } : {}),
@@ -205,7 +229,7 @@ const StorefrontSeo: React.FC<Props> = ({ business, type, itemCount, product, pa
         name,
         url,
         description,
-        inLanguage: 'ar',
+        inLanguage: lang,
         currenciesAccepted: currency
       };
 
@@ -230,7 +254,7 @@ const StorefrontSeo: React.FC<Props> = ({ business, type, itemCount, product, pa
 
   return (
     <Helmet>
-      <html lang="ar" dir="rtl" />
+      <html lang={lang} dir={direction} />
       <title>{title}</title>
       <meta name="description" content={description} />
       {keywords.length > 0 && <meta name="keywords" content={keywords.join('، ')} />}
@@ -243,7 +267,7 @@ const StorefrontSeo: React.FC<Props> = ({ business, type, itemCount, product, pa
 
       <meta property="og:type" content={product ? 'product' : 'website'} />
       <meta property="og:site_name" content={name} />
-      <meta property="og:locale" content="ar_SY" />
+      <meta property="og:locale" content={lang === 'en' ? 'en_US' : 'ar_SY'} />
       <meta property="og:url" content={url} />
       <meta property="og:title" content={title} />
       <meta property="og:description" content={description} />

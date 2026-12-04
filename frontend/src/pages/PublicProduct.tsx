@@ -25,6 +25,7 @@ import { sd, resolveDesign } from '@/utils/storefrontDesign';
 import { useIsDesktop } from '@/hooks/useMediaQuery';
 import useStorefrontLanguage from '@/hooks/useStorefrontLanguage';
 import { makeT } from '@/i18n/storefront';
+import { StorefrontI18nProvider } from '@/i18n/storefront';
 import LocaleSwitcher from '@/components/storefront/LocaleSwitcher';
 import StorefrontSeo from '@/components/storefront/StorefrontSeo';
 import VerifiedBadge from '@/components/storefront/VerifiedBadge';
@@ -41,6 +42,7 @@ import ProductOptionsSheet, {
 } from '@/components/storefront/ProductOptionsSheet';
 import { track, setTrackScope } from '@/services/track';
 import { activatePixels } from '@/services/pixels';
+import { localized } from '@/utils/localized';
 
 /**
  * ألوان الصفحة = ألوان التاجر.
@@ -67,6 +69,10 @@ interface Product {
   nameEn?: string;
   description?: string;
   descriptionEn?: string;
+  seoTitle?: string | null;
+  seoTitleEn?: string | null;
+  seoDescription?: string | null;
+  seoDescriptionEn?: string | null;
   price: number | string;
   originalPrice?: number | string | null;
   discountedPrice?: number | string;
@@ -74,8 +80,8 @@ interface Product {
   stock: number;
   sku?: string;
   categoryId?: string;
-  category?: { name?: string; nameEn?: string } | null;
-  tags?: string[] | string | null;
+  category?: string | { name?: string; nameEn?: string } | null;
+  tags?: unknown;
   isAvailable: boolean;
   createdAt: string;
 }
@@ -103,6 +109,7 @@ interface Store {
 interface RelatedProduct {
   id: string;
   name: string;
+  nameEn?: string;
   price: number | string;
   discountedPrice?: number | string;
   imageUrl?: string;
@@ -125,7 +132,7 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [optionsOpen, setOptionsOpen] = useState(false);
   /** المنتج موجود لكن أوقفه التاجر — حالة مختلفة عن الرابط الخاطئ */
-  const [unavailable, setUnavailable] = useState<{ name?: string } | null>(null);
+  const [unavailable, setUnavailable] = useState<{ name?: string; nameEn?: string } | null>(null);
   const [loadError, setLoadError] = useState(false);
   // سلّة المتجر نفسه الذي تعرضه واجهته — لا سلّة مشتركة للمنصّة
   const { addToCart } = useCart((store as any)?.id || product?.storeId || null);
@@ -161,7 +168,33 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
     (store as any)?.languageSettings
   );
   const t = useMemo(() => makeT(language.lang), [language.lang]);
+  const storefrontFont =
+    language.lang === 'ar'
+      ? "'Al-Jazeera-Arabic', 'Cairo', sans-serif"
+      : "'Inter', 'Segoe UI', sans-serif";
   const design = resolveDesign((store as any)?.storefrontDesign);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const body = document.body;
+    const previous = {
+      lang: root.lang,
+      dir: root.dir,
+      bodyDirection: body.style.direction,
+      font: root.style.getPropertyValue('--font-primary')
+    };
+    root.lang = language.lang;
+    root.dir = language.dir;
+    body.style.direction = language.dir;
+    root.style.setProperty('--font-primary', storefrontFont);
+    return () => {
+      root.lang = previous.lang;
+      root.dir = previous.dir;
+      body.style.direction = previous.bodyDirection;
+      if (previous.font) root.style.setProperty('--font-primary', previous.font);
+      else root.style.removeProperty('--font-primary');
+    };
+  }, [language.lang, language.dir, storefrontFont]);
 
   /**
    * خيارات المنتج — محسوبةٌ مرّة لكل منتج لا في كل تصيير.
@@ -225,10 +258,10 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
     const stop = activatePixels((store as any)?.tracking);
     track('view_product', productId, {
       value: Number((product as any)?.price) || 0,
-      contentName: (product as any)?.name
+      contentName: product ? language.pick(product, 'name') : undefined
     });
     return stop;
-  }, [store, product]);
+  }, [store, product, language.pick]);
 
   const actualProductId = productIdParam || paramProductId;
   const actualSlug = slug || store?.slug;
@@ -246,7 +279,7 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
       } else {
         setLoading(false);
         setLoadError(true);
-        toast.error('لا يمكن تحميل بيانات المنتج');
+        toast.error(t('لا يمكن تحميل بيانات المنتج'));
       }
     } else {
       setLoading(false);
@@ -280,8 +313,6 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
     setLoadError(false);
     try {
       const productData = await api.get(`/store/public/${storeData.slug}/product/${productId}`);
-      console.log('Product data:', productData);
-
       let productResult = productData;
       if (productData?.data?.data) {
         productResult = productData.data.data;
@@ -300,7 +331,6 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
         }
         setRelatedProducts(relatedResult || []);
       } catch (err) {
-        console.log('No related products');
         setRelatedProducts([]);
       }
     } catch (error: any) {
@@ -312,7 +342,7 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
       }
       console.error('Error fetching product:', error);
       if (error?.response?.status !== 404) setLoadError(true);
-      toast.error('حدث خطأ في تحميل بيانات المنتج');
+      toast.error(t('حدث خطأ في تحميل بيانات المنتج'));
     } finally {
       setLoading(false);
     }
@@ -324,8 +354,6 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
     try {
       if (!store) {
         const storeData = await api.get(`/store/public/${actualSlug}`);
-        console.log('Store data:', storeData);
-
         let storeResult = storeData;
         if (storeData?.data?.data) {
           storeResult = storeData.data.data;
@@ -335,8 +363,6 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
         setStore(storeResult);
 
         const productData = await api.get(`/store/public/${actualSlug}/product/${actualProductId}`);
-        console.log('Product data:', productData);
-
         let productResult = productData;
         if (productData?.data?.data) {
           productResult = productData.data.data;
@@ -355,13 +381,10 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
           }
           setRelatedProducts(relatedResult || []);
         } catch (err) {
-          console.log('No related products');
           setRelatedProducts([]);
         }
       } else {
         const productData = await api.get(`/store/public/${actualSlug}/product/${actualProductId}`);
-        console.log('Product data:', productData);
-
         let productResult = productData;
         if (productData?.data?.data) {
           productResult = productData.data.data;
@@ -380,7 +403,6 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
           }
           setRelatedProducts(relatedResult || []);
         } catch (err) {
-          console.log('No related products');
           setRelatedProducts([]);
         }
       }
@@ -393,7 +415,7 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
       }
       console.error('Error fetching product:', error);
       if (error?.response?.status !== 404) setLoadError(true);
-      toast.error('حدث خطأ في تحميل بيانات المنتج');
+      toast.error(t('حدث خطأ في تحميل بيانات المنتج'));
     } finally {
       setLoading(false);
     }
@@ -425,7 +447,7 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
     track('add_to_cart', product.id);
     addToCart({
       id: product.id,
-      name: product.name,
+      name: language.pick(product, 'name'),
       price: parsePrice(product.price),
       originalPrice: parsePrice(product.price),
       quantity,
@@ -455,7 +477,7 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
     track('add_to_cart', product.id);
     addToCart({
       id: product.id,
-      name: product.name,
+      name: language.pick(product, 'name'),
       price: result.unitPrice,
       originalPrice: parsePrice(product.price),
       quantity: result.quantity,
@@ -482,8 +504,10 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
 
     if (navigator.share) {
       navigator.share({
-        title: product?.name,
-        text: `تسوق منتج ${product?.name} من ${store?.name}`,
+        title: product ? language.pick(product, 'name') : undefined,
+        text: language.lang === 'en'
+          ? `Shop ${product ? language.pick(product, 'name') : ''} from ${store ? language.pick(store, 'name') : ''}`
+          : `تسوق منتج ${product ? language.pick(product, 'name') : ''} من ${store ? language.pick(store, 'name') : ''}`,
         url: url
       }).catch(() => {});
     } else {
@@ -494,7 +518,9 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
   };
 
   const handleWhatsAppShare = () => {
-    const message = `مرحباً، أود مشاركتك منتج ${product?.name} من ${store?.name}\n${window.location.href}`;
+    const message = language.lang === 'en'
+      ? `I would like to share ${product ? language.pick(product, 'name') : ''} from ${store ? language.pick(store, 'name') : ''}\n${window.location.href}`
+      : `مرحباً، أود مشاركتك منتج ${product ? language.pick(product, 'name') : ''} من ${store ? language.pick(store, 'name') : ''}\n${window.location.href}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, '_blank');
     setShowShareMenu(false);
   };
@@ -547,12 +573,13 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
   if (loading) return <ProductSkeleton />;
 
   if (unavailable) {
+    const unavailableName = localized(language.lang, unavailable.name, unavailable.nameEn);
     return (
-      <div style={{ minHeight: '100vh', background: C.bg, display: 'grid', placeItems: 'center', padding: 24, fontFamily: 'Cairo, sans-serif' }} dir="rtl">
+      <div lang={language.lang} dir={language.dir} style={{ minHeight: '100vh', background: C.bg, display: 'grid', placeItems: 'center', padding: 24, fontFamily: storefrontFont }}>
         <div style={{ textAlign: 'center', maxWidth: 380 }}>
           <div style={{ fontSize: 46, marginBottom: 12 }}>🛒</div>
           <h1 style={{ fontSize: 21, fontWeight: 800, color: C.text, marginBottom: 8 }}>
-            {unavailable.name ? `«${unavailable.name}» ${t('غير متاح حالياً')}` : t('هذا المنتج غير متاح حالياً')}
+            {unavailableName ? `«${unavailableName}» ${t('غير متاح حالياً')}` : t('هذا المنتج غير متاح حالياً')}
           </h1>
           <p style={{ color: C.muted, marginBottom: 18, lineHeight: 1.9, fontSize: 13.5 }}>
             {t('أوقفه المتجر مؤقتاً. رابطك صحيح — تصفّح بقية المنتجات أو تواصل مع المتجر للسؤال عن عودته.')}
@@ -567,7 +594,7 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
 
   if (loadError) {
     return (
-      <div style={{ minHeight: '100vh', background: C.bg, display: 'grid', placeItems: 'center', padding: 24, fontFamily: 'Cairo, sans-serif' }} dir="rtl">
+      <div lang={language.lang} dir={language.dir} style={{ minHeight: '100vh', background: C.bg, display: 'grid', placeItems: 'center', padding: 24, fontFamily: storefrontFont }}>
         <div style={{ textAlign: 'center', maxWidth: 380 }}>
           <h1 style={{ fontSize: 22, fontWeight: 700, color: C.text, marginBottom: 8 }}>{t('تعذّر تحميل المنتج')}</h1>
           <p style={{ color: C.muted, marginBottom: 18 }}>{t('تحقّق من اتصالك ثم حاول مرة أخرى.')}</p>
@@ -588,7 +615,7 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
 
   if (!product || !store) {
     return (
-      <div style={{ minHeight: '100vh', background: C.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Cairo, sans-serif' }} dir="rtl">
+      <div lang={language.lang} dir={language.dir} style={{ minHeight: '100vh', background: C.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: storefrontFont }}>
         <div style={{ textAlign: 'center' }}>
           <h1 style={{ fontSize: 24, fontWeight: 700, color: C.text, marginBottom: 8 }}>{t('المنتج غير موجود')}</h1>
           <p style={{ color: C.muted, marginBottom: 16 }}>{t('عذراً، المنتج الذي تبحث عنه غير موجود')}</p>
@@ -600,11 +627,21 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
     );
   }
 
+  const productName = language.pick(product, 'name');
+  const storeName = language.pick(store, 'name');
+  const categoryName = typeof product.category === 'string'
+    ? product.category
+    : language.pick(product.category, 'name');
+  const descriptionText = language.pick(product, 'description');
+
   // عملة العرض: اختيار الزائر إن بدّل، وإلا افتراضيّ التاجر — مع سعر الصرف
   const currency = displayCurrency;
 
   const finalPrice = getFinalPrice();
   const discountPercent = getDiscountPercent();
+  const discountLabel = language.lang === 'en'
+    ? `${discountPercent}% off`
+    : `${t('خصم')} ${discountPercent}%`;
   const savings = discountPercent > 0 ? getOriginalPrice() - finalPrice : 0;
   const productStock = typeof product.stock === 'number' ? product.stock : parseInt(String(product.stock)) || 0;
   // الخادم يحسمها في `soldOut`؛ والرقم احتياطٌ لحمولةٍ من منفذٍ قديم
@@ -619,14 +656,24 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
   const limitedStock = productStock > 0 && productStock <= (Number((product as any).minStockLevel) || 5);
   const productTags = (() => {
     const raw = product.tags;
-    if (Array.isArray(raw)) return raw.filter((tag): tag is string => typeof tag === 'string' && !!tag.trim());
-    if (typeof raw !== 'string' || !raw.trim()) return [];
-    try {
-      const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed.filter((tag): tag is string => typeof tag === 'string' && !!tag.trim()) : [];
-    } catch {
-      return [];
+    let values: unknown[] = [];
+    if (Array.isArray(raw)) values = raw;
+    else if (typeof raw === 'string' && raw.trim()) {
+      try {
+        const parsed = JSON.parse(raw);
+        values = Array.isArray(parsed) ? parsed : [];
+      } catch {
+        values = [];
+      }
     }
+    return values.map((tag) => {
+      if (typeof tag === 'string') return tag.trim();
+      if (!tag || typeof tag !== 'object') return '';
+      const record = tag as Record<string, unknown>;
+      const ar = record.ar ?? record.nameAr ?? record.name ?? record.label;
+      const en = record.en ?? record.nameEn ?? record.labelEn;
+      return localized(language.lang, typeof ar === 'string' ? ar : '', typeof en === 'string' ? en : '');
+    }).filter(Boolean);
   })();
   /**
    * كل صور المنتج لا الغلاف وحده.
@@ -671,7 +718,8 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
   return (
     // نموذج العرض الذي اختاره التاجر — يحدّد هيكل هذه الصفحة نفسها
     <StorefrontDesignProvider value={(store as any)?.storefrontDesign}>
-    <div style={{ minHeight: '100vh', background: C.bg, fontFamily: 'Cairo, sans-serif' }} dir="rtl">
+    <StorefrontI18nProvider lang={language.lang}>
+    <div lang={language.lang} dir={language.dir} style={{ minHeight: '100vh', background: C.bg, fontFamily: storefrontFont }}>
       {/* عنوان التبويب ووصف المشاركة لهذا المنتج — وأيقونة التبويب شعار
           المتجر. كانت الصفحة بلا وسمٍ واحد: رابط منتجٍ يُشارك في واتساب
           يظهر بعنوان المنصّة العامّ وصورتها */}
@@ -679,11 +727,18 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
         business={store as any}
         type="store"
         path={`/product/${product.id}`}
+        lang={language.lang}
+        dir={language.dir}
         product={{
           id: product.id,
           name: product.name,
-          seoTitle: (product as any).seoTitle ?? null,
+          nameEn: product.nameEn,
+          seoTitle: product.seoTitle,
+          seoTitleEn: product.seoTitleEn,
           description: product.description,
+          descriptionEn: product.descriptionEn,
+          seoDescription: product.seoDescription,
+          seoDescriptionEn: product.seoDescriptionEn,
           image: images[0] || null,
           price: finalPrice,
           sku: product.sku,
@@ -696,7 +751,8 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
       {/* خيارات المنتج — الصورة تتبع اللون المختار */}
       <ProductOptionsSheet
         open={optionsOpen}
-        name={language.pick(product, 'name')}
+        name={productName}
+        locale={language.lang}
         basePrice={parsePrice(product.price)}
         options={productOptions}
         initialSelection={Object.fromEntries(
@@ -719,7 +775,7 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
         <div style={{ maxWidth: 1152, margin: '0 auto', padding: '12px 16px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
             <Link to={`/${store.slug}`} style={{ color: C.muted, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 4, fontSize: 15, flexShrink: 0 }}>
-              <IoChevronForward size={18} />
+            {language.dir === 'rtl' ? <IoChevronForward size={18} /> : <IoChevronBack size={18} />}
               <span className="shop-only-wide">{t('العودة إلى المتجر')}</span>
             </Link>
 
@@ -739,9 +795,9 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
                   textOverflow: 'ellipsis'
                 }}
               >
-                {language.pick(store, 'name')}
+                {storeName}
               </Link>
-              {(store as any)?.verified && <VerifiedBadge size={18} businessName={language.pick(store, 'name')} translate={t} />}
+              {(store as any)?.verified && <VerifiedBadge size={18} businessName={storeName} translate={t} />}
             </div>
 
             {/* زرّ اللغة هنا لا في واجهة المتجر وحدها.
@@ -805,15 +861,16 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
                 images={images}
                 index={currentImageIndex}
                 onIndexChange={setCurrentImageIndex}
-                alt={product.name}
+                alt={productName}
+                dir={language.dir}
                 height={immersive ? 'min(72vh, 520px)' : 384}
                 radius={immersive ? 0 : sd.rImage}
                 imageFilter={soldOut ? 'saturate(50%)' : undefined}
                 accent={C.accent}
               >
                 {discountPercent > 0 && (
-                  <div style={{ position: 'absolute', top: 16, right: 16, background: C.red, color: '#fff', padding: '4px 12px', borderRadius: 20, fontSize: 13, fontWeight: 700, zIndex: 1 }}>
-                    {t('خصم')} {discountPercent}%
+                  <div style={{ position: 'absolute', top: 16, insetInlineStart: 16, background: C.red, color: '#fff', padding: '4px 12px', borderRadius: 20, fontSize: 13, fontWeight: 700, zIndex: 1 }}>
+                    {discountLabel}
                   </div>
                 )}
                 {soldOut && <SoldOutTag placement="center" size="lg" label={t('نفد من المخزون')} />}
@@ -833,22 +890,13 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
               <p style={{ fontSize: 11, color: C.muted, marginBottom: 8, marginTop: 0 }}>SKU: {product.sku}</p>
             )}
 
-            {/* الاسم — **واحدٌ حسب اللغة، لا الاثنان معاً.**
-                كانت الصفحة تكدّس الاسم العربيّ فوق الإنجليزيّ وتحته الوصفَين،
-                فيقرأ الزبون كل شيء مرّتين. و`pick` تُرجع ما يقابل لغته
-                وترتدّ إلى العربية إن لم يملأ التاجر الحقل الإنجليزي. */}
+            {/* الاسم — واحدٌ حسب اللغة؛ إن غاب المختار يظهر البديل وحده. */}
             <h1 style={{ fontSize: 28, fontWeight: 700, color: C.text, marginBottom: 16, marginTop: 0 }}>
-              {language.pick(product, 'name')}
+              {productName}
             </h1>
-            {product.nameEn && (
-              <p style={{ color: C.muted, margin: '-8px 0 16px', fontSize: 14 }}>
-                {product.name} · {product.nameEn}
-              </p>
-            )}
-            {(product.category?.name || product.category?.nameEn) && (
+            {categoryName && (
               <p style={{ color: C.muted, fontSize: 13, margin: '0 0 14px' }}>
-                {t('الفئة:')} {product.category?.name || ''}
-                {product.category?.nameEn ? ` · ${product.category.nameEn}` : ''}
+                {t('الفئة:')} {typeof product.category === 'string' ? categoryName : language.pick(product.category, 'name')}
               </p>
             )}
 
@@ -903,14 +951,15 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
               }}
               colors={{ text: C.text, muted: C.muted, accent: C.accent, border: C.border, surf: C.surf }}
               t={t}
+              locale={language.lang}
             />
 
             {/* الوصف */}
-            {(product.description || product.descriptionEn) && (
+            {descriptionText && (
               <div style={{ marginBottom: 24 }}>
                 <h3 style={{ fontWeight: 600, color: C.text, marginBottom: 8, marginTop: 0 }}>{t('الوصف')}</h3>
                 <p style={{ color: C.muted, lineHeight: 1.8, margin: 0, whiteSpace: 'pre-line' }}>
-                  {language.pick(product, 'description')}
+                  {descriptionText}
                 </p>
               </div>
             )}
@@ -1009,7 +1058,7 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
                   cursor: notBuyable ? 'not-allowed' : 'pointer',
                   fontWeight: 600,
                   fontSize: 15,
-                  fontFamily: 'Cairo, sans-serif',
+                  fontFamily: storefrontFont,
                   background: notBuyable
                     ? C.surf
                     : addedToCart
@@ -1050,13 +1099,13 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
                   <div style={{ position: 'absolute', bottom: '100%', left: 0, marginBottom: 8, background: C.card, borderRadius: 12, boxShadow: '0 8px 24px rgba(0,0,0,0.3)', border: `1px solid ${C.border}`, overflow: 'hidden', minWidth: 150, zIndex: 10 }}>
                     <button
                       onClick={handleShare}
-                      style={{ width: '100%', padding: '8px 16px', textAlign: 'right', background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8, color: C.text, fontFamily: 'Cairo, sans-serif' }}
+                      style={{ width: '100%', padding: '8px 16px', textAlign: language.dir === 'rtl' ? 'right' : 'left', background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8, color: C.text, fontFamily: storefrontFont }}
                     >
                       <IoShare size={16} style={{ color: C.muted }} /> {t('نسخ الرابط')}
                     </button>
                     <button
                       onClick={handleWhatsAppShare}
-                      style={{ width: '100%', padding: '8px 16px', textAlign: 'right', background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8, color: C.text, fontFamily: 'Cairo, sans-serif' }}
+                      style={{ width: '100%', padding: '8px 16px', textAlign: language.dir === 'rtl' ? 'right' : 'left', background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8, color: C.text, fontFamily: storefrontFont }}
                     >
                       <IoLogoWhatsapp size={16} style={{ color: '#25D366' }} /> {t('مشاركة واتساب')}
                     </button>
@@ -1132,7 +1181,7 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
                       {item.imageUrl ? (
                         <img
                           src={getImageUrl(item.imageUrl)}
-                          alt={item.name}
+                          alt={language.pick(item, 'name')}
                           style={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'transform 0.3s' }}
                         />
                       ) : (
@@ -1142,7 +1191,9 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
                       )}
                     </div>
                     <div style={{ padding: 12 }}>
-                      <h3 style={{ fontWeight: 600, color: C.text, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 1, WebkitBoxOrient: 'vertical' as any, margin: '0 0 8px' }}>{item.name}</h3>
+                      <h3 style={{ fontWeight: 600, color: C.text, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 1, WebkitBoxOrient: 'vertical' as any, margin: '0 0 8px' }}>
+                        {language.pick(item, 'name')}
+                      </h3>
                       <div>
                         {hasDiscount ? (
                           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -1263,6 +1314,7 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
       {/* الشارة يحسمها الخادم: خطةٌ مجانية بلا إضافة «إخفاء الشعار» */}
       <PlatformBadge show={(store as any)?.showPlatformBadge} source={store.slug} />
     </div>
+    </StorefrontI18nProvider>
     </StorefrontDesignProvider>
   );
 };

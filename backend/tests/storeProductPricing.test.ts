@@ -9,6 +9,7 @@ test('product color options retain palette metadata and legacy labels', () => {
   const options = normalizeOptions([
     {
       name: 'اللون',
+      nameEn: 'Color',
       type: 'single',
       required: false,
       values: [
@@ -18,6 +19,7 @@ test('product color options retain palette metadata and legacy labels', () => {
     }
   ]);
 
+  assert.equal(options[0].nameEn, 'Color');
   assert.deepEqual(options[0].values, [
     { label: 'زيتي', priceDelta: 5, image: null, labelEn: 'Olive', hex: '#8A9A5B', colorId: 'color-1' },
     { label: 'كحلي', priceDelta: 0, image: null }

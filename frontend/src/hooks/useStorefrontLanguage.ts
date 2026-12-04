@@ -10,9 +10,10 @@
 //
 // **ما تفعله هذه الوحدة:** تبدّل لغة **المحتوى** — أسماء المتجر والأصناف
 // والفئات وأوصافها — واتجاه الصفحة. أمّا نصوص الواجهة نفسها فتُترجَم عبر
-// `tr` أينما استُعملت، ولم تُغطَّ كل الشاشات بعد.
+// `tr` أينما استُعملت.
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { localized } from '@/utils/localized';
 
 export type LangCode = 'ar' | 'en';
 
@@ -74,10 +75,10 @@ export interface StorefrontLanguage {
   /** نصّ الواجهة: `tr('سلّة', 'Cart')` */
   tr: (ar: string, en: string) => string;
   /**
-   * حقل محتوى مع بديله الإنجليزي.
+   * حقل محتوى مع بديله باللغة الأخرى.
    *
-   * **يعود إلى العربية حين يكون البديل فارغاً** — ولا يعرض فراغاً: صنفٌ لم
-   * يترجم اسمه يظهر باسمه العربي، وهو أنفع من بطاقةٍ بلا عنوان.
+   * **يعود إلى اللغة الأخرى حين يكون المختار فارغاً** — ولا يعرض فراغاً:
+   * صنفٌ لم يترجم اسمه يظهر بالاسم المتاح، وهو أنفع من بطاقةٍ بلا عنوان.
    */
   pick: (row: unknown, field: string) => string;
 }
@@ -92,9 +93,7 @@ export const useStorefrontLanguage = (
     return enabled.length > 0 ? enabled : ['ar'];
   }, [settings]);
 
-  const fallback: LangCode = isLang(settings?.defaultLanguage)
-    ? (settings!.defaultLanguage as LangCode)
-    : options[0] || 'ar';
+  const fallback: LangCode = options.includes('ar') ? 'ar' : options[0] || 'ar';
 
   const [lang, setLangState] = useState<LangCode>(fallback);
 
@@ -123,13 +122,9 @@ export const useStorefrontLanguage = (
     (row: unknown, field: string): string => {
       if (!row || typeof row !== 'object') return '';
       const record = row as Record<string, unknown>;
-      const base = String(record[field] ?? '');
-      if (lang !== 'en') return base;
-
-      // `nameEn` من `name` — الاصطلاح نفسه في كل الجداول
-      const englishKey = `${field}En`;
-      const english = String(record[englishKey] ?? '').trim();
-      return english || base;
+      const base = typeof record[field] === 'string' ? record[field] as string : '';
+      const english = typeof record[`${field}En`] === 'string' ? record[`${field}En`] as string : '';
+      return localized(lang, base, english);
     },
     [lang]
   );

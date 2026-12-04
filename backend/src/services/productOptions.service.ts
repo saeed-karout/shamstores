@@ -30,6 +30,7 @@ export interface OptionValue {
 
 export interface OptionGroup {
   name: string;
+  nameEn?: string;
   type: OptionType;
   required: boolean;
   values: OptionValue[];
@@ -69,6 +70,7 @@ export const normalizeOptions = (raw: unknown): OptionGroup[] => {
 
     const name = text((item as any).name, 40);
     if (!name) continue;
+    const nameEn = text((item as any).nameEn, 40);
 
     const rawValues = Array.isArray((item as any).values) ? (item as any).values : [];
     const seen = new Set<string>();
@@ -106,6 +108,7 @@ export const normalizeOptions = (raw: unknown): OptionGroup[] => {
 
     groups.push({
       name,
+      ...(nameEn ? { nameEn } : {}),
       type: (item as any).type === 'multi' ? 'multi' : 'single',
       required: (item as any).required === true,
       values

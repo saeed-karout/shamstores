@@ -170,7 +170,7 @@ const LocaleSwitcher: React.FC<LocaleSwitcherProps> = ({
                 ref={panelRef}
                 role="dialog"
                 aria-label={ariaLabel}
-                dir="rtl"
+                dir={lang === 'en' ? 'ltr' : 'rtl'}
                 initial={{ opacity: 0, y: -6, scale: 0.98 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -4, scale: 0.98 }}
@@ -187,7 +187,7 @@ const LocaleSwitcher: React.FC<LocaleSwitcherProps> = ({
                   borderRadius: sd.rCard,
                   boxShadow: '0 18px 48px rgba(0,0,0,0.18), 0 2px 8px rgba(0,0,0,0.08)',
                   padding: 8,
-                  fontFamily: sf.font,
+                  fontFamily: 'var(--font-primary)',
                   transformOrigin: 'top center'
                 }}
               >

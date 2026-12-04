@@ -113,7 +113,7 @@ const BottomSheet: React.FC<BottomSheetProps> = ({
         display: 'flex',
         alignItems: 'flex-end',
         justifyContent: 'center',
-        fontFamily: sf.font,
+        fontFamily: 'var(--font-primary)',
         opacity: visible ? 1 : 0,
         // لا يستقبل نقرات أثناء الخروج
         pointerEvents: visible ? 'auto' : 'none',

@@ -12,6 +12,8 @@
 import { IoCheckmark } from 'react-icons/io5';
 import { getImageUrl, sizedImage } from '@/utils/imageHelpers';
 import type { OptionGroup } from './ProductOptionsSheet';
+import { localized } from '@/utils/localized';
+import type { LangCode } from '@/hooks/useStorefrontLanguage';
 
 interface Props {
   groups: OptionGroup[];
@@ -22,6 +24,7 @@ interface Props {
   onPick: (group: string, label: string, image?: string | null) => void;
   colors: { text: string; muted: string; accent: string; border: string; surf: string };
   t: (text: string) => string;
+  locale?: LangCode;
 }
 
 /** الألوان والمقاسات المفردة، إضافةً إلى أي مجموعة خيارات لها صور */
@@ -36,7 +39,7 @@ export const inlineOptionGroups = (groups: OptionGroup[]): OptionGroup[] =>
 export const activeSwatch = (group: OptionGroup, shownImage: string | undefined, picks: Record<string, string>) =>
   group.values.find((value) => value.image && value.image === shownImage)?.label ?? picks[group.name];
 
-const OptionImageSwatches: React.FC<Props> = ({ groups, shownImage, picks, onPick, colors: C, t }) => {
+const OptionImageSwatches: React.FC<Props> = ({ groups, shownImage, picks, onPick, colors: C, t, locale = 'ar' }) => {
   const visible = inlineOptionGroups(groups);
   if (visible.length === 0) return null;
 
@@ -46,11 +49,14 @@ const OptionImageSwatches: React.FC<Props> = ({ groups, shownImage, picks, onPic
         const active = activeSwatch(group, shownImage, picks);
         const isColorGroup = /color|لون/i.test(group.name);
         const isSizeGroup = /size|مقاس/i.test(group.name);
+        const activeValue = group.values.find((value) => value.label === active);
         return (
-          <div key={group.name} role="radiogroup" aria-label={group.name}>
+          <div key={group.name} role="radiogroup" aria-label={localized(locale, group.name, group.nameEn)}>
             <div style={{ fontSize: 14, color: C.muted, marginBottom: 8 }}>
-              {group.name}:{' '}
-              <strong style={{ color: C.text, fontWeight: 700 }}>{active || t('اختر')}</strong>
+              {localized(locale, group.name, group.nameEn)}:{' '}
+              <strong style={{ color: C.text, fontWeight: 700 }}>
+                {activeValue ? localized(locale, activeValue.label, activeValue.labelEn) : t('اختر')}
+              </strong>
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               {group.values.map((value) => {
@@ -64,7 +70,7 @@ const OptionImageSwatches: React.FC<Props> = ({ groups, shownImage, picks, onPic
                       type="button"
                       role="radio"
                       aria-checked={picked}
-                      title={value.label}
+                      title={localized(locale, value.label, value.labelEn)}
                       onClick={() => onPick(group.name, value.label, value.image)}
                       style={{
                         position: 'relative',
@@ -87,7 +93,7 @@ const OptionImageSwatches: React.FC<Props> = ({ groups, shownImage, picks, onPic
                       {value.image ? (
                         <img
                           src={getImageUrl(sizedImage(value.image, 'sm'))}
-                          alt={value.label}
+                          alt={localized(locale, value.label, value.labelEn)}
                           loading="lazy"
                           onError={(event) => {
                             const fallback = getImageUrl(sizedImage(value.image || '', 'md'));
@@ -98,7 +104,7 @@ const OptionImageSwatches: React.FC<Props> = ({ groups, shownImage, picks, onPic
                         />
                       ) : !value.hex || !isColorGroup ? (
                         <span style={{ display: 'grid', placeItems: 'center', width: '100%', height: '100%', padding: isColorGroup ? 4 : 0 }}>
-                          {isColorGroup ? value.label.slice(0, 3) : value.label}
+                          {isColorGroup ? localized(locale, value.label, value.labelEn).slice(0, 3) : localized(locale, value.label, value.labelEn)}
                         </span>
                       ) : null}
                       {picked && value.image && (
@@ -123,8 +129,7 @@ const OptionImageSwatches: React.FC<Props> = ({ groups, shownImage, picks, onPic
                     </button>
                     {(isColorGroup || isSizeGroup) && (
                       <span style={{ display: 'flex', justifyContent: 'center', gap: 4, color: C.muted, fontSize: 11 }}>
-                        {isColorGroup ? value.label : null}
-                        {isColorGroup && value.labelEn ? <span>{value.labelEn}</span> : null}
+                        {isColorGroup ? localized(locale, value.label, value.labelEn) : null}
                         {value.priceDelta !== 0 && (
                           <strong style={{ color: C.text }}>
                             {value.priceDelta > 0 ? '+' : ''}{value.priceDelta}

@@ -29,6 +29,7 @@ interface ProductGalleryProps {
   imageFilter?: string;
   /** لون حدّ المصغّرة المختارة */
   accent?: string;
+  dir?: 'rtl' | 'ltr';
   /** شاراتٌ فوق الصورة (خصم، نفد…) — يرسمها الأب */
   children?: React.ReactNode;
 }
@@ -55,6 +56,7 @@ const ProductGallery: React.FC<ProductGalleryProps> = ({
   radius = sd.rImage,
   imageFilter,
   accent = 'var(--sf-accent)',
+  dir = 'rtl',
   children
 }) => {
   const { t } = useT();
@@ -122,13 +124,12 @@ const ProductGallery: React.FC<ProductGalleryProps> = ({
 
   const go = (delta: number) => onIndexChange(clampIndex(current + delta, count));
 
-  // الواجهة RTL: السهم الأيسر يتقدّم والأيمن يرجع — كما في BannerCarousel
   const onKeyDown = (event: React.KeyboardEvent) => {
     // العرض المكبَّر يستمع للوحة المفاتيح بنفسه — ولو أجبنا هنا أيضاً لقفز صورتين
     if (lightbox) return;
     if (count < 2 && event.key !== 'Enter') return;
-    if (event.key === 'ArrowLeft') { event.preventDefault(); go(1); }
-    if (event.key === 'ArrowRight') { event.preventDefault(); go(-1); }
+    if (event.key === 'ArrowLeft') { event.preventDefault(); go(dir === 'rtl' ? 1 : -1); }
+    if (event.key === 'ArrowRight') { event.preventDefault(); go(dir === 'rtl' ? -1 : 1); }
     // Enter على الأزرار الداخلية يخصّها هي — المعرض يفتح التكبير فقط حين يُركَّز هو
     if (event.key === 'Enter' && event.target === event.currentTarget) { event.preventDefault(); setLightbox(true); }
   };
@@ -202,10 +203,10 @@ const ProductGallery: React.FC<ProductGalleryProps> = ({
         {count > 1 && (
           <>
             <button type="button" className="pg-arrow" onClick={() => go(-1)} aria-label={t('الصورة السابقة')} style={{ ...roundBtn, display: undefined, insetInlineStart: 12 }}>
-              <IoChevronForward size={18} />
+              {dir === 'rtl' ? <IoChevronForward size={18} /> : <IoChevronBack size={18} />}
             </button>
             <button type="button" className="pg-arrow" onClick={() => go(1)} aria-label={t('الصورة التالية')} style={{ ...roundBtn, display: undefined, insetInlineEnd: 12 }}>
-              <IoChevronBack size={18} />
+              {dir === 'rtl' ? <IoChevronBack size={18} /> : <IoChevronForward size={18} />}
             </button>
             <span
               aria-live="polite"
@@ -265,7 +266,7 @@ const ProductGallery: React.FC<ProductGalleryProps> = ({
       )}
 
       {lightbox && (
-        <GalleryLightbox images={images} index={current} alt={alt} onIndexChange={onIndexChange} onClose={() => setLightbox(false)} />
+        <GalleryLightbox images={images} index={current} alt={alt} dir={dir} onIndexChange={onIndexChange} onClose={() => setLightbox(false)} />
       )}
     </div>
   );
@@ -281,9 +282,10 @@ const GalleryLightbox: React.FC<{
   images: string[];
   index: number;
   alt: string;
+  dir: 'rtl' | 'ltr';
   onIndexChange: (index: number) => void;
   onClose: () => void;
-}> = ({ images, index, alt, onIndexChange, onClose }) => {
+}> = ({ images, index, alt, dir, onIndexChange, onClose }) => {
   const { t } = useT();
   const count = images.length;
   const [zoom, setZoom] = useState<{ x: number; y: number } | null>(null);
@@ -300,8 +302,8 @@ const GalleryLightbox: React.FC<{
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
-      if (event.key === 'ArrowLeft') go(1);
-      if (event.key === 'ArrowRight') go(-1);
+      if (event.key === 'ArrowLeft') go(dir === 'rtl' ? 1 : -1);
+      if (event.key === 'ArrowRight') go(dir === 'rtl' ? -1 : 1);
     };
     window.addEventListener('keydown', onKey);
     // الصفحة تحت العرض المكبَّر لا تتمرّر مع الإصبع
@@ -311,7 +313,7 @@ const GalleryLightbox: React.FC<{
       window.removeEventListener('keydown', onKey);
       document.body.style.overflow = previous;
     };
-  }, [go, onClose]);
+  }, [go, onClose, dir]);
 
   const toggleZoom = (event: React.MouseEvent<HTMLImageElement>) => {
     if (zoom) {
@@ -330,7 +332,7 @@ const GalleryLightbox: React.FC<{
       role="dialog"
       aria-modal="true"
       aria-label={alt}
-      dir="rtl"
+      dir={dir}
       onClick={onClose}
       onTouchStart={(e) => {
         touchStart.current = e.touches[0]?.clientX ?? null;
@@ -340,8 +342,7 @@ const GalleryLightbox: React.FC<{
         touchStart.current = null;
         if (start === null || zoom) return;
         const dx = (e.changedTouches[0]?.clientX ?? start) - start;
-        // RTL: السحب نحو اليمين يكشف ما على اليسار — أي التالي
-        if (Math.abs(dx) > 45) go(dx > 0 ? 1 : -1);
+        if (Math.abs(dx) > 45) go(dir === 'rtl' ? (dx > 0 ? 1 : -1) : (dx < 0 ? 1 : -1));
       }}
       style={{
         position: 'fixed',
@@ -381,10 +382,10 @@ const GalleryLightbox: React.FC<{
       {count > 1 && (
         <>
           <button type="button" onClick={(e) => { e.stopPropagation(); go(-1); }} aria-label={t('الصورة السابقة')} style={{ ...roundBtn, insetInlineStart: 16 }}>
-            <IoChevronForward size={20} />
+            {dir === 'rtl' ? <IoChevronForward size={20} /> : <IoChevronBack size={20} />}
           </button>
           <button type="button" onClick={(e) => { e.stopPropagation(); go(1); }} aria-label={t('الصورة التالية')} style={{ ...roundBtn, insetInlineEnd: 16 }}>
-            <IoChevronBack size={20} />
+            {dir === 'rtl' ? <IoChevronBack size={20} /> : <IoChevronForward size={20} />}
           </button>
           <span style={{ position: 'absolute', bottom: 18, left: '50%', transform: 'translateX(-50%)', color: '#fff', fontSize: 13, fontWeight: 700, direction: 'ltr' }}>
             {index + 1} / {count}

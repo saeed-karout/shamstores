@@ -17,6 +17,8 @@ import { sd } from '@/utils/storefrontDesign';
 import { formatPrice } from '@/utils/currency';
 import type { CurrencyInput } from '@/utils/currency';
 import { useT } from '@/i18n/storefront';
+import { localized } from '@/utils/localized';
+import type { LangCode } from '@/hooks/useStorefrontLanguage';
 
 export interface OptionValue {
   label: string;
@@ -30,6 +32,7 @@ export interface OptionValue {
 
 export interface OptionGroup {
   name: string;
+  nameEn?: string;
   type: 'single' | 'multi';
   required: boolean;
   values: OptionValue[];
@@ -60,6 +63,7 @@ interface Props {
    * كي لا يختار الزبون اللون مرّتين. يُقرأ عند الفتح فقط.
    */
   initialSelection?: OptionSelection;
+  locale?: LangCode;
 }
 
 /** يقرأ الخيارات بأي شكل وصلت به — مصفوفة أو نص JSON */
@@ -90,7 +94,8 @@ const ProductOptionsSheet: React.FC<Props> = ({
   onClose,
   onConfirm,
   onPreviewImage,
-  initialSelection
+  initialSelection,
+  locale = 'ar'
 }) => {
   const { t } = useT();
   const [selection, setSelection] = useState<OptionSelection>({});
@@ -177,7 +182,9 @@ const ProductOptionsSheet: React.FC<Props> = ({
         {options.map((group) => (
           <section key={group.name} style={{ marginBottom: 18 }}>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 9 }}>
-              <h3 style={{ color: sf.text, fontSize: 14, fontWeight: 800, margin: 0 }}>{group.name}</h3>
+              <h3 style={{ color: sf.text, fontSize: 14, fontWeight: 800, margin: 0 }}>
+                {localized(locale, group.name, group.nameEn)}
+              </h3>
               <span style={{ color: group.required ? '#FF6B6B' : sf.muted, fontSize: 11.5 }}>
                 {group.required ? t('مطلوب') : t('اختياري')}
                 {group.type === 'multi' ? ` · ${t('يمكن اختيار أكثر من واحد')}` : ''}
@@ -197,7 +204,7 @@ const ProductOptionsSheet: React.FC<Props> = ({
                       type="button"
                       onClick={() => toggle(group, value.label)}
                       aria-pressed={picked}
-                      title={value.labelEn ? `${value.label} · ${value.labelEn}` : value.label}
+                      title={localized(locale, value.label, value.labelEn)}
                       style={{
                         width: 72,
                         padding: 0,
@@ -259,8 +266,7 @@ const ProductOptionsSheet: React.FC<Props> = ({
                           lineHeight: 1.4
                         }}
                       >
-                        {value.label}
-                        {value.labelEn && <span style={{ display: 'block', color: sf.muted, fontSize: 10.5 }}>{value.labelEn}</span>}
+                        {localized(locale, value.label, value.labelEn)}
                         {value.priceDelta > 0 && (
                           <span style={{ display: 'block', color: sf.muted, fontSize: 10.5, fontWeight: 600 }}>
                             +{formatPrice(value.priceDelta, currency)}
@@ -297,8 +303,7 @@ const ProductOptionsSheet: React.FC<Props> = ({
                     {value.hex && (
                       <span aria-hidden="true" style={{ width: 15, height: 15, borderRadius: '50%', flexShrink: 0, background: value.hex, border: `1px solid ${sf.border}` }} />
                     )}
-                    {value.label}
-                    {value.labelEn && <span style={{ color: sf.muted, fontSize: 11 }}>{value.labelEn}</span>}
+                    {localized(locale, value.label, value.labelEn)}
                     {value.priceDelta > 0 && (
                       <span style={{ color: sf.muted, fontSize: 11.5, fontWeight: 600 }}>
                         +{formatPrice(value.priceDelta, currency)}
@@ -322,7 +327,7 @@ const ProductOptionsSheet: React.FC<Props> = ({
           }}
         >
           <span style={{ color: sf.muted, fontSize: 13, fontWeight: 700 }}>{t('الكمية')}</span>
-          <QuantityStepper value={quantity} onChange={setQuantity} min={1} max={99} ariaLabel="الكمية" />
+          <QuantityStepper value={quantity} onChange={setQuantity} min={1} max={99} ariaLabel={t('الكمية')} />
         </div>
 
         <button
@@ -344,7 +349,7 @@ const ProductOptionsSheet: React.FC<Props> = ({
           }}
         >
           {missing
-            ? `${t('اختر')} «${missing.name}»`
+            ? `${t('اختر')} «${localized(locale, missing.name, missing.nameEn)}»`
             : `${t('أضف إلى السلة')} — ${formatPrice(unitPrice * quantity, currency)}`}
         </button>
       </div>
