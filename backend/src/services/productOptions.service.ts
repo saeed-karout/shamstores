@@ -14,6 +14,9 @@ export type OptionType = 'single' | 'multi';
 
 export interface OptionValue {
   label: string;
+  labelEn?: string;
+  hex?: string;
+  colorId?: string;
   /** يُضاف إلى سعر الوحدة. صفر أو أكثر. */
   priceDelta: number;
   /**
@@ -84,11 +87,18 @@ export const normalizeOptions = (raw: unknown): OptionGroup[] => {
       const rawImage =
         value && typeof value === 'object' ? String((value as any).image ?? '').trim() : '';
       const image = /^https?:\/\//i.test(rawImage) || rawImage.startsWith('/') ? rawImage.slice(0, 500) : null;
+      const labelEn = text(value && typeof value === 'object' ? (value as any).labelEn : '', 40);
+      const rawHex = text(value && typeof value === 'object' ? (value as any).hex : '', 7);
+      const hex = /^#(?:[0-9A-Fa-f]{6}|[0-9A-Fa-f]{3})$/.test(rawHex) ? rawHex.toUpperCase() : undefined;
+      const colorId = text(value && typeof value === 'object' ? (value as any).colorId : '', 191);
 
       values.push({
         label,
         priceDelta: Number.isFinite(delta) && delta > 0 ? Math.round(delta) : 0,
-        image
+        image,
+        ...(labelEn ? { labelEn } : {}),
+        ...(hex ? { hex } : {}),
+        ...(colorId ? { colorId } : {})
       });
     }
 

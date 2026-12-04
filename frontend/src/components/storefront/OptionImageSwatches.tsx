@@ -76,7 +76,7 @@ const OptionImageSwatches: React.FC<Props> = ({ groups, shownImage, picks, onPic
                         overflow: 'hidden',
                         cursor: 'pointer',
                         border: `2px solid ${picked ? C.accent : C.border}`,
-                        background: C.surf,
+                        background: value.image ? C.surf : value.hex || C.surf,
                         color: picked ? C.accent : C.text,
                         fontFamily: 'inherit',
                         fontSize: 13,
@@ -96,11 +96,11 @@ const OptionImageSwatches: React.FC<Props> = ({ groups, shownImage, picks, onPic
                           }}
                           style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
                         />
-                      ) : (
+                      ) : !value.hex || !isColorGroup ? (
                         <span style={{ display: 'grid', placeItems: 'center', width: '100%', height: '100%', padding: isColorGroup ? 4 : 0 }}>
                           {isColorGroup ? value.label.slice(0, 3) : value.label}
                         </span>
-                      )}
+                      ) : null}
                       {picked && value.image && (
                         <span
                           aria-hidden="true"
@@ -124,6 +124,7 @@ const OptionImageSwatches: React.FC<Props> = ({ groups, shownImage, picks, onPic
                     {(isColorGroup || isSizeGroup) && (
                       <span style={{ display: 'flex', justifyContent: 'center', gap: 4, color: C.muted, fontSize: 11 }}>
                         {isColorGroup ? value.label : null}
+                        {isColorGroup && value.labelEn ? <span>{value.labelEn}</span> : null}
                         {value.priceDelta !== 0 && (
                           <strong style={{ color: C.text }}>
                             {value.priceDelta > 0 ? '+' : ''}{value.priceDelta}

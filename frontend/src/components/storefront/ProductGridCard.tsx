@@ -51,6 +51,7 @@ export interface StorefrontProduct {
   /** «قريباً»: يُعرض بلا زرّ شراء — وفي صفحته «أعلمني حين يتوفّر» */
   comingSoon?: boolean | null;
   availableAt?: string | null;
+  options?: unknown;
 }
 
 interface Props {
@@ -131,6 +132,22 @@ const coverImage = (product: StorefrontProduct): string | null => {
   return image || (product as { imageUrl?: string | null }).imageUrl || null;
 };
 
+const productColorValues = (raw: unknown): Array<{ label: string; labelEn?: string; hex?: string }> => {
+  let groups = raw;
+  if (typeof groups === 'string') {
+    try {
+      groups = JSON.parse(groups);
+    } catch {
+      return [];
+    }
+  }
+  if (!Array.isArray(groups)) return [];
+  const colorGroup = groups.find((group) => group && /color|لون/i.test(String(group.name || '')));
+  return Array.isArray(colorGroup?.values)
+    ? colorGroup.values.filter((value: any) => typeof value?.label === 'string')
+    : [];
+};
+
 /**
  * شارة «Sold out» — بالإنجليزية في الواجهتين عمداً.
  *
@@ -198,6 +215,7 @@ const ProductGridCard: React.FC<Props> = ({
   // شارة الحسم على منتجٍ نافد وعدٌ لا يُصرف — تُترك الشارة الوحيدة المفيدة
   const badges = outOfStock ? [] : getVisualBadges(product).slice(0, 2);
   const cover = coverImage(product);
+  const colorValues = productColorValues(product.options);
   // النسخة الصغيرة تكفي بطاقةً عرضها مئتا بكسل — الكبيرة تُنزَّل بلا أن
   // يظهر منها شيء إضافي
   const src = cover ? getImageUrl(sizedImage(cover, 'sm')) : null;
@@ -504,6 +522,27 @@ const ProductGridCard: React.FC<Props> = ({
           >
             {title}
           </h3>
+
+          {colorValues.length > 0 && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+              {colorValues.slice(0, 4).map((value, index) => (
+                <span
+                  key={`${value.label}-${index}`}
+                  title={value.labelEn ? `${value.label} · ${value.labelEn}` : value.label}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: sf.muted, fontSize: 10.5 }}
+                >
+                  {value.hex && (
+                    <span
+                      aria-hidden="true"
+                      style={{ width: 12, height: 12, borderRadius: '50%', flexShrink: 0, background: value.hex, border: `1px solid ${sf.border}` }}
+                    />
+                  )}
+                  {value.label}
+                </span>
+              ))}
+              {colorValues.length > 4 && <span style={{ color: sf.muted, fontSize: 10.5 }}>+{colorValues.length - 4}</span>}
+            </div>
+          )}
 
           <div
             style={{

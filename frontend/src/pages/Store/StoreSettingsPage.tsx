@@ -2,6 +2,7 @@
 
 import { formatPrice } from '@/utils/currency';
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { useStore } from '@/hooks/useStore';
 import { useAuth } from '@/hooks/useAuth';
 import { useCurrentPlan } from '@/hooks/stores/useCurrentPlan';
@@ -645,6 +646,14 @@ const StoreSettingsPage: React.FC = () => {
             {label}
           </button>
         ))}
+        {canEdit && (
+          <Link
+            to="/store/settings/colors"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '8px 16px', borderRadius: 10, border: `1px solid ${C.border}`, background: C.surf, color: C.accent, fontWeight: 700, textDecoration: 'none', fontFamily: 'Cairo, sans-serif', fontSize: 13 }}
+          >
+            <IoColorPalette size={16} /> لوحة الألوان
+          </Link>
+        )}
       </div>
 
       {/* ==================== تبويب عام ==================== */}

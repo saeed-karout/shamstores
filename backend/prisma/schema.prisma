@@ -741,6 +741,7 @@ model Store {
   plan       Plan       @relation(fields: [planId], references: [id])
   owner      User?      @relation("StoreOwner", fields: [userId], references: [id])
   users      User[]     @relation("StoreUsers")
+  colors     Color[]
   categories Category[]
   products   Product[]
   orders     Order[]
@@ -750,6 +751,23 @@ model Store {
 
   @@index([planId])
   @@index([slug])
+}
+
+model Color {
+  id        String   @id @default(cuid())
+  storeId   String
+  nameAr    String   @db.VarChar(100)
+  nameEn    String   @db.VarChar(100)
+  hex       String   @db.VarChar(7)
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@index([storeId, isActive, sortOrder])
+  @@index([storeId, nameAr, nameEn])
 }
 
 model Category {

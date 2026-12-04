@@ -20,6 +20,9 @@ import { useT } from '@/i18n/storefront';
 
 export interface OptionValue {
   label: string;
+  labelEn?: string;
+  hex?: string;
+  colorId?: string;
   priceDelta: number;
   /** صورة القيمة — تُعرض بدل الاسم المجرّد حين تتوفّر */
   image?: string | null;
@@ -187,14 +190,14 @@ const ProductOptionsSheet: React.FC<Props> = ({
 
                 // قيمة لها صورة تُعرض عيّنةً مصوّرة: «أزرق» كلمة، والأزرق
                 // درجات — والاسم وحده يُنتج طلباً يُرجَع
-                if (value.image) {
+                if (value.image || value.hex) {
                   return (
                     <button
                       key={value.label}
                       type="button"
                       onClick={() => toggle(group, value.label)}
                       aria-pressed={picked}
-                      title={value.label}
+                      title={value.labelEn ? `${value.label} · ${value.labelEn}` : value.label}
                       style={{
                         width: 72,
                         padding: 0,
@@ -213,19 +216,21 @@ const ProductOptionsSheet: React.FC<Props> = ({
                           position: 'relative',
                           width: 64,
                           height: 64,
-                          borderRadius: sd.rButton,
+                          borderRadius: value.hex && !value.image ? '50%' : sd.rButton,
                           overflow: 'hidden',
                           border: `2px solid ${picked ? sf.accent : sf.border}`,
-                          background: sf.surface,
+                          background: value.image ? sf.surface : value.hex,
                           display: 'block'
                         }}
                       >
-                        <img
-                          src={value.image}
-                          alt=""
-                          loading="lazy"
-                          style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-                        />
+                        {value.image && (
+                          <img
+                            src={value.image}
+                            alt=""
+                            loading="lazy"
+                            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                          />
+                        )}
                         {picked && (
                           <span
                             style={{
@@ -255,6 +260,7 @@ const ProductOptionsSheet: React.FC<Props> = ({
                         }}
                       >
                         {value.label}
+                        {value.labelEn && <span style={{ display: 'block', color: sf.muted, fontSize: 10.5 }}>{value.labelEn}</span>}
                         {value.priceDelta > 0 && (
                           <span style={{ display: 'block', color: sf.muted, fontSize: 10.5, fontWeight: 600 }}>
                             +{formatPrice(value.priceDelta, currency)}
@@ -288,7 +294,11 @@ const ProductOptionsSheet: React.FC<Props> = ({
                     }}
                   >
                     {picked && <IoCheckmark size={15} />}
+                    {value.hex && (
+                      <span aria-hidden="true" style={{ width: 15, height: 15, borderRadius: '50%', flexShrink: 0, background: value.hex, border: `1px solid ${sf.border}` }} />
+                    )}
                     {value.label}
+                    {value.labelEn && <span style={{ color: sf.muted, fontSize: 11 }}>{value.labelEn}</span>}
                     {value.priceDelta > 0 && (
                       <span style={{ color: sf.muted, fontSize: 11.5, fontWeight: 600 }}>
                         +{formatPrice(value.priceDelta, currency)}

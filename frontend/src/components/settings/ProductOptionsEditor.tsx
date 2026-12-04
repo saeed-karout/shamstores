@@ -9,8 +9,11 @@
 // كل تعقيد فوق ذلك — شروط، مخزون لكل تركيبة، صور لكل لون — يضاعف شاشة
 // الإدخال ويؤجّل أبسط حالة: تاجر يريد ثلاثة مقاسات.
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { getImageUrl } from '@/utils/imageHelpers';
+import api from '@/services/api';
+import toast from 'react-hot-toast';
 import {
   IoAddOutline,
   IoTrashOutline,
@@ -21,6 +24,9 @@ import {
 
 export interface OptionValue {
   label: string;
+  labelEn?: string;
+  hex?: string;
+  colorId?: string;
   priceDelta: number;
   /** صورة تمثّل القيمة — تُختار من صور المنتج نفسها */
   image?: string | null;
@@ -58,6 +64,13 @@ interface Props {
   productImages?: string[];
 }
 
+interface PaletteColor {
+  id: string;
+  nameAr: string;
+  nameEn: string;
+  hex: string;
+}
+
 /** يطابق حدّ الخادم — قائمة أطول لا تُقرأ على شاشة هاتف */
 const MAX_GROUPS = 6;
 const MAX_VALUES = 30;
@@ -65,8 +78,10 @@ const MAX_VALUES = 30;
 /** اقتراحات تُوفّر على التاجر كتابة الشائع */
 const PRESETS: Array<{ name: string; values: string[] }> = [
   { name: 'المقاس', values: ['S', 'M', 'L', 'XL'] },
-  { name: 'اللون', values: ['أسود', 'أبيض', 'أحمر', 'أزرق'] }
+  { name: 'اللون', values: [] }
 ];
+
+const isColorOption = (name: string): boolean => /^(اللون|الألوان|لون|colors?|colours?)$/i.test(name.trim());
 
 const ProductOptionsEditor: React.FC<Props> = ({
   value,
@@ -76,10 +91,25 @@ const ProductOptionsEditor: React.FC<Props> = ({
   productImages = []
 }) => {
   const [newValue, setNewValue] = useState<Record<number, string>>({});
+  const [paletteColors, setPaletteColors] = useState<PaletteColor[]>([]);
+  const [selectedColorIds, setSelectedColorIds] = useState<Record<number, string>>({});
   // أي قيمة يُختار لها صورة الآن — «فهرس المجموعة:فهرس القيمة»
   const [picking, setPicking] = useState<string | null>(null);
 
   const groups = Array.isArray(value) ? value : [];
+
+  useEffect(() => {
+    let active = true;
+    api.get<PaletteColor[]>('/colors')
+      .then((colors) => {
+        if (active) setPaletteColors(Array.isArray(colors) ? colors : []);
+      })
+      .catch((error) => {
+        console.error('Error loading store color palette:', error);
+        if (active) toast.error('تعذّر تحميل ألوان المتجر');
+      });
+    return () => { active = false; };
+  }, []);
 
   const update = (index: number, patch: Partial<OptionGroup>) => {
     onChange(groups.map((group, i) => (i === index ? { ...group, ...patch } : group)));
@@ -101,6 +131,7 @@ const ProductOptionsEditor: React.FC<Props> = ({
   const addValue = (index: number) => {
     const label = (newValue[index] || '').trim();
     const group = groups[index];
+    if (group && isColorOption(group.name)) return;
     if (!label || !group || group.values.length >= MAX_VALUES) return;
     // التكرار يجعل اختيار الزبون غامضاً عند وصول الطلب
     if (group.values.some((v) => v.label === label)) {
@@ -109,6 +140,42 @@ const ProductOptionsEditor: React.FC<Props> = ({
     }
     update(index, { values: [...group.values, { label, priceDelta: 0 }] });
     setNewValue({ ...newValue, [index]: '' });
+  };
+
+  const addPaletteColor = (index: number) => {
+    const group = groups[index];
+    const color = paletteColors.find((item) => item.id === selectedColorIds[index]);
+    if (!group || !color || group.values.length >= MAX_VALUES) return;
+    if (group.values.some((item) => item.colorId === color.id || item.label === color.nameAr)) {
+      toast.error('هذا اللون مضاف بالفعل؛ يمكنك ربط الاسم القديم من القائمة بجانبه');
+      return;
+    }
+    update(index, {
+      values: [
+        ...group.values,
+        { label: color.nameAr, labelEn: color.nameEn, hex: color.hex, colorId: color.id, priceDelta: 0 }
+      ]
+    });
+    setSelectedColorIds((current) => ({ ...current, [index]: '' }));
+  };
+
+  const replacePaletteColor = (groupIndex: number, valueIndex: number, colorId: string) => {
+    const color = paletteColors.find((item) => item.id === colorId);
+    if (!color) return;
+    const group = groups[groupIndex];
+    if (group.values.some((item, index) =>
+      index !== valueIndex && (item.colorId === color.id || item.label === color.nameAr)
+    )) {
+      toast.error('هذا اللون مضاف بالفعل');
+      return;
+    }
+    update(groupIndex, {
+      values: group.values.map((item, index) =>
+        index === valueIndex
+          ? { ...item, label: color.nameAr, labelEn: color.nameEn, hex: color.hex, colorId: color.id }
+          : item
+      )
+    });
   };
 
   return (
@@ -205,12 +272,13 @@ const ProductOptionsEditor: React.FC<Props> = ({
           {/* القيم */}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7, marginBottom: 9 }}>
             {group.values.map((item, valueIndex) => (
-              <span
-                key={item.label}
+              <div
+                key={`${item.colorId || item.label}-${valueIndex}`}
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: 6,
+                  flexWrap: 'wrap',
                   background: C.card,
                   border: `1px solid ${C.border}`,
                   borderRadius: 9,
@@ -249,7 +317,40 @@ const ProductOptionsEditor: React.FC<Props> = ({
                     )}
                   </button>
                 )}
-                {item.label}
+                {isColorOption(group.name) ? (
+                  <>
+                    {item.hex && (
+                      <span aria-hidden="true" style={{ width: 15, height: 15, borderRadius: '50%', flexShrink: 0, background: item.hex, border: `1px solid ${C.border}` }} />
+                    )}
+                    <span style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.4 }}>
+                      <strong>{item.label}</strong>
+                      {item.labelEn && <small style={{ color: C.muted }}>{item.labelEn}</small>}
+                    </span>
+                    {paletteColors.length > 0 && (
+                      <select
+                        aria-label={`تغيير اللون ${item.label} من لوحة الألوان`}
+                        value={paletteColors.some((color) => color.id === item.colorId) ? item.colorId : ''}
+                        onChange={(event) => replacePaletteColor(index, valueIndex, event.target.value)}
+                        style={{
+                          minHeight: 30,
+                          maxWidth: 180,
+                          border: `1px solid ${C.border}`,
+                          borderRadius: 7,
+                          padding: '0 6px',
+                          background: C.surf,
+                          color: C.text,
+                          fontFamily: 'inherit',
+                          fontSize: 11
+                        }}
+                      >
+                        <option value="">{item.colorId ? 'اختر لوناً بديلاً' : `لون قديم: ${item.label}`}</option>
+                        {paletteColors.map((color) => (
+                          <option key={color.id} value={color.id}>{color.nameAr} · {color.nameEn}</option>
+                        ))}
+                      </select>
+                    )}
+                  </>
+                ) : item.label}
                 {/* فرق السعر اختياري: أكثر الخيارات بلا فرق، وحقلٌ إلزامي
                     لكل قيمة يُبطئ إدخال أربعة مقاسات بلا سبب */}
                 <input
@@ -288,7 +389,7 @@ const ProductOptionsEditor: React.FC<Props> = ({
                 >
                   <IoCloseOutline size={15} />
                 </button>
-              </span>
+              </div>
             ))}
           </div>
 
@@ -343,49 +444,104 @@ const ProductOptionsEditor: React.FC<Props> = ({
             </div>
           )}
 
-          <div style={{ display: 'flex', gap: 7 }}>
-            <input
-              value={newValue[index] || ''}
-              onChange={(e) => setNewValue({ ...newValue, [index]: e.target.value })}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  addValue(index);
-                }
-              }}
-              placeholder="أضف قيمة ثم Enter"
-              maxLength={40}
-              style={{
-                flex: 1,
-                minHeight: 38,
-                padding: '0 11px',
-                borderRadius: 9,
-                border: `1px solid ${C.border}`,
-                background: C.card,
-                color: C.text,
-                fontSize: 13,
-                fontFamily: 'inherit'
-              }}
-            />
-            <button
-              type="button"
-              onClick={() => addValue(index)}
-              style={{
-                minHeight: 38,
-                padding: '0 14px',
-                borderRadius: 9,
-                border: 'none',
-                background: C.accent,
-                color: C.bg,
-                fontWeight: 700,
-                fontSize: 12.5,
-                fontFamily: 'inherit',
-                cursor: 'pointer'
-              }}
-            >
-              إضافة
-            </button>
-          </div>
+          {isColorOption(group.name) ? (
+            paletteColors.length > 0 ? (
+              <div style={{ display: 'flex', gap: 7, flexWrap: 'wrap' }}>
+                <select
+                  aria-label="اختر لوناً من لوحة الألوان"
+                  value={selectedColorIds[index] || ''}
+                  onChange={(event) => setSelectedColorIds((current) => ({ ...current, [index]: event.target.value }))}
+                  style={{
+                    flex: 1,
+                    minHeight: 38,
+                    padding: '0 11px',
+                    borderRadius: 9,
+                    border: `1px solid ${C.border}`,
+                    background: C.card,
+                    color: C.text,
+                    fontSize: 13,
+                    fontFamily: 'inherit'
+                  }}
+                >
+                  <option value="">اختر لوناً محفوظاً</option>
+                  {paletteColors.map((color) => (
+                    <option key={color.id} value={color.id}>{color.nameAr} · {color.nameEn} ({color.hex})</option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => addPaletteColor(index)}
+                  disabled={!selectedColorIds[index]}
+                  style={{
+                    minHeight: 38,
+                    padding: '0 14px',
+                    borderRadius: 9,
+                    border: 'none',
+                    background: C.accent,
+                    color: C.bg,
+                    fontWeight: 700,
+                    fontSize: 12.5,
+                    fontFamily: 'inherit',
+                    cursor: selectedColorIds[index] ? 'pointer' : 'not-allowed',
+                    opacity: selectedColorIds[index] ? 1 : 0.6
+                  }}
+                >
+                  إضافة اللون
+                </button>
+              </div>
+            ) : (
+              <p style={{ color: C.muted, fontSize: 12, margin: '8px 0 0' }}>
+                لا توجد ألوان محفوظة.{' '}
+                <Link to="/store/settings/colors" style={{ color: C.accent, fontWeight: 700 }}>
+                  أضف ألواناً من إعدادات المتجر
+                </Link>
+              </p>
+            )
+          ) : (
+            <div style={{ display: 'flex', gap: 7 }}>
+              <input
+                value={newValue[index] || ''}
+                onChange={(e) => setNewValue({ ...newValue, [index]: e.target.value })}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    addValue(index);
+                  }
+                }}
+                placeholder="أضف قيمة ثم Enter"
+                maxLength={40}
+                style={{
+                  flex: 1,
+                  minHeight: 38,
+                  padding: '0 11px',
+                  borderRadius: 9,
+                  border: `1px solid ${C.border}`,
+                  background: C.card,
+                  color: C.text,
+                  fontSize: 13,
+                  fontFamily: 'inherit'
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => addValue(index)}
+                style={{
+                  minHeight: 38,
+                  padding: '0 14px',
+                  borderRadius: 9,
+                  border: 'none',
+                  background: C.accent,
+                  color: C.bg,
+                  fontWeight: 700,
+                  fontSize: 12.5,
+                  fontFamily: 'inherit',
+                  cursor: 'pointer'
+                }}
+              >
+                إضافة
+              </button>
+            </div>
+          )}
         </div>
       ))}
 

@@ -3,6 +3,26 @@ import { setImmediate as waitForImmediate } from 'node:timers/promises';
 import test from 'node:test';
 import prisma from '../src/services/prisma';
 import { updateProduct } from '../src/controllers/storeController';
+import { normalizeOptions } from '../src/services/productOptions.service';
+
+test('product color options retain palette metadata and legacy labels', () => {
+  const options = normalizeOptions([
+    {
+      name: 'اللون',
+      type: 'single',
+      required: false,
+      values: [
+        { label: 'زيتي', labelEn: 'Olive', hex: '#8a9a5b', colorId: 'color-1', priceDelta: 5 },
+        { label: 'كحلي', priceDelta: 0 }
+      ]
+    }
+  ]);
+
+  assert.deepEqual(options[0].values, [
+    { label: 'زيتي', priceDelta: 5, image: null, labelEn: 'Olive', hex: '#8A9A5B', colorId: 'color-1' },
+    { label: 'كحلي', priceDelta: 0, image: null }
+  ]);
+});
 
 test('PATCH stores the submitted price and originalPrice', async () => {
   const db = prisma as any;

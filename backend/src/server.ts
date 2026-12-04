@@ -54,6 +54,7 @@ import deliveryRoutes from './routes/deliveryRoutes';
 import financeRoutes from './routes/financeRoutes';
 import codRoutes from './routes/codRoutes';
 import storeRoutes from './routes/storeRoutes';
+import colorRoutes from './routes/colorRoutes';
 import featureRoutes from './routes/featureRoutes';
 import platformSettingsRoutes from './routes/platformSettingsRoutes';
 import publicRoutes from './routes/publicRoutes';
@@ -352,6 +353,7 @@ app.use('/api/finance', financeRoutes);
 // تسوية التحصيل عند الاستلام مع المندوبين — ومسارات تطبيق السائق داخله
 app.use('/api/cod', codRoutes);
 app.use('/api/store', storeRoutes);
+app.use('/api/colors', colorRoutes);
 app.use('/api/qr', qrRoutes);
 app.use('/api/public', publicRoutes);
 app.use('/api/features', featureRoutes);

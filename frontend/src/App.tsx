@@ -43,6 +43,7 @@ const StoreCouponsPage = lazy(() => import('./pages/Store/StoreCouponsPage'));
 const StoreDeliveryDashboard = lazy(() => import('./pages/Store/StoreDeliveryDashboard'));
 const StoreDriversPage = lazy(() => import('./pages/Store/StoreDriversPage'));
 const StoreSettingsPage = lazy(() => import('./pages/Store/StoreSettingsPage'));
+const StoreColorSettingsPage = lazy(() => import('./pages/Store/StoreColorSettingsPage'));
 const StoreAnalyticsPage = lazy(() => import('./pages/Store/StoreAnalyticsPage'));
 const StoreStaffPage = lazy(() => import('./pages/Store/StoreStaffPage'));
 const StorePlansPage = lazy(() => import('./pages/Store/StorePlansPage'));
@@ -340,6 +341,9 @@ const MainApp: React.FC = () => {
             <Route path="/restaurant/affiliates" element={<AffiliatesPage />} />
             <Route path="/store/analytics" element={<PlanRoute feature="analytics"><StoreAnalyticsPage /></PlanRoute>} />
             <Route path="/store/settings" element={<StoreSettingsPage />} />
+            <Route element={<ProtectedRoute allowedRoles={['owner']} />}>
+              <Route path="/store/settings/colors" element={<StoreColorSettingsPage />} />
+            </Route>
             <Route path="/store/qr-codes" element={<PlanRoute feature="tableQr"><StoreQRCodesPage /></PlanRoute>} />
             <Route path="/store/marketing" element={<PlanRoute feature="marketing"><BusinessMarketing /></PlanRoute>} />
             <Route path="/store/plans" element={<StorePlansPage />} />

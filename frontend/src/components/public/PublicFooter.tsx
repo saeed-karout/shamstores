@@ -23,6 +23,7 @@ import {
 } from 'react-icons/io5';
 import { Link } from 'react-router-dom';
 import { useT } from '@/i18n/storefront';
+import { normalizeSocialUrl, type SocialPlatform } from '@/utils/socialLinks';
 
 interface SocialLinks {
   facebook?: string;
@@ -291,12 +292,19 @@ const PublicFooter: React.FC<PublicFooterProps> = ({
             )}
             <div style={styles.socialLinks}>
               {Object.entries(socialLinks).map(([platform, url]) => {
-                if (!url) return null;
+                const normalizedUrl =
+                  platform === 'facebook' || platform === 'instagram'
+                    ? normalizeSocialUrl(url, platform as SocialPlatform)
+                    : url?.trim()
+                      ? url.startsWith('http') ? url : `https://${url}`
+                      : null;
+                if (!normalizedUrl) return null;
                 const social = socialIcons[platform];
+                if (!social) return null;
                 return (
                   <a
                     key={platform}
-                    href={url.startsWith('http') ? url : `https://${url}`}
+                    href={normalizedUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     style={styles.socialIcon}
