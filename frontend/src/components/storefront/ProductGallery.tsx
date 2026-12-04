@@ -35,6 +35,17 @@ interface ProductGalleryProps {
 
 const clampIndex = (value: number, count: number) => (count === 0 ? 0 : ((value % count) + count) % count);
 
+const fallbackImage = (event: React.SyntheticEvent<HTMLImageElement>, fallbackUrl: string) => {
+  const image = event.currentTarget;
+  if (image.dataset.fallbackAttempted) {
+    image.style.visibility = 'hidden';
+    return;
+  }
+  image.dataset.fallbackAttempted = 'true';
+  if (fallbackUrl && image.src !== fallbackUrl) image.src = fallbackUrl;
+  else image.style.visibility = 'hidden';
+};
+
 const ProductGallery: React.FC<ProductGalleryProps> = ({
   images,
   index,
@@ -161,6 +172,7 @@ const ProductGallery: React.FC<ProductGalleryProps> = ({
                 alt={i === 0 ? alt : ''}
                 loading={i === 0 ? 'eager' : 'lazy'}
                 decoding="async"
+                onError={(event) => fallbackImage(event, getImageUrl(src))}
                 onClick={() => setLightbox(true)}
                 style={{
                   width: '100%',
@@ -240,7 +252,13 @@ const ProductGallery: React.FC<ProductGalleryProps> = ({
                 transition: 'opacity 0.2s, border-color 0.2s'
               }}
             >
-              <img src={getImageUrl(sizedImage(src, 'sm'))} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+              <img
+                src={getImageUrl(sizedImage(src, 'sm'))}
+                alt=""
+                loading="lazy"
+                onError={(event) => fallbackImage(event, getImageUrl(sizedImage(src, 'md')))}
+                style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+              />
             </button>
           ))}
         </div>
@@ -337,8 +355,9 @@ const GalleryLightbox: React.FC<{
       }}
     >
       <img
-        src={getImageUrl(sizedImage(images[index], 'orig'))}
+        src={getImageUrl(sizedImage(images[index], 'md'))}
         alt={alt}
+        onError={(event) => fallbackImage(event, getImageUrl(images[index]))}
         onClick={(e) => {
           e.stopPropagation();
           toggleZoom(e);

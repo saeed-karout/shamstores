@@ -14,7 +14,7 @@ import { ProductSkeleton } from '@/components/storefront/StorefrontSkeleton';
 import toast from 'react-hot-toast';
 import { getImageUrl, sizedImage } from '@/utils/imageHelpers';
 import ProductGallery from '@/components/storefront/ProductGallery';
-import OptionImageSwatches, { imageOptionGroups, activeSwatch } from '@/components/storefront/OptionImageSwatches';
+import OptionImageSwatches, { inlineOptionGroups, activeSwatch } from '@/components/storefront/OptionImageSwatches';
 import { formatPrice } from '@/utils/currency';
 import useDisplayCurrency from '@/hooks/useDisplayCurrency';
 import ProductReviews from '@/components/storefront/ProductReviews';
@@ -68,11 +68,14 @@ interface Product {
   description?: string;
   descriptionEn?: string;
   price: number | string;
+  originalPrice?: number | string | null;
   discountedPrice?: number | string;
   imageUrl?: string;
   stock: number;
   sku?: string;
   categoryId?: string;
+  category?: { name?: string; nameEn?: string } | null;
+  tags?: string[] | string | null;
   isAvailable: boolean;
   createdAt: string;
 }
@@ -123,6 +126,7 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
   const [optionsOpen, setOptionsOpen] = useState(false);
   /** المنتج موجود لكن أوقفه التاجر — حالة مختلفة عن الرابط الخاطئ */
   const [unavailable, setUnavailable] = useState<{ name?: string } | null>(null);
+  const [loadError, setLoadError] = useState(false);
   // سلّة المتجر نفسه الذي تعرضه واجهته — لا سلّة مشتركة للمنصّة
   const { addToCart } = useCart((store as any)?.id || product?.storeId || null);
   const [showShareMenu, setShowShareMenu] = useState(false);
@@ -230,6 +234,9 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
   const actualSlug = slug || store?.slug;
 
   useEffect(() => {
+    setUnavailable(null);
+    setLoadError(false);
+    setProduct(null);
     if (actualProductId) {
       if (propStoreData) {
         setStore(propStoreData);
@@ -238,6 +245,7 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
         fetchProductData();
       } else {
         setLoading(false);
+        setLoadError(true);
         toast.error('لا يمكن تحميل بيانات المنتج');
       }
     } else {
@@ -254,8 +262,22 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
     return isNaN(parsed) ? 0 : parsed;
   };
 
+  useEffect(() => {
+    if (!import.meta.env.DEV || !product) return;
+    const price = parsePrice(product.price);
+    const originalPrice = parsePrice(product.originalPrice);
+    if (originalPrice > 0 && originalPrice < price) {
+      console.warn('Product originalPrice is below its current price; no discount will be shown.', {
+        productId: product.id,
+        price,
+        originalPrice
+      });
+    }
+  }, [product]);
+
   const fetchProductWithStore = async (storeData: Store, productId: string) => {
     setLoading(true);
+    setLoadError(false);
     try {
       const productData = await api.get(`/store/public/${storeData.slug}/product/${productId}`);
       console.log('Product data:', productData);
@@ -289,6 +311,7 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
         return;
       }
       console.error('Error fetching product:', error);
+      if (error?.response?.status !== 404) setLoadError(true);
       toast.error('حدث خطأ في تحميل بيانات المنتج');
     } finally {
       setLoading(false);
@@ -297,6 +320,7 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
 
   const fetchProductData = async () => {
     setLoading(true);
+    setLoadError(false);
     try {
       if (!store) {
         const storeData = await api.get(`/store/public/${actualSlug}`);
@@ -368,6 +392,7 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
         return;
       }
       console.error('Error fetching product:', error);
+      if (error?.response?.status !== 404) setLoadError(true);
       toast.error('حدث خطأ في تحميل بيانات المنتج');
     } finally {
       setLoading(false);
@@ -540,6 +565,27 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
     );
   }
 
+  if (loadError) {
+    return (
+      <div style={{ minHeight: '100vh', background: C.bg, display: 'grid', placeItems: 'center', padding: 24, fontFamily: 'Cairo, sans-serif' }} dir="rtl">
+        <div style={{ textAlign: 'center', maxWidth: 380 }}>
+          <h1 style={{ fontSize: 22, fontWeight: 700, color: C.text, marginBottom: 8 }}>{t('تعذّر تحميل المنتج')}</h1>
+          <p style={{ color: C.muted, marginBottom: 18 }}>{t('تحقّق من اتصالك ثم حاول مرة أخرى.')}</p>
+          <button
+            type="button"
+            onClick={() => {
+              if (store && actualProductId) void fetchProductWithStore(store, actualProductId);
+              else void fetchProductData();
+            }}
+            style={{ border: 0, borderRadius: 10, padding: '10px 18px', background: C.accent, color: '#fff', fontFamily: 'inherit', fontWeight: 700, cursor: 'pointer' }}
+          >
+            {t('إعادة المحاولة')}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   if (!product || !store) {
     return (
       <div style={{ minHeight: '100vh', background: C.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Cairo, sans-serif' }} dir="rtl">
@@ -559,6 +605,7 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
 
   const finalPrice = getFinalPrice();
   const discountPercent = getDiscountPercent();
+  const savings = discountPercent > 0 ? getOriginalPrice() - finalPrice : 0;
   const productStock = typeof product.stock === 'number' ? product.stock : parseInt(String(product.stock)) || 0;
   // الخادم يحسمها في `soldOut`؛ والرقم احتياطٌ لحمولةٍ من منفذٍ قديم
   const comingSoon = (product as any).comingSoon === true;
@@ -569,6 +616,18 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
       : productStock <= 0;
   // لا يُطلب الآن — نافدٌ أو لم يُطرح بعد. والفرق في الشارة والعنوان وحدهما
   const notBuyable = soldOut || comingSoon;
+  const limitedStock = productStock > 0 && productStock <= (Number((product as any).minStockLevel) || 5);
+  const productTags = (() => {
+    const raw = product.tags;
+    if (Array.isArray(raw)) return raw.filter((tag): tag is string => typeof tag === 'string' && !!tag.trim());
+    if (typeof raw !== 'string' || !raw.trim()) return [];
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed.filter((tag): tag is string => typeof tag === 'string' && !!tag.trim()) : [];
+    } catch {
+      return [];
+    }
+  })();
   /**
    * كل صور المنتج لا الغلاف وحده.
    *
@@ -641,7 +700,7 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
         basePrice={parsePrice(product.price)}
         options={productOptions}
         initialSelection={Object.fromEntries(
-          imageOptionGroups(productOptions)
+          inlineOptionGroups(productOptions)
             .map((group) => [group.name, activeSwatch(group, images[currentImageIndex], swatchPicks)])
             .filter(([, label]) => !!label)
         )}
@@ -781,21 +840,39 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
             <h1 style={{ fontSize: 28, fontWeight: 700, color: C.text, marginBottom: 16, marginTop: 0 }}>
               {language.pick(product, 'name')}
             </h1>
+            {product.nameEn && (
+              <p style={{ color: C.muted, margin: '-8px 0 16px', fontSize: 14 }}>
+                {product.name} · {product.nameEn}
+              </p>
+            )}
+            {(product.category?.name || product.category?.nameEn) && (
+              <p style={{ color: C.muted, fontSize: 13, margin: '0 0 14px' }}>
+                {t('الفئة:')} {product.category?.name || ''}
+                {product.category?.nameEn ? ` · ${product.category.nameEn}` : ''}
+              </p>
+            )}
 
             {/* السعر */}
             <div style={{ marginBottom: 16 }}>
               {discountPercent > 0 ? (
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                  <span style={{ fontSize: 28, fontWeight: 700, color: C.accent }}>
-                    {formatPrice(finalPrice, currency)}
-                  </span>
-                  <span style={{ fontSize: 17, color: C.muted, textDecoration: 'line-through' }}>
-                    {formatPrice(getOriginalPrice(), currency)}
-                  </span>
-                  <span style={{ background: 'rgba(200,226,53,0.15)', color: C.accent, padding: '4px 8px', borderRadius: 20, fontSize: 13, border: `1px solid ${C.border}` }}>
-                    {t('وفّر')} {discountPercent}%
-                  </span>
-                </div>
+                <>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                    <span style={{ fontSize: 28, fontWeight: 700, color: C.accent }}>
+                      {formatPrice(finalPrice, currency)}
+                    </span>
+                    <span style={{ fontSize: 17, color: C.muted, textDecoration: 'line-through' }}>
+                      {formatPrice(getOriginalPrice(), currency)}
+                    </span>
+                    <span style={{ background: 'rgba(200,226,53,0.15)', color: C.accent, padding: '4px 8px', borderRadius: 20, fontSize: 13, border: `1px solid ${C.border}` }}>
+                      {t('وفّر')} {discountPercent}%
+                    </span>
+                  </div>
+                  {savings > 0 && (
+                    <p style={{ color: C.accent, fontSize: 13, fontWeight: 700, margin: '6px 0 0' }}>
+                      {t('وفّرت')} {formatPrice(savings, currency)}
+                    </p>
+                  )}
+                </>
               ) : (
                 <span style={{ fontSize: 28, fontWeight: 700, color: C.accent }}>
                   {formatPrice(finalPrice, currency)}
@@ -829,12 +906,22 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
             />
 
             {/* الوصف */}
-            {product.description && (
+            {(product.description || product.descriptionEn) && (
               <div style={{ marginBottom: 24 }}>
                 <h3 style={{ fontWeight: 600, color: C.text, marginBottom: 8, marginTop: 0 }}>{t('الوصف')}</h3>
-                <p style={{ color: C.muted, lineHeight: 1.8, margin: 0 }}>
+                <p style={{ color: C.muted, lineHeight: 1.8, margin: 0, whiteSpace: 'pre-line' }}>
                   {language.pick(product, 'description')}
                 </p>
+              </div>
+            )}
+
+            {productTags.length > 0 && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7, marginBottom: 20 }}>
+                {productTags.map((tag, index) => (
+                  <span key={`${tag}-${index}`} style={{ background: C.surf, color: C.muted, border: `1px solid ${C.border}`, borderRadius: 999, padding: '4px 10px', fontSize: 12 }}>
+                    {tag}
+                  </span>
+                ))}
               </div>
             )}
 
@@ -844,6 +931,8 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
                 <span style={{ color: C.muted }}>{t('الحالة:')}</span>
                 {comingSoon ? (
                   <span style={{ color: '#6D28D9', fontWeight: 700 }}>{t('قريباً')}</span>
+                ) : limitedStock ? (
+                  <span style={{ color: C.orange, fontWeight: 700 }}>{t('كمية محدودة')}</span>
                 ) : !soldOut ? (
                   <span style={{ color: C.accent, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4 }}>
                     <IoCheckmark /> {t('متوفر')}
@@ -860,6 +949,12 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
                   <span style={{ fontWeight: 500, color: C.text }}>{productStock} {t('قطعة')}</span>
                 </div>
               )}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 8, fontSize: 13 }}>
+                <span style={{ color: C.muted }}>{t('حالة البيع:')}</span>
+                <span style={{ color: product.isAvailable ? C.accent : C.red, fontWeight: 600 }}>
+                  {product.isAvailable ? t('متاح للبيع') : t('غير متاح للبيع')}
+                </span>
+              </div>
             </div>
 
             {/* «أعلمني حين يتوفّر» — مكان الكمية حين لا يُشترى المنتج */}

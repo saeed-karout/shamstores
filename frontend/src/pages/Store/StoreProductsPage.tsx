@@ -451,11 +451,17 @@ const StoreProductsPage: React.FC = () => {
       if (!usdPricing.isUsd && (!productForm.price || parseFloat(productForm.price) <= 0)) { toast.error('السعر مطلوب ويجب أن يكون أكبر من 0'); return; }
       const price = usdSyp ?? parseFloat(productForm.price);
       if (isNaN(price) || price <= 0) { toast.error('السعر يجب أن يكون رقماً صحيحاً أكبر من 0'); return; }
+      const originalPriceInput = productForm.originalPrice.trim();
+      const originalPrice = originalPriceInput ? Number(originalPriceInput) : null;
+      if (originalPrice !== null && !Number.isFinite(originalPrice)) {
+        toast.error('السعر قبل الخصم يجب أن يكون رقماً صحيحاً');
+        return;
+      }
       const data = { ...productForm, storeId: productForm.storeId || selectedBranchId, price, seoTitle,
         // كان discountedPrice — حقل لا وجود له في المخطط ولا في المتحكّم
         // إطلاقاً: يملؤه التاجر ويُرمى بصمت. الصحيح تخزين سعر ما **قبل**
         // التخفيض، فيبقى price هو ما يُحصَّل ولا يحتاج أي موضع قراءة تعديلاً.
-        originalPrice: productForm.originalPrice ? parseFloat(productForm.originalPrice) : null,
+        originalPrice,
         isPopular: productForm.isPopular === true,
         images: productForm.images, stock: parseInt(productForm.stock) || 0,
         comingSoon: productForm.comingSoon === true,
@@ -463,8 +469,8 @@ const StoreProductsPage: React.FC = () => {
         ...depositPayload(productForm.depositType, productForm.depositValue, !!(selectedProduct as any)?.depositType),
         ...(usdPricing.isUsd ? {
           priceUsd: parseFloat(usdForm.priceUsd),
-          originalPriceUsd: usdForm.originalPriceUsd ? parseFloat(usdForm.originalPriceUsd) : null,
-          originalPrice: usdPricing.preview(usdForm.originalPriceUsd),
+          originalPriceUsd: usdForm.originalPriceUsd.trim() ? Number(usdForm.originalPriceUsd) : null,
+          originalPrice: usdForm.originalPriceUsd.trim() ? usdPricing.preview(usdForm.originalPriceUsd) : null,
         } : {}) };
       if (selectedProduct) {
         await api.put(`/store/products/${selectedProduct.id}`, data);

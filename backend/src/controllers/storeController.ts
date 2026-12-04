@@ -828,12 +828,14 @@ export const createProduct = async (req: AuthRequest, res: Response): Promise<vo
         unit: unit || 'piece',
         reservedStock: 0,
         minStockLevel: 5,
-        // سعر ما قبل التخفيض. أقل من السعر الحالي أو مساوٍ له ليس تخفيضاً،
-        // فنخزّنه null بدل أن نترك catalog.service يحسب نسبة سالبة.
+        // احفظ القيمة كما أدخلها التاجر؛ صلاحية عرض الخصم تُحسم عند العرض،
+        // ولا نمسح قيمةً تشخيصية لمجرد أنها أقل من السعر الحالي.
         originalPrice:
-          originalPrice && parseFloat(originalPrice) > parseFloat(price)
-            ? parseFloat(originalPrice)
-            : null,
+          originalPrice === null || originalPrice === undefined || originalPrice === ''
+            ? null
+            : Number.isFinite(Number(originalPrice))
+              ? Number(originalPrice)
+              : null,
         isPopular: isPopular === true,
         // الوسوم تُنقّى: تُطبَّع وتُزال تكراراتها ويُحدّ عددها
         tags: sanitizeTags(tags),
@@ -903,11 +905,11 @@ export const updateProduct = async (req: AuthRequest, res: Response): Promise<vo
     // null يعني أن الطلب لم يمسّ الصور — لا نمحو صوراً قائمة لأن التاجر
     // عدّل السعر وحده.
     if (originalPrice !== undefined) {
-      const before = parseFloat(originalPrice);
-      const current = parseFloat(price ?? updateData.price);
-      // نفس القاعدة: سعر «قبل» غير أعلى من الحالي يُمسح لا يُخزَّن
-      updateData.originalPrice =
-        Number.isFinite(before) && Number.isFinite(current) && before > current ? before : null;
+      const before =
+        originalPrice === null || originalPrice === ''
+          ? null
+          : Number(originalPrice);
+      updateData.originalPrice = before !== null && Number.isFinite(before) ? before : null;
     }
     if (isPopular !== undefined) updateData.isPopular = isPopular === true;
     if (req.body?.options !== undefined) updateData.options = normalizeOptions(req.body.options) as any;
