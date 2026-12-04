@@ -286,7 +286,13 @@ const StoreOrderDetails: React.FC<StoreOrderDetailsProps> = ({ order, onUpdateSt
                       {item.product?.name || 'منتج محذوف'}
                     </div>
                     {/* الخيارات تُعرض للتاجر: بلا اللون والمقاس يجهّز الطلب خطأً */}
-                    {(item.size || (item.addons && item.addons.length > 0)) && (
+                    {Array.isArray(item.selectedOptions) && item.selectedOptions.length > 0 ? (
+                      <div style={{ color: C.accent, fontSize: 11.5, marginTop: 3 }}>
+                        {item.selectedOptions.map((option) =>
+                          `${option.name}: ${option.value}${option.priceDelta !== 0 ? ` (${option.priceDelta > 0 ? '+' : ''}${formatPrice(toNumber(option.priceDelta), DEFAULT_CURRENCY)})` : ''}`
+                        ).join(' · ')}
+                      </div>
+                    ) : (item.size || (item.addons && item.addons.length > 0)) && (
                       <div style={{ color: C.accent, fontSize: 11.5, marginTop: 3 }}>
                         {[item.size, ...(item.addons || [])].filter(Boolean).join(' · ')}
                       </div>

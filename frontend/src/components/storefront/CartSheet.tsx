@@ -34,8 +34,10 @@ import { sd } from '@/utils/storefrontDesign';
 import { formatPrice } from '@/utils/currency';
 import type { CurrencyInput } from '@/utils/currency';
 import { getImageUrl } from '@/utils/imageHelpers';
-import type { CartItem } from '@/services/types';
+import { getCartVariantKey } from '@/services/types';
+import type { CartItem, SelectedCartOption } from '@/services/types';
 import { useT } from '@/i18n/storefront';
+import { localized } from '@/utils/localized';
 import useOnlineStatus from '@/hooks/useOnlineStatus';
 
 export type StorefrontOrderType = 'dine_in' | 'takeaway' | 'delivery';
@@ -134,7 +136,7 @@ const ORDER_TYPE_META: Record<StorefrontOrderType, { label: string; icon: React.
 
 /** مفتاح فريد للسطر: نفس الصنف بحجم/إضافات مختلفة هو سطر مستقل */
 export const cartLineKey = (item: CartItem): string =>
-  `${item.id}::${item.size || ''}::${(item.addons || []).join('|')}`;
+  item.variantKey || getCartVariantKey(item);
 
 const CartSheet: React.FC<CartSheetProps> = ({
   open,
@@ -336,6 +338,21 @@ const CartSheet: React.FC<CartSheetProps> = ({
           {/* الأصناف */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 20 }}>
             {items.map((item) => (
+              (() => {
+                const selected = item.selectedOptions;
+                const selectedLabels: SelectedCartOption[] = Array.isArray(selected)
+                  ? selected
+                  : selected && !Array.isArray(selected)
+                    ? Object.entries(selected).flatMap(([name, value]) =>
+                        (Array.isArray(value) ? value : [value]).map((label) => ({ name, value: label, priceDelta: 0 }))
+                      )
+                    : [];
+                const optionSummary = selectedLabels.length > 0
+                  ? selectedLabels.map((option) =>
+                      `${localized(lang, option.name, option.nameEn)}: ${localized(lang, option.value, option.valueEn)}${option.priceDelta !== 0 ? ` (${option.priceDelta > 0 ? '+' : ''}${formatPrice(option.priceDelta, currency)})` : ''}`
+                    ).join(' • ')
+                  : [item.size, ...(item.addons || [])].filter(Boolean).join(' • ');
+                return (
               <div
                 key={cartLineKey(item)}
                 style={{
@@ -390,9 +407,9 @@ const CartSheet: React.FC<CartSheetProps> = ({
                       >
                         {item.name}
                       </div>
-                      {(item.size || (item.addons && item.addons.length > 0)) && (
+                      {optionSummary && (
                         <div style={{ fontSize: 11, color: sf.muted, marginTop: 2, lineHeight: 1.6 }}>
-                          {[item.size, ...(item.addons || [])].filter(Boolean).join(' • ')}
+                          {optionSummary}
                         </div>
                       )}
                       {item.notes && (
@@ -433,9 +450,14 @@ const CartSheet: React.FC<CartSheetProps> = ({
                       marginTop: 8
                     }}
                   >
-                    <span style={{ fontSize: 13.5, fontWeight: 800, color: sf.accent, fontVariantNumeric: 'tabular-nums' }}>
-                      {formatPrice((Number(item.price) || 0) * (Number(item.quantity) || 0), currency)}
-                    </span>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                      <span style={{ fontSize: 11, color: sf.muted }}>
+                        {t('سعر الوحدة')}: {formatPrice(Number(item.price) || 0, currency)}
+                      </span>
+                      <span style={{ fontSize: 13.5, fontWeight: 800, color: sf.accent, fontVariantNumeric: 'tabular-nums' }}>
+                        {t('المجموع')}: {formatPrice((Number(item.price) || 0) * (Number(item.quantity) || 0), currency)}
+                      </span>
+                    </div>
                     <QuantityStepper
                       value={item.quantity}
                       onChange={(next) => onQuantityChange(item, next)}
@@ -447,6 +469,8 @@ const CartSheet: React.FC<CartSheetProps> = ({
                   </div>
                 </div>
               </div>
+                );
+              })()
             ))}
 
             <button

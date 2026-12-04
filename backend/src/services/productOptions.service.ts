@@ -17,7 +17,7 @@ export interface OptionValue {
   labelEn?: string;
   hex?: string;
   colorId?: string;
-  /** يُضاف إلى سعر الوحدة. صفر أو أكثر. */
+  /** يُضاف إلى سعر الوحدة. */
   priceDelta: number;
   /**
    * صورة تمثّل القيمة — للألوان خاصةً.
@@ -26,6 +26,16 @@ export interface OptionValue {
    * ثم يفاجأ، والمفاجأة تعني إرجاعاً. الصورة تحسم قبل الطلب لا بعده.
    */
   image?: string | null;
+}
+
+export interface SelectedOption {
+  name: string;
+  nameEn?: string;
+  value: string;
+  valueEn?: string;
+  priceDelta: number;
+  colorId?: string;
+  hex?: string;
 }
 
 export interface OptionGroup {
@@ -45,6 +55,28 @@ const text = (value: unknown, max: number): string =>
     .replace(/[<>]/g, '')
     .trim()
     .slice(0, max);
+
+export const hasValidOptionPriceDeltas = (raw: unknown): boolean => {
+  let input = raw;
+  if (typeof input === 'string') {
+    try {
+      input = JSON.parse(input);
+    } catch {
+      return true;
+    }
+  }
+  if (!Array.isArray(input)) return true;
+
+  return input.every((group) => {
+    if (!group || typeof group !== 'object' || !Array.isArray((group as any).values)) return true;
+    return (group as any).values.every((value: unknown) => {
+      if (!value || typeof value !== 'object' || (value as any).priceDelta === undefined ||
+        (value as any).priceDelta === null || (value as any).priceDelta === '') return true;
+      const delta = (value as any).priceDelta;
+      return typeof delta === 'number' && Number.isFinite(delta);
+    });
+  });
+};
 
 /**
  * يطبّع ما يرسله التاجر إلى شكل صالح للتخزين.
@@ -96,7 +128,7 @@ export const normalizeOptions = (raw: unknown): OptionGroup[] => {
 
       values.push({
         label,
-        priceDelta: Number.isFinite(delta) && delta > 0 ? Math.round(delta) : 0,
+        priceDelta: Number.isFinite(delta) ? delta : 0,
         image,
         ...(labelEn ? { labelEn } : {}),
         ...(hex ? { hex } : {}),
@@ -130,6 +162,7 @@ export interface SelectionResult {
   addons?: string[];
   /** ما يُضاف إلى سعر الوحدة */
   priceDelta: number;
+  selectedOptions: SelectedOption[];
 }
 
 /**
@@ -142,15 +175,39 @@ export const validateSelection = (
   rawSelection: unknown
 ): SelectionResult => {
   const groups = parseOptions(stored);
-  if (groups.length === 0) return { ok: true, priceDelta: 0, size: null, addons: [] };
+  if (groups.length === 0) return { ok: true, priceDelta: 0, size: null, addons: [], selectedOptions: [] };
 
-  const selection: Record<string, unknown> =
-    rawSelection && typeof rawSelection === 'object' ? (rawSelection as any) : {};
+  const legacyNoSelection = rawSelection === undefined || rawSelection === null;
+  const selection: Record<string, unknown> = {};
+  if (Array.isArray(rawSelection)) {
+    for (const option of rawSelection) {
+      if (!option || typeof option.name !== 'string' || typeof option.value !== 'string' ||
+        !option.name.trim() || !option.value.trim()) {
+        return { ok: false, error: 'الخيارات المحددة غير صالحة', priceDelta: 0, selectedOptions: [] };
+      }
+      const current = selection[option.name];
+      selection[option.name] = current === undefined
+        ? option.value
+        : Array.isArray(current)
+          ? [...current, option.value]
+          : [current, option.value];
+    }
+  } else if (rawSelection && typeof rawSelection === 'object') {
+    Object.assign(selection, rawSelection);
+  } else if (!legacyNoSelection) {
+    return { ok: false, error: 'الخيارات المحددة غير صالحة', priceDelta: 0, selectedOptions: [] };
+  }
 
   let priceDelta = 0;
   let size: string | null = null;
   const addons: string[] = [];
+  const selectedOptions: SelectedOption[] = [];
   let singleSeen = false;
+
+  const knownNames = new Set(groups.map((group) => group.name));
+  if (Object.keys(selection).some((name) => !knownNames.has(name))) {
+    return { ok: false, error: 'خيار غير متاح', priceDelta: 0, selectedOptions: [] };
+  }
 
   for (const group of groups) {
     const picked = selection[group.name];
@@ -159,23 +216,35 @@ export const validateSelection = (
       .filter(Boolean);
 
     if (labels.length === 0) {
-      if (group.required) {
-        return { ok: false, error: `اختر «${group.name}» قبل إتمام الطلب`, priceDelta: 0 };
+      if (group.required && !legacyNoSelection) {
+        return { ok: false, error: `اختر «${group.name}» قبل إتمام الطلب`, priceDelta: 0, selectedOptions: [] };
       }
       continue;
     }
 
     // مجموعة مفردة باختيارين ليست خطأ إدخال بل محاولة تجاوز — تُرفض
     if (group.type === 'single' && labels.length > 1) {
-      return { ok: false, error: `«${group.name}» يقبل خياراً واحداً`, priceDelta: 0 };
+      return { ok: false, error: `«${group.name}» يقبل خياراً واحداً`, priceDelta: 0, selectedOptions: [] };
+    }
+    if (new Set(labels).size !== labels.length) {
+      return { ok: false, error: `الخيار مكرر في «${group.name}»`, priceDelta: 0, selectedOptions: [] };
     }
 
     for (const label of labels) {
       const value = group.values.find((v) => v.label === label);
       if (!value) {
-        return { ok: false, error: `خيار غير متاح في «${group.name}»`, priceDelta: 0 };
+        return { ok: false, error: `خيار غير متاح في «${group.name}»`, priceDelta: 0, selectedOptions: [] };
       }
       priceDelta += value.priceDelta;
+      selectedOptions.push({
+        name: group.name,
+        ...(group.nameEn ? { nameEn: group.nameEn } : {}),
+        value: label,
+        ...(value.labelEn ? { valueEn: value.labelEn } : {}),
+        priceDelta: value.priceDelta,
+        ...(value.colorId ? { colorId: value.colorId } : {}),
+        ...(value.hex ? { hex: value.hex } : {})
+      });
 
       if (group.type === 'single' && !singleSeen) {
         // أول مجموعة مفردة تملأ عمود size القائم؛ الباقي يذهب إلى addons
@@ -187,7 +256,7 @@ export const validateSelection = (
     }
   }
 
-  return { ok: true, priceDelta, size, addons };
+  return { ok: true, priceDelta, size, addons, selectedOptions };
 };
 
-export default { normalizeOptions, parseOptions, validateSelection, MAX_GROUPS, MAX_VALUES };
+export default { normalizeOptions, parseOptions, validateSelection, hasValidOptionPriceDeltas, MAX_GROUPS, MAX_VALUES };

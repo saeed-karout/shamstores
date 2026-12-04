@@ -220,9 +220,39 @@ export interface CartItem {
   notes?: string;
   size?: string;
   addons?: string[];
-  /** ما اختاره الزبون من خيارات المنتج — يُرسَل إلى الخادم ليُتحقّق ويُسعَّر */
-  selectedOptions?: Record<string, string | string[]>;
+  /** القيم المختارة؛ تُرسل للخادم ليعيد تسعيرها من تعريفات المنتج المخزنة */
+  selectedOptions?: SelectedCartOption[] | Record<string, string | string[]>;
+  /** هوية ثابتة للسطر، حتى لا تندمج تركيبات المنتج المختلفة */
+  variantKey?: string;
 }
+
+export interface SelectedCartOption {
+  name: string;
+  nameEn?: string;
+  value: string;
+  valueEn?: string;
+  priceDelta: number;
+  colorId?: string;
+  hex?: string;
+}
+
+export const getCartVariantKey = (item: CartItem): string => {
+  const compare = (left: string, right: string) => left < right ? -1 : left > right ? 1 : 0;
+  const selected = item.selectedOptions;
+  if (Array.isArray(selected) && selected.length > 0) {
+    const sorted = selected
+      .map(({ name, value }) => [name, value] as const)
+      .sort(([nameA, valueA], [nameB, valueB]) => compare(nameA, nameB) || compare(valueA, valueB));
+    return `${item.id}::${JSON.stringify(sorted)}`;
+  }
+  if (selected && !Array.isArray(selected) && Object.keys(selected).length > 0) {
+    const sorted: Array<[string, string]> = Object.entries(selected)
+      .flatMap(([name, value]) => (Array.isArray(value) ? value.map((label): [string, string] => [name, label]) : [[name, value] as [string, string]]))
+      .sort(([nameA, valueA], [nameB, valueB]) => compare(nameA, nameB) || compare(valueA, valueB));
+    return `${item.id}::${JSON.stringify(sorted)}`;
+  }
+  return `${item.id}::${item.size || ''}::${(item.addons || []).slice().sort().join('|')}`;
+};
   
   /**
    * يطابق `enum OrderStatus` في المخطط.
@@ -276,7 +306,8 @@ export interface CartItem {
     price: number;
     finalPrice?: number;
     size?: string;
-  addons?: string | string[];
+    addons?: string | string[];
+    selectedOptions?: SelectedCartOption[] | null;
   notes?: string | null;
   createdAt: string;
   updatedAt: string;

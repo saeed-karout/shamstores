@@ -219,7 +219,14 @@ export const printInvoice = (order: PrintableOrder, business: PrintableBusiness)
     .map((item, index) => {
       const name = item.product?.name || item.menuItem?.name || item.name || 'صنف';
       const sku = item.product?.sku || item.menuItem?.sku;
-      const extras = [item.size, ...addonsOf(item.addons)].filter(Boolean).join(' · ');
+      const selectedOptions = Array.isArray(item.selectedOptions)
+        ? item.selectedOptions.map((option: any) =>
+            `${option.name}: ${option.value}${Number(option.priceDelta) !== 0 ? ` (${Number(option.priceDelta) > 0 ? '+' : ''}${money(Number(option.priceDelta))})` : ''}`
+          )
+        : [];
+      const extras = (selectedOptions.length > 0 ? selectedOptions : [item.size, ...addonsOf(item.addons)])
+        .filter(Boolean)
+        .join(' · ');
       return `<tr>
         <td class="num">${index + 1}</td>
         <td><b>${esc(name)}</b>${extras ? `<div class="muted small">${esc(extras)}</div>` : ''}${

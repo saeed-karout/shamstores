@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
-import { CartItem } from '../services/types';
+import { CartItem, getCartVariantKey } from '../services/types';
 
 const LEGACY_KEY = 'cart';
 const keyFor = (scope: string) => `cart:${scope}`;
@@ -29,13 +29,19 @@ export const useCart = (scope?: string | null) => {
         const parsedCart = JSON.parse(savedCart);
         if (Array.isArray(parsedCart)) {
           setCart(
-            parsedCart.map((item: any) => ({
-              ...item,
-              // كان يُستبدل بالسعر النهائي عند كلّ تحميل، فيضيع السعر قبل الخصم
-              originalPrice: Number(item.originalPrice ?? item.price) || 0,
-              price: Number(item.price) || 0,
-              quantity: Number(item.quantity) || 1
-            }))
+            parsedCart.map((item: any) => {
+              const normalizedItem: CartItem = {
+                ...item,
+                // كان يُستبدل بالسعر النهائي عند كلّ تحميل، فيضيع السعر قبل الخصم
+                originalPrice: Number(item.originalPrice ?? item.price) || 0,
+                price: Number(item.price) || 0,
+                quantity: Number(item.quantity) || 1
+              };
+              return {
+                ...normalizedItem,
+                variantKey: normalizedItem.variantKey || getCartVariantKey(normalizedItem)
+              };
+            })
           );
         }
       }
@@ -62,15 +68,15 @@ export const useCart = (scope?: string | null) => {
    * كان التمييز بـ (id, size) وحدهما، فقميصان بنفس المقاس ولونين مختلفين
    * يندمجان في سطر واحد — ويصل التاجر طلبٌ بلون واحد.
    */
-  const lineKey = (item: Pick<CartItem, 'id' | 'size' | 'addons'>) =>
-    `${item.id}::${item.size || ''}::${(item.addons || []).slice().sort().join('|')}`;
+  const lineKey = (item: CartItem) => item.variantKey || getCartVariantKey(item);
 
   const addToCart = (item: CartItem) => {
     const validItem = {
       ...item,
       originalPrice: Number(item.originalPrice) || 0,
       price: Number(item.price) || 0,
-      quantity: Number(item.quantity) || 1
+      quantity: Number(item.quantity) || 1,
+      variantKey: item.variantKey || getCartVariantKey(item)
     };
 
     setCart(prev => {
@@ -92,23 +98,23 @@ export const useCart = (scope?: string | null) => {
 
   // `addons` اختياري في التوقيع كي لا تتغيّر النداءات القائمة: بلا تمريره
   // يُطابَق السطر بالمعرّف والمقاس كما كان.
-  const removeFromCart = (itemId: string, size?: string, addons?: string[]) => {
-    const key = lineKey({ id: itemId, size, addons });
+  const removeFromCart = (itemId: string, size?: string, addons?: string[], variantKey?: string) => {
+    const key = variantKey || lineKey({ id: itemId, name: '', price: 0, originalPrice: 0, quantity: 1, size, addons });
     setCart(prev =>
-      prev.filter(i => (addons === undefined ? !(i.id === itemId && i.size === size) : lineKey(i) !== key))
+      prev.filter(i => variantKey ? lineKey(i) !== key : addons === undefined ? !(i.id === itemId && i.size === size) : lineKey(i) !== key)
     );
     toast.success('تمت الإزالة من السلة');
   };
 
-  const updateQuantity = (itemId: string, quantity: number, size?: string, addons?: string[]) => {
+  const updateQuantity = (itemId: string, quantity: number, size?: string, addons?: string[], variantKey?: string) => {
     if (quantity < 1) {
-      removeFromCart(itemId, size, addons);
+      removeFromCart(itemId, size, addons, variantKey);
       return;
     }
-    const key = lineKey({ id: itemId, size, addons });
+    const key = variantKey || lineKey({ id: itemId, name: '', price: 0, originalPrice: 0, quantity: 1, size, addons });
     setCart(prev =>
       prev.map(i => {
-        const match = addons === undefined ? i.id === itemId && i.size === size : lineKey(i) === key;
+        const match = variantKey ? lineKey(i) === key : addons === undefined ? i.id === itemId && i.size === size : lineKey(i) === key;
         return match ? { ...i, quantity } : i;
       })
     );

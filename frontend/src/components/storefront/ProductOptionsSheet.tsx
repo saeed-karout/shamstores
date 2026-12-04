@@ -19,6 +19,7 @@ import type { CurrencyInput } from '@/utils/currency';
 import { useT } from '@/i18n/storefront';
 import { localized } from '@/utils/localized';
 import type { LangCode } from '@/hooks/useStorefrontLanguage';
+import type { SelectedCartOption } from '@/services/types';
 
 export interface OptionValue {
   label: string;
@@ -42,6 +43,7 @@ export type OptionSelection = Record<string, string | string[]>;
 
 export interface OptionsResult {
   selection: OptionSelection;
+  selectedOptions: SelectedCartOption[];
   quantity: number;
   /** تقدير سعر الوحدة بعد الخيارات — للعرض في السلة */
   unitPrice: number;
@@ -64,6 +66,8 @@ interface Props {
    */
   initialSelection?: OptionSelection;
   locale?: LangCode;
+  originalPrice?: number;
+  onSelectionChange?: (selection: OptionSelection) => void;
 }
 
 /** يقرأ الخيارات بأي شكل وصلت به — مصفوفة أو نص JSON */
@@ -77,9 +81,15 @@ export const parseProductOptions = (raw: unknown): OptionGroup[] => {
     }
   }
   if (!Array.isArray(value)) return [];
-  return value.filter(
-    (group: any) => group && typeof group.name === 'string' && Array.isArray(group.values) && group.values.length > 0
-  );
+  return value
+    .filter((group: any) => group && typeof group.name === 'string' && Array.isArray(group.values) && group.values.length > 0)
+    .map((group: any) => ({
+      ...group,
+      values: group.values.map((option: any) => {
+        const priceDelta = Number(option?.priceDelta ?? 0);
+        return { ...option, priceDelta: Number.isFinite(priceDelta) ? priceDelta : 0 };
+      })
+    }));
 };
 
 export const hasOptions = (raw: unknown): boolean => parseProductOptions(raw).length > 0;
@@ -95,7 +105,9 @@ const ProductOptionsSheet: React.FC<Props> = ({
   onConfirm,
   onPreviewImage,
   initialSelection,
-  locale = 'ar'
+  locale = 'ar',
+  originalPrice,
+  onSelectionChange
 }) => {
   const { t } = useT();
   const [selection, setSelection] = useState<OptionSelection>({});
@@ -115,15 +127,22 @@ const ProductOptionsSheet: React.FC<Props> = ({
       const preset = initialSelection?.[group.name];
       if (typeof preset === 'string' && group.values.some((v) => v.label === preset)) {
         initial[group.name] = group.type === 'multi' ? [preset] : preset;
+      } else if (group.type === 'multi' && Array.isArray(preset)) {
+        initial[group.name] = preset.filter((label) => group.values.some((value) => value.label === label));
       }
     });
     setSelection(initial);
+    onSelectionChange?.(initial);
     setQuantity(1);
     // initialSelection خارج التبعيات عمداً: يتبدّل مع كل لونٍ يُختار داخل
     // اللوح (المعرض يلحق اللون)، ولو أعاد التهيئة لمسح المقاس الذي اختاره
     // الزبون قبل ثانية
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, options]);
+  }, [open, options, onSelectionChange]);
+
+  useEffect(() => {
+    onSelectionChange?.(selection);
+  }, [selection, onSelectionChange]);
 
   const priceDelta = useMemo(() => {
     let delta = 0;
@@ -132,7 +151,7 @@ const ProductOptionsSheet: React.FC<Props> = ({
       const labels = Array.isArray(picked) ? picked : picked ? [picked] : [];
       labels.forEach((label) => {
         const value = group.values.find((v) => v.label === label);
-        if (value) delta += value.priceDelta || 0;
+        if (value) delta += Number.isFinite(value.priceDelta) ? value.priceDelta : 0;
       });
     });
     return delta;
@@ -145,6 +164,33 @@ const ProductOptionsSheet: React.FC<Props> = ({
   });
 
   const unitPrice = basePrice + priceDelta;
+  const selectedOptions: SelectedCartOption[] = useMemo(() => {
+    const selected: SelectedCartOption[] = [];
+    options.forEach((group) => {
+      const picked = selection[group.name];
+      const labels = Array.isArray(picked) ? picked : picked ? [picked] : [];
+      labels.forEach((label) => {
+        const value = group.values.find((candidate) => candidate.label === label);
+        if (value) {
+          selected.push({
+            name: group.name,
+            ...(group.nameEn ? { nameEn: group.nameEn } : {}),
+            value: value.label,
+            ...(value.labelEn ? { valueEn: value.labelEn } : {}),
+            priceDelta: value.priceDelta,
+            ...(value.colorId ? { colorId: value.colorId } : {}),
+            ...(value.hex ? { hex: value.hex } : {})
+          });
+        }
+      });
+    });
+    return selected;
+  }, [options, selection]);
+  const originalUnitPrice = originalPrice ? originalPrice + priceDelta : undefined;
+  const discountPercent =
+    originalUnitPrice && originalUnitPrice > unitPrice
+      ? Math.round(((originalUnitPrice - unitPrice) / originalUnitPrice) * 100)
+      : 0;
 
   const toggle = (group: OptionGroup, label: string) => {
     // الصورة تتبع الاختيار فوراً: زبون يضغط «أزرق» ويرى الأحمر أمامه
@@ -267,9 +313,9 @@ const ProductOptionsSheet: React.FC<Props> = ({
                         }}
                       >
                         {localized(locale, value.label, value.labelEn)}
-                        {value.priceDelta > 0 && (
+                        {value.priceDelta !== 0 && (
                           <span style={{ display: 'block', color: sf.muted, fontSize: 10.5, fontWeight: 600 }}>
-                            +{formatPrice(value.priceDelta, currency)}
+                            {value.priceDelta > 0 ? '+' : ''}{formatPrice(value.priceDelta, currency)}
                           </span>
                         )}
                       </span>
@@ -304,9 +350,9 @@ const ProductOptionsSheet: React.FC<Props> = ({
                       <span aria-hidden="true" style={{ width: 15, height: 15, borderRadius: '50%', flexShrink: 0, background: value.hex, border: `1px solid ${sf.border}` }} />
                     )}
                     {localized(locale, value.label, value.labelEn)}
-                    {value.priceDelta > 0 && (
+                    {value.priceDelta !== 0 && (
                       <span style={{ color: sf.muted, fontSize: 11.5, fontWeight: 600 }}>
-                        +{formatPrice(value.priceDelta, currency)}
+                        {value.priceDelta > 0 ? '+' : ''}{formatPrice(value.priceDelta, currency)}
                       </span>
                     )}
                   </button>
@@ -315,6 +361,46 @@ const ProductOptionsSheet: React.FC<Props> = ({
             </div>
           </section>
         ))}
+
+        <section
+          aria-live="polite"
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 5,
+            padding: '12px 0',
+            borderTop: `1px solid ${sf.border}`,
+            color: sf.muted,
+            fontSize: 12
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
+            <span>{t('السعر الأساسي')}</span>
+            <span>{formatPrice(basePrice, currency)}</span>
+          </div>
+          {selectedOptions.map((option) => {
+            const group = options.find((candidate) => candidate.name === option.name);
+            const value = group?.values.find((candidate) => candidate.label === option.value);
+            return (
+              <div key={`${option.name}:${option.value}`} style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
+                <span>{localized(locale, option.name, group?.nameEn)}: {localized(locale, option.value, value?.labelEn)}</span>
+                <span>{option.priceDelta > 0 ? '+' : ''}{formatPrice(option.priceDelta, currency)}</span>
+              </div>
+            );
+          })}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, paddingTop: 4, color: sf.text, fontSize: 15, fontWeight: 800 }}>
+            <span>{t('السعر النهائي')}</span>
+            <span>
+              {formatPrice(unitPrice, currency)}
+              {discountPercent > 0 && originalUnitPrice !== undefined && (
+                <>
+                  <s style={{ color: sf.muted, fontSize: 11, marginInlineStart: 8, fontWeight: 500 }}>{formatPrice(originalUnitPrice, currency)}</s>
+                  <small style={{ color: sf.accent, fontSize: 11, marginInlineStart: 6 }}>{discountPercent}%</small>
+                </>
+              )}
+            </span>
+          </div>
+        </section>
 
         <div
           style={{
@@ -332,7 +418,7 @@ const ProductOptionsSheet: React.FC<Props> = ({
 
         <button
           type="button"
-          onClick={() => onConfirm({ selection, quantity, unitPrice })}
+          onClick={() => onConfirm({ selection, selectedOptions, quantity, unitPrice })}
           disabled={!!missing || submitting}
           style={{
             width: '100%',

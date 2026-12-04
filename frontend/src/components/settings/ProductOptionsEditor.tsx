@@ -352,33 +352,36 @@ const ProductOptionsEditor: React.FC<Props> = ({
                     )}
                   </>
                 ) : item.label}
-                {/* فرق السعر اختياري: أكثر الخيارات بلا فرق، وحقلٌ إلزامي
-                    لكل قيمة يُبطئ إدخال أربعة مقاسات بلا سبب */}
-                <input
-                  type="number"
-                  value={item.priceDelta || ''}
-                  onChange={(e) =>
-                    update(index, {
-                      values: group.values.map((v, i) =>
-                        i === valueIndex ? { ...v, priceDelta: Math.max(0, Number(e.target.value) || 0) } : v
-                      )
-                    })
-                  }
-                  placeholder="+0"
-                  title={`فرق السعر بالـ${currencyLabel}`}
-                  style={{
-                    width: 66,
-                    minHeight: 26,
-                    padding: '0 6px',
-                    borderRadius: 6,
-                    border: `1px solid ${C.border}`,
-                    background: C.surf,
-                    color: C.muted,
-                    fontSize: 11.5,
-                    fontFamily: 'inherit',
-                    textAlign: 'center'
-                  }}
-                />
+                <label style={{ display: 'flex', alignItems: 'center', gap: 5, color: C.muted, fontSize: 10.5 }}>
+                  فرق السعر
+                  <input
+                    type="number"
+                    step="any"
+                    value={item.priceDelta ?? 0}
+                    onChange={(e) => {
+                      const raw = e.target.value;
+                      const priceDelta = raw === '' ? 0 : Number(raw);
+                      if (!Number.isFinite(priceDelta)) return;
+                      update(index, {
+                        values: group.values.map((v, i) => i === valueIndex ? { ...v, priceDelta } : v)
+                      });
+                    }}
+                    aria-label={`فرق السعر لـ ${item.label}`}
+                    title={`فرق السعر بالـ${currencyLabel}`}
+                    style={{
+                      width: 72,
+                      minHeight: 30,
+                      padding: '0 6px',
+                      borderRadius: 6,
+                      border: `1px solid ${C.border}`,
+                      background: C.surf,
+                      color: C.text,
+                      fontSize: 11.5,
+                      fontFamily: 'inherit',
+                      textAlign: 'center'
+                    }}
+                  />
+                </label>
                 <button
                   type="button"
                   onClick={() =>

@@ -1,6 +1,6 @@
 // frontend/src/pages/PublicProduct.tsx
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useParams, Link } from 'react-router-dom';
 import {
@@ -38,7 +38,8 @@ import { InspectionBadge, DepositBadge } from '@/components/storefront/checkout/
 import ProductOptionsSheet, {
   parseProductOptions,
   hasOptions,
-  OptionsResult
+  OptionsResult,
+  OptionSelection
 } from '@/components/storefront/ProductOptionsSheet';
 import { track, setTrackScope } from '@/services/track';
 import { activatePixels } from '@/services/pixels';
@@ -206,6 +207,15 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
   const productOptions = useMemo(() => parseProductOptions((product as any)?.options), [product]);
   /** العيّنة التي ضغطها الزبون فوق الصورة لكل مجموعة — تُحمَل إلى اللوح */
   const [swatchPicks, setSwatchPicks] = useState<Record<string, string>>({});
+  const [optionSelection, setOptionSelection] = useState<OptionSelection>({});
+  const onOptionSelectionChange = useCallback((selection: OptionSelection) => {
+    setOptionSelection(selection);
+  }, []);
+
+  useEffect(() => {
+    setOptionSelection({});
+    setSwatchPicks({});
+  }, [product?.id]);
 
   /**
    * عملة العرض — اختيار الزائر في واجهة المتجر نفسها.
@@ -485,7 +495,7 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
       notes: '',
       size,
       addons,
-      selectedOptions: result.selection
+      selectedOptions: result.selectedOptions
     } as any);
 
     setOptionsOpen(false);
@@ -540,11 +550,11 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
     }
   };
 
-  const getFinalPrice = (): number => {
+  const getFinalPrice = (priceDelta = 0): number => {
     if (!product) return 0;
     const discounted = parsePrice(product.discountedPrice);
     const original = parsePrice(product.price);
-    return discounted > 0 ? discounted : original;
+    return (discounted > 0 ? discounted : original) + priceDelta;
   };
 
   /**
@@ -552,18 +562,18 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
    * والصفحة كانت تنتظر `discountedPrice` الذي لا يُرسَل أبداً — فالمنتج
    * المخفَّض في البطاقة يظهر هنا بسعره فقط، بلا شطبٍ ولا نسبة.
    */
-  const getOriginalPrice = (): number => {
+  const getOriginalPrice = (priceDelta = 0): number => {
     if (!product) return 0;
     const price = parsePrice(product.price);
-    if (parsePrice(product.discountedPrice) > 0) return price;
+    if (parsePrice(product.discountedPrice) > 0) return price + priceDelta;
     const original = parsePrice((product as any).originalPrice);
-    return original > price ? original : price;
+    return (original > price ? original : price) + priceDelta;
   };
 
-  const getDiscountPercent = (): number => {
+  const getDiscountPercent = (priceDelta = 0): number => {
     if (!product) return 0;
-    const final = getFinalPrice();
-    const original = getOriginalPrice();
+    const final = getFinalPrice(priceDelta);
+    const original = getOriginalPrice(priceDelta);
     if (final > 0 && final < original) {
       return Math.round(((original - final) / original) * 100);
     }
@@ -637,12 +647,6 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
   // عملة العرض: اختيار الزائر إن بدّل، وإلا افتراضيّ التاجر — مع سعر الصرف
   const currency = displayCurrency;
 
-  const finalPrice = getFinalPrice();
-  const discountPercent = getDiscountPercent();
-  const discountLabel = language.lang === 'en'
-    ? `${discountPercent}% off`
-    : `${t('خصم')} ${discountPercent}%`;
-  const savings = discountPercent > 0 ? getOriginalPrice() - finalPrice : 0;
   const productStock = typeof product.stock === 'number' ? product.stock : parseInt(String(product.stock)) || 0;
   // الخادم يحسمها في `soldOut`؛ والرقم احتياطٌ لحمولةٍ من منفذٍ قديم
   const comingSoon = (product as any).comingSoon === true;
@@ -711,6 +715,27 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
     );
     return list.filter(Boolean);
   })();
+  const priceSelection: OptionSelection = { ...optionSelection };
+  inlineOptionGroups(productOptions).forEach((group) => {
+    const selected = activeSwatch(group, images[currentImageIndex], swatchPicks);
+    if (selected) priceSelection[group.name] = selected;
+  });
+  const selectedPriceOptions = productOptions.flatMap((group) => {
+    const picked = priceSelection[group.name];
+    const labels = Array.isArray(picked) ? picked : picked ? [picked] : [];
+    return labels.flatMap((label) => {
+      const value = group.values.find((candidate) => candidate.label === label);
+      return value ? [{ group, value }] : [];
+    });
+  });
+  const selectedPriceDelta = selectedPriceOptions.reduce((sum, option) => sum + option.value.priceDelta, 0);
+  const finalPrice = getFinalPrice(selectedPriceDelta);
+  const originalPrice = getOriginalPrice(selectedPriceDelta);
+  const discountPercent = getDiscountPercent(selectedPriceDelta);
+  const discountLabel = language.lang === 'en'
+    ? `${discountPercent}% off`
+    : `${t('خصم')} ${discountPercent}%`;
+  const savings = discountPercent > 0 ? originalPrice - finalPrice : 0;
 
   const split = design.product === 'split';
   const immersive = design.product === 'immersive';
@@ -754,15 +779,20 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
         name={productName}
         locale={language.lang}
         basePrice={parsePrice(product.price)}
+        originalPrice={getOriginalPrice()}
         options={productOptions}
-        initialSelection={Object.fromEntries(
-          inlineOptionGroups(productOptions)
-            .map((group) => [group.name, activeSwatch(group, images[currentImageIndex], swatchPicks)])
-            .filter(([, label]) => !!label)
-        )}
+        initialSelection={{
+          ...optionSelection,
+          ...Object.fromEntries(
+            inlineOptionGroups(productOptions)
+              .map((group) => [group.name, activeSwatch(group, images[currentImageIndex], swatchPicks)])
+              .filter(([, label]) => !!label)
+          )
+        }}
         currency={currency}
         onClose={() => setOptionsOpen(false)}
         onConfirm={confirmOptions}
+        onSelectionChange={onOptionSelectionChange}
         onPreviewImage={(image) => {
           const index = images.findIndex((candidate) => candidate === image);
           if (index >= 0) setCurrentImageIndex(index);
@@ -909,7 +939,7 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
                       {formatPrice(finalPrice, currency)}
                     </span>
                     <span style={{ fontSize: 17, color: C.muted, textDecoration: 'line-through' }}>
-                      {formatPrice(getOriginalPrice(), currency)}
+                      {formatPrice(originalPrice, currency)}
                     </span>
                     <span style={{ background: 'rgba(200,226,53,0.15)', color: C.accent, padding: '4px 8px', borderRadius: 20, fontSize: 13, border: `1px solid ${C.border}` }}>
                       {t('وفّر')} {discountPercent}%
@@ -925,6 +955,20 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
                 <span style={{ fontSize: 28, fontWeight: 700, color: C.accent }}>
                   {formatPrice(finalPrice, currency)}
                 </span>
+              )}
+              {selectedPriceOptions.length > 0 && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 8, color: C.muted, fontSize: 12 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                    <span>{t('السعر الأساسي')}</span>
+                    <span>{formatPrice(getFinalPrice(), currency)}</span>
+                  </div>
+                  {selectedPriceOptions.map(({ group, value }) => (
+                    <div key={`${group.name}:${value.label}`} style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                      <span>{localized(language.lang, group.name, group.nameEn)}: {localized(language.lang, value.label, value.labelEn)}</span>
+                      <span>{value.priceDelta > 0 ? '+' : ''}{formatPrice(value.priceDelta, currency)}</span>
+                    </div>
+                  ))}
+                </div>
               )}
               <OldSypHint amount={finalPrice} currency={currency} style={{ fontSize: 13, marginTop: 4 }} />
               {/* «معاينة قبل الدفع» والعربون — من إعداد التاجر وحقلَي المنتج */}

@@ -487,6 +487,7 @@ export const createOrder = async (req: AuthRequest, res: Response): Promise<void
       // ما يختاره الزبون من خيارات المنتج — يُتحقّق منه ويُسعَّر على الخادم
       let selectedSize: string | null = item.size || null;
       let selectedAddons: string[] | null = Array.isArray(item.addons) ? item.addons : null;
+      let selectedOptions: Array<{ name: string; value: string; priceDelta: number; colorId?: string; hex?: string }> | null = null;
 
       if (item.menuItemId) {
         const menuItem = await prisma.menuItem.findUnique({ where: { id: item.menuItemId } });
@@ -528,6 +529,7 @@ export const createOrder = async (req: AuthRequest, res: Response): Promise<void
           price += picked.priceDelta;
           selectedSize = picked.size ?? null;
           selectedAddons = picked.addons && picked.addons.length > 0 ? picked.addons : null;
+          selectedOptions = picked.selectedOptions;
         }
       }
       else if (item.productId) {
@@ -567,6 +569,7 @@ export const createOrder = async (req: AuthRequest, res: Response): Promise<void
         price += picked.priceDelta;
         selectedSize = picked.size ?? selectedSize;
         selectedAddons = picked.addons && picked.addons.length > 0 ? picked.addons : selectedAddons;
+        if (item.selectedOptions !== undefined) selectedOptions = picked.selectedOptions;
       }
 
       const itemTotal = price * item.quantity;
@@ -581,6 +584,7 @@ export const createOrder = async (req: AuthRequest, res: Response): Promise<void
         priceUsd: unitPriceUsd,
         size: selectedSize,
         addons: selectedAddons,
+        selectedOptions,
         notes: item.notes || null
       });
     }
@@ -787,6 +791,7 @@ export const createOrder = async (req: AuthRequest, res: Response): Promise<void
           priceUsd: itemData.priceUsd,
           size: itemData.size,
           addons: itemData.addons,
+          selectedOptions: itemData.selectedOptions,
           notes: itemData.notes
         }
       });

@@ -284,6 +284,11 @@ const OrderDetails: React.FC<OrderDetailsProps> = ({ order, onUpdateStatus, onUp
             items.map((item, index) => {
               const addons = addonList(item.addons);
               const name = item.menuItem?.name || (item as any).product?.name || 'صنف محذوف';
+              const selectedOptions = Array.isArray(item.selectedOptions) && item.selectedOptions.length > 0
+                ? item.selectedOptions.map((option) =>
+                    `${option.name}: ${option.value}${option.priceDelta !== 0 ? ` (${option.priceDelta > 0 ? '+' : ''}${formatPrice(toNumber(option.priceDelta), DEFAULT_CURRENCY)})` : ''}`
+                  )
+                : [item.size, ...addons].filter(Boolean);
               return (
                 <div
                   key={item.id}
@@ -316,9 +321,9 @@ const OrderDetails: React.FC<OrderDetailsProps> = ({ order, onUpdateStatus, onUp
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ color: C.text, fontSize: 13.5, fontWeight: 600 }}>{name}</div>
                     {/* الخيارات تُعرض للمطبخ: بلا المقاس والإضافات يُجهَّز الطلب خطأً */}
-                    {(item.size || addons.length > 0) && (
+                    {selectedOptions.length > 0 && (
                       <div style={{ color: C.accent, fontSize: 11.5, marginTop: 3 }}>
-                        {[item.size, ...addons].filter(Boolean).join(' · ')}
+                        {selectedOptions.join(' · ')}
                       </div>
                     )}
                     {item.notes && (

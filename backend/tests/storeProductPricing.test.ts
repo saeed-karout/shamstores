@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { setImmediate as waitForImmediate } from 'node:timers/promises';
 import test from 'node:test';
 import prisma from '../src/services/prisma';
-import { updateProduct } from '../src/controllers/storeController';
-import { normalizeOptions } from '../src/services/productOptions.service';
+import { getProduct, updateProduct } from '../src/controllers/storeController';
+import { hasValidOptionPriceDeltas, normalizeOptions, validateSelection } from '../src/services/productOptions.service';
 
 test('product color options retain palette metadata and legacy labels', () => {
   const options = normalizeOptions([
@@ -26,7 +26,41 @@ test('product color options retain palette metadata and legacy labels', () => {
   ]);
 });
 
-test('PATCH stores the submitted price and originalPrice', async () => {
+test('option price deltas preserve negative and decimal numbers through selection pricing', () => {
+  const options = normalizeOptions([
+    {
+      name: 'الموديل',
+      type: 'single',
+      required: true,
+      values: [
+        { label: 'ب ماغ عدد 1', priceDelta: 0 },
+        { label: 'ب ماغ عدد 2', priceDelta: 50.5 },
+        { label: 'أصغر', priceDelta: -20.25 }
+      ]
+    }
+  ]);
+
+  assert.deepEqual(options[0].values.map((value) => value.priceDelta), [0, 50.5, -20.25]);
+  assert.equal(validateSelection(options, [{ name: 'الموديل', value: 'ب ماغ عدد 2', priceDelta: 999 }]).priceDelta, 50.5);
+  assert.equal(validateSelection(options, [{ name: 'الموديل', value: 'أصغر' }]).priceDelta, -20.25);
+  assert.equal(validateSelection(options, undefined).priceDelta, 0);
+  const porcelainOptions = normalizeOptions([{
+    name: 'الموديل',
+    type: 'single',
+    required: true,
+    values: [
+      { label: 'ب ماغ عدد 1', priceDelta: 0 },
+      { label: 'ب ماغ عدد 2', priceDelta: 50 }
+    ]
+  }]);
+  assert.equal(3100 + validateSelection(porcelainOptions, [{ name: 'الموديل', value: 'ب ماغ عدد 1' }]).priceDelta, 3100);
+  assert.equal(3100 + validateSelection(porcelainOptions, [{ name: 'الموديل', value: 'ب ماغ عدد 2' }]).priceDelta, 3150);
+  assert.equal(hasValidOptionPriceDeltas([{ values: [{ priceDelta: Infinity }] }]), false);
+  assert.equal(hasValidOptionPriceDeltas([{ values: [{ priceDelta: '12.5' }] }]), false);
+  assert.equal(hasValidOptionPriceDeltas([{ values: [{ priceDelta: '' }] }]), true);
+});
+
+test('PATCH persists priceDelta and a subsequent GET returns it', async () => {
   const db = prisma as any;
   const methods = {
     productFindFirst: db.product.findFirst,
@@ -37,10 +71,14 @@ test('PATCH stores the submitted price and originalPrice', async () => {
     platformSettingFindUnique: db.platformSetting.findUnique
   };
   const existing = { id: 'product-1', storeId: 'store-1', price: 2500, originalPrice: null, stock: 0 };
+  let savedProduct: any = null;
 
-  db.product.findFirst = async () => existing;
+  db.product.findFirst = async () => savedProduct || existing;
   db.product.findUnique = async () => ({ ...existing, stock: 0 });
-  db.product.update = async ({ data }: { data: Record<string, unknown> }) => ({ ...existing, ...data });
+  db.product.update = async ({ data }: { data: Record<string, unknown> }) => {
+    savedProduct = { ...existing, ...data };
+    return savedProduct;
+  };
   db.store.findUnique = async () => ({
     id: 'store-1',
     pricingCurrency: 'SYP',
@@ -57,7 +95,19 @@ test('PATCH stores the submitted price and originalPrice', async () => {
     const req = {
       params: { id: 'product-1' },
       query: {},
-      body: { price: 3100, originalPrice: 2850 },
+      body: {
+        price: 3100,
+        originalPrice: 2850,
+        options: [{
+          name: 'الموديل',
+          type: 'single',
+          required: true,
+          values: [
+            { label: 'ب ماغ عدد 1', priceDelta: 0 },
+            { label: 'ب ماغ عدد 2', priceDelta: 50.5 }
+          ]
+        }]
+      },
       user: { id: 'owner-1', role: 'owner', storeId: 'store-1' }
     };
     const res = {
@@ -71,6 +121,11 @@ test('PATCH stores the submitted price and originalPrice', async () => {
     assert.equal(response.success, true);
     assert.equal(response.data.price, 3100);
     assert.equal(response.data.originalPrice, 2850);
+    assert.deepEqual(response.data.options[0].values.map((value: any) => value.priceDelta), [0, 50.5]);
+
+    await getProduct(req as any, res as any);
+    assert.equal(response.success, true);
+    assert.deepEqual(response.data.options[0].values.map((value: any) => value.priceDelta), [0, 50.5]);
   } finally {
     db.product.findFirst = methods.productFindFirst;
     db.product.findUnique = methods.productFindUnique;

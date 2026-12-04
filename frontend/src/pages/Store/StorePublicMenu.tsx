@@ -165,6 +165,10 @@ const StorePublicMenu: React.FC<StorePublicMenuProps> = ({
   const [cartOpen, setCartOpen] = useState(false);
   const [favoritesOpen, setFavoritesOpen] = useState(false);
   const [optionsProduct, setOptionsProduct] = useState<StorefrontProduct | null>(null);
+  const optionsProductGroups = useMemo(
+    () => parseProductOptions((optionsProduct as any)?.options),
+    [optionsProduct]
+  );
   const [accountOpen, setAccountOpen] = useState(false);
   const [orderType, setOrderType] = useState<StorefrontOrderType>('delivery');
   // طريقة الدفع — كانت ترسل 'cash' حكماً، فشام كاش الذي يفعّله التاجر
@@ -770,7 +774,7 @@ const StorePublicMenu: React.FC<StorePublicMenuProps> = ({
       quantity: result.quantity,
       size,
       addons,
-      selectedOptions: result.selection
+      selectedOptions: result.selectedOptions
     });
     setOptionsProduct(null);
   };
@@ -783,8 +787,8 @@ const StorePublicMenu: React.FC<StorePublicMenuProps> = ({
     }
     // ⚠️ useCart يعرّف السطر بـ (id, size) لا بمفتاح مركّب. تمرير مفتاح
     // مركّب كمعرّف لا يطابق شيئاً، فتصمت الإزالة والتعديل بلا خطأ.
-    if (next < 1) removeFromCart(line.id, line.size, line.addons);
-    else updateQuantity(line.id, next, line.size, line.addons);
+    if (next < 1) removeFromCart(line.id, line.size, line.addons, line.variantKey);
+    else updateQuantity(line.id, next, line.size, line.addons, line.variantKey);
   };
 
   const applyCoupon = async (code: string) => {
@@ -1012,7 +1016,16 @@ const StorePublicMenu: React.FC<StorePublicMenuProps> = ({
       // الرسم رغم إفراغها أعلاه.
       const created = response?.data || response;
       if (created?.id) {
-        setPlacedLines(cart.map((i) => ({ name: i.name, quantity: i.quantity, price: i.price, extras: [i.size, ...(i.addons || [])].filter(Boolean).join('، ') || null })));
+        setPlacedLines(cart.map((i) => ({
+          name: i.name,
+          quantity: i.quantity,
+          price: i.price,
+          extras: (Array.isArray(i.selectedOptions) && i.selectedOptions.length > 0
+            ? i.selectedOptions.map((option) => `${option.name}: ${option.value}${option.priceDelta !== 0 ? ` (${option.priceDelta > 0 ? '+' : ''}${option.priceDelta})` : ''}`)
+            : [i.size, ...(i.addons || [])])
+            .filter(Boolean)
+            .join('، ') || null
+        })));
         setPlacedOrder(created);
         checkoutExtras.reset();
       } else {
@@ -1535,10 +1548,10 @@ const StorePublicMenu: React.FC<StorePublicMenuProps> = ({
         items={cart}
         currency={currency}
         onQuantityChange={(item, next) => {
-          if (next < 1) removeFromCart(item.id, item.size, item.addons);
-          else updateQuantity(item.id, next, item.size, item.addons);
+          if (next < 1) removeFromCart(item.id, item.size, item.addons, item.variantKey);
+          else updateQuantity(item.id, next, item.size, item.addons, item.variantKey);
         }}
-        onRemove={(item) => removeFromCart(item.id, item.size, item.addons)}
+        onRemove={(item) => removeFromCart(item.id, item.size, item.addons, item.variantKey)}
         onClear={clearCart}
         availableOrderTypes={availableOrderTypes}
         orderType={orderType}
@@ -1624,7 +1637,7 @@ const StorePublicMenu: React.FC<StorePublicMenuProps> = ({
         open={!!optionsProduct}
         name={optionsProduct?.name || ''}
         basePrice={optionsProduct?.price || 0}
-        options={parseProductOptions((optionsProduct as any)?.options)}
+        options={optionsProductGroups}
         currency={currency}
         onClose={() => setOptionsProduct(null)}
         onConfirm={confirmOptions}

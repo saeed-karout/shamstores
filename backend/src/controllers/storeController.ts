@@ -35,7 +35,7 @@ import path from 'path';
 import { buildBranchSummary, getLinkedBranches } from '../services/businessBranch.service';
 import env from '../config/env';
 import { renameStorefront } from '../services/storefrontIdentity.service';
-import { normalizeOptions } from '../services/productOptions.service';
+import { hasValidOptionPriceDeltas, normalizeOptions } from '../services/productOptions.service';
 import { sanitizeDesign } from '../config/storefrontDesign';
 import { sanitizeStaffPermissions } from '../config/staffPermissions';
 import { getPublicPaymentOptions } from '../services/payment.service';
@@ -790,6 +790,10 @@ export const createProduct = async (req: AuthRequest, res: Response): Promise<vo
       res.status(400).json({ success: false, error: 'سعر المنتج مطلوب ويجب أن يكون أكبر من 0' });
       return;
     }
+    if (!hasValidOptionPriceDeltas(req.body?.options)) {
+      res.status(400).json({ success: false, error: 'فرق سعر الخيارات يجب أن يكون رقماً محدوداً' });
+      return;
+    }
     
     // متجرٌ يسعّر بالدولار: `price` يُحسب على الخادم من `priceUsd`
     const usdPricing: Record<string, any> = {};
@@ -875,6 +879,10 @@ export const updateProduct = async (req: AuthRequest, res: Response): Promise<vo
     const product = await prisma.product.findFirst({ where: { id, storeId } });
     if (!product) {
       res.status(404).json({ success: false, error: 'المنتج غير موجود' });
+      return;
+    }
+    if (req.body?.options !== undefined && !hasValidOptionPriceDeltas(req.body.options)) {
+      res.status(400).json({ success: false, error: 'فرق سعر الخيارات يجب أن يكون رقماً محدوداً' });
       return;
     }
     
