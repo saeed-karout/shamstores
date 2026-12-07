@@ -45,8 +45,8 @@ const EMPTY: PaymentSettingsValue = {
   shamCash: { enabled: false, accountNumber: '', accountName: '', note: '' }
 };
 
-/** نفس تعبير الخادم: يبدأ برقم، وخمسة محارف فأكثر، وتُقبل المسافات والشرطات. */
-const ACCOUNT_PATTERN = /^[0-9][0-9\s-]{4,}$/;
+/** أرقام المحافظ التقليدية أو رمز شام كاش hex بطول 32 محرفاً. */
+const ACCOUNT_PATTERN = /^(?:[0-9][0-9\s-]{4,}|[a-f0-9]{32})$/i;
 
 const ShamCashSettingsTab: React.FC<Props> = ({ value, onSave, saving = false, canEdit = true, colors: C }) => {
   const [form, setForm] = useState<PaymentSettingsValue>(EMPTY);
@@ -73,7 +73,7 @@ const ShamCashSettingsTab: React.FC<Props> = ({ value, onSave, saving = false, c
     sham.enabled && !trimmedNumber
       ? 'أدخل رقم محفظتك قبل التفعيل — الزبون سيحوّل إليه.'
       : trimmedNumber && !ACCOUNT_PATTERN.test(trimmedNumber)
-      ? 'رقم المحفظة أرقام فقط (تُقبل المسافات والشرطات).'
+      ? 'أدخل رقم محفظة أو رمزاً مكوّناً من 32 حرفاً ورقماً.'
       : '';
 
   const canSubmit = canEdit && !saving && !numberError;
@@ -158,12 +158,12 @@ const ShamCashSettingsTab: React.FC<Props> = ({ value, onSave, saving = false, c
               <input
                 id="sham-number"
                 type="text"
-                inputMode="numeric"
+                inputMode="text"
                 dir="ltr"
                 value={sham.accountNumber}
                 disabled={!canEdit}
                 onChange={(e) => update({ accountNumber: e.target.value })}
-                placeholder="0912345678"
+                placeholder="0912345678 أو 7988e090ea7e4ed22635b7970c63da3e"
                 aria-invalid={Boolean(numberError)}
                 aria-describedby={numberError ? 'sham-number-error' : undefined}
                 style={{ ...input, borderColor: numberError ? C.red : C.border, textAlign: 'left' }}

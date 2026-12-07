@@ -4,7 +4,7 @@
 // المبادئ: الجوال أولاً، ألوان التاجر عبر متغيرات CSS، والطلب كضيف بلا تسجيل دخول.
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate, Link, useLocation } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
@@ -60,6 +60,7 @@ import { StorefrontI18nProvider, makeT } from '@/i18n/storefront';
 import { track, setTrackScope } from '@/services/track';
 import { activatePixels } from '@/services/pixels';
 import { clearCheckoutDraft, readCheckoutDraft, writeCheckoutDraft } from '@/utils/checkoutDraft';
+import { getStorefrontPath } from '@/utils/storefrontPaths';
 
 // ==================== الأنواع ====================
 
@@ -121,11 +122,12 @@ const RestaurantPublicMenu: React.FC<RestaurantPublicMenuProps> = ({
   const storePwa = useStoreManifest(urlSlug);
 
   const navigate = useNavigate();
+  const location = useLocation();
 
   const { user, isAuthenticated, logout } = useAuth();
   // سلّة هذا المطعم وحده — المعرّف من الموجّه إن مرّره، وإلا حين تُحمَّل بياناته
   const [cartScope, setCartScope] = useState<string | null>(propBusinessId || null);
-  const { cart, addToCart, removeFromCart, updateQuantity, clearCart, getCartCount } = useCart(cartScope);
+  const { cart, addToCart, removeFromCart, updateQuantity, clearCart, getCartCount, isInitialized: cartInitialized } = useCart(cartScope);
   const { favorites, toggleFavorite } = useFavorites();
 
   // ---------- الحالة ----------
@@ -172,6 +174,12 @@ const RestaurantPublicMenu: React.FC<RestaurantPublicMenuProps> = ({
   const [optionsItem, setOptionsItem] = useState<StorefrontMenuItem | null>(null);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
+  useEffect(() => {
+    const checkoutRequested = (location.state as { openCart?: boolean } | null)?.openCart;
+    if (!checkoutRequested || !cartInitialized) return;
+    if (cart.length > 0) setCartOpen(true);
+    navigate(location.pathname, { replace: true, state: null });
+  }, [cart.length, cartInitialized, location.pathname, location.state, navigate]);
 
   const [orderType, setOrderType] = useState<StorefrontOrderType>(tableId ? 'dine_in' : 'takeaway');
   // طريقة الدفع — كانت ترسل 'cash' حكماً، فشام كاش الذي يفعّله التاجر
@@ -766,7 +774,12 @@ const RestaurantPublicMenu: React.FC<RestaurantPublicMenuProps> = ({
         }))}
         headerActions={headerActions}
         cartCount={cartCount}
-        onCartClick={() => setCartOpen(true)}
+        onCartClick={() => navigate(getStorefrontPath(menuSlug, 'cart'))}
+        favoritesCount={categories.reduce(
+          (count, category) => count + (category.menuItems || []).filter((item) => favorites.has(item.id)).length,
+          0
+        )}
+        onFavoritesClick={() => navigate(getStorefrontPath(menuSlug, 'favorites'))}
         stickyNav={
           !isSearching && navCategories.length > 0 ? (
             <StickyCategoryNav

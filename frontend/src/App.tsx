@@ -91,6 +91,7 @@ const HelpCenterPage = lazy(() => import('./pages/Owner/HelpCenterPage'));
 const HomePage = lazy(() => import('./pages/HomePage'));
 const PublicMenu = lazy(() => import('./pages/PublicMenu'));
 const PublicStorefrontRoute = lazy(() => import('./components/PublicStorefrontRoute'));
+const PublicShoppingPage = lazy(() => import('./pages/PublicShoppingPage'));
 const PublicTable = lazy(() => import('./pages/PublicTable'));
 const PublicItem = lazy(() => import('./pages/PublicItem'));
 const PublicProduct = lazy(() => import('./pages/PublicProduct'));
@@ -396,6 +397,8 @@ const MainApp: React.FC = () => {
           {/* رموز QR تعود إلى shamstores.com/<slug> عند غياب subdomain أو دومين مخصص.
               تبقى هذه المسارات قبل مسار 404 مباشرةً حتى لا تلتقط المسارات الثابتة. */}
           <Route path="/table/:tableId" element={<PublicTable />} />
+          <Route path="/:slug/cart" element={<PublicShoppingPage section="cart" />} />
+          <Route path="/:slug/favorites" element={<PublicShoppingPage section="favorites" />} />
           <Route path="/:slug" element={<PublicStorefrontRoute />} />
           <Route path="/:slug/table/:tableId" element={<PublicStorefrontRoute />} />
           <Route path="/:slug/item/:itemId" element={<PublicItem />} />

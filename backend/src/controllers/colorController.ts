@@ -4,12 +4,22 @@ import { AuthRequest } from '../types';
 
 const HEX_COLOR = /^#(?:[0-9A-Fa-f]{6}|[0-9A-Fa-f]{3})$/;
 
-const getStoreId = (req: AuthRequest): string | null => {
+const getStoreId = async (req: AuthRequest): Promise<string | null> => {
   if (req.user?.role === 'super_admin') {
     const requested = req.query.storeId ?? req.body?.storeId;
     return typeof requested === 'string' && requested.trim() ? requested.trim() : null;
   }
-  return req.user?.role === 'owner' ? req.user.storeId ?? null : null;
+  if (req.user?.role !== 'owner' || !req.user.id) return null;
+
+  const requested = req.query.storeId ?? req.body?.storeId;
+  if (typeof requested === 'string' && requested.trim()) {
+    const ownedStore = await prisma.store.findFirst({
+      where: { id: requested.trim(), userId: req.user.id },
+      select: { id: true }
+    });
+    return ownedStore?.id ?? null;
+  }
+  return req.user.storeId ?? null;
 };
 
 const normalizeName = (value: unknown): string =>
@@ -33,7 +43,7 @@ const duplicateNamePair = async (
 };
 
 export const getColors = async (req: AuthRequest, res: Response): Promise<void> => {
-  const storeId = getStoreId(req);
+  const storeId = await getStoreId(req);
   if (!storeId) {
     res.status(400).json({ success: false, message: 'معرف المتجر غير موجود' });
     return;
@@ -52,7 +62,7 @@ export const getColors = async (req: AuthRequest, res: Response): Promise<void> 
 };
 
 export const createColor = async (req: AuthRequest, res: Response): Promise<void> => {
-  const storeId = getStoreId(req);
+  const storeId = await getStoreId(req);
   if (!storeId) {
     res.status(400).json({ success: false, message: 'معرف المتجر غير موجود' });
     return;
@@ -104,7 +114,7 @@ export const createColor = async (req: AuthRequest, res: Response): Promise<void
 };
 
 export const updateColor = async (req: AuthRequest, res: Response): Promise<void> => {
-  const storeId = getStoreId(req);
+  const storeId = await getStoreId(req);
   if (!storeId) {
     res.status(400).json({ success: false, message: 'معرف المتجر غير موجود' });
     return;
@@ -161,7 +171,7 @@ export const updateColor = async (req: AuthRequest, res: Response): Promise<void
 };
 
 export const deleteColor = async (req: AuthRequest, res: Response): Promise<void> => {
-  const storeId = getStoreId(req);
+  const storeId = await getStoreId(req);
   if (!storeId) {
     res.status(400).json({ success: false, message: 'معرف المتجر غير موجود' });
     return;

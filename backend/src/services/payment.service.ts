@@ -82,9 +82,9 @@ export const validatePaymentSettings = (input: unknown): PaymentSettingsResult =
     return { ok: false, error: 'أدخل رقم محفظة شام كاش قبل تفعيلها.' };
   }
 
-  // رقم المحفظة أرقام، وقد يفصلها التاجر بمسافات أو شرطات عند اللصق
-  if (accountNumber && !/^[0-9][0-9\s-]{4,}$/.test(accountNumber)) {
-    return { ok: false, error: 'رقم محفظة شام كاش غير صالح — يُتوقّع أرقام فقط.' };
+  // يقبل أرقام المحافظ التقليدية، ورموز شام كاش المعرّفة كسلسلة hex من 32 محرفاً.
+  if (accountNumber && !/^(?:[0-9][0-9\s-]{4,}|[a-f0-9]{32})$/i.test(accountNumber)) {
+    return { ok: false, error: 'رقم أو رمز محفظة شام كاش غير صالح.' };
   }
 
   return {

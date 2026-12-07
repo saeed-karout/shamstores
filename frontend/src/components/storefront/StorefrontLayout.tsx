@@ -16,7 +16,8 @@ import {
   IoBagHandleOutline,
   IoChevronDown,
   IoArrowUp,
-  IoRestaurantOutline
+  IoRestaurantOutline,
+  IoHeartOutline
 } from 'react-icons/io5';
 import { sf, sfBrandGradient, sfBrandPattern } from '@/utils/storefrontTheme';
 import { sd } from '@/utils/storefrontDesign';
@@ -56,6 +57,8 @@ export interface StorefrontLayoutProps {
 
   cartCount?: number;
   onCartClick?: () => void;
+  favoritesCount?: number;
+  onFavoritesClick?: () => void;
 
   children: React.ReactNode;
   footer?: React.ReactNode;
@@ -82,6 +85,8 @@ const StorefrontLayout: React.FC<StorefrontLayoutProps> = ({
   headerActions,
   cartCount = 0,
   onCartClick,
+  favoritesCount = 0,
+  onFavoritesClick,
   children,
   footer
 }) => {
@@ -160,6 +165,12 @@ const StorefrontLayout: React.FC<StorefrontLayoutProps> = ({
               <div style={{ flex: 1 }} />
               {headerActions}
 
+              {onFavoritesClick && (
+                <button type="button" onClick={onFavoritesClick} aria-label={`${t('المفضلة')} (${favoritesCount})`} style={roundButton}>
+                  <IoHeartOutline size={19} />
+                  {favoritesCount > 0 && <span style={countBadge}>{favoritesCount}</span>}
+                </button>
+              )}
               {onCartClick && (
                 <button type="button" onClick={onCartClick} aria-label={`${t('السلة')} (${cartCount})`} style={roundButton}>
                   <IoBagHandleOutline size={19} />

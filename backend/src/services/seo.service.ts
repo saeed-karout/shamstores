@@ -11,6 +11,8 @@
 // ١٦٠. الحفظ فوقها لا يُخطئ، لكنه يُري التاجر نصّاً لن يراه زبونه أبداً —
 // فالحدّ هنا هو ما يعرضه المحرّك فعلاً لا رقمٌ اعتباطيّ.
 
+import { Prisma } from '@prisma/client';
+
 export interface SeoSettings {
   title?: string | null;
   description?: string | null;
@@ -103,6 +105,31 @@ interface SeoBusiness {
   seoSettings?: unknown;
 }
 
+/** إعدادات البداية التي تُحفَظ مع المتجر ويمكن للمالك تعديلها لاحقاً. */
+export const defaultBusinessSeoSettings = (
+  business: Pick<SeoBusiness, 'name' | 'description' | 'logo' | 'coverImage'>,
+  type: 'restaurant' | 'store' = 'store'
+): Prisma.InputJsonObject => {
+  const name = business.name || (type === 'restaurant' ? 'مطعم' : 'متجر');
+  const description =
+    (business.description || '').trim().slice(0, SEO_LIMITS.description) ||
+    (type === 'restaurant'
+      ? `تصفّح قائمة ${name} واطلب أونلاين. الأسعار بالليرة السورية.`
+      : `تصفّح منتجات ${name} واطلب أونلاين. الأسعار بالليرة السورية.`);
+
+  return {
+    title: cleanText(
+      type === 'restaurant' ? `${name} — القائمة الرقمية والطلب أونلاين` : `${name} — متجر إلكتروني`,
+      SEO_LIMITS.title
+    ),
+    description: cleanText(description, SEO_LIMITS.description),
+    keywords: [],
+    ogImage: cleanUrl(business.coverImage) || cleanUrl(business.logo),
+    favicon: cleanUrl(business.logo),
+    noindex: false
+  };
+};
+
 export interface ResolvedSeo {
   title: string;
   description: string;
@@ -154,4 +181,11 @@ export const resolveBusinessSeo = (business: SeoBusiness, type: 'restaurant' | '
   };
 };
 
-export default { sanitizeSeoSettings, readSeoSettings, resolveBusinessSeo, canonicalOrigin, SEO_LIMITS };
+export default {
+  sanitizeSeoSettings,
+  readSeoSettings,
+  resolveBusinessSeo,
+  defaultBusinessSeoSettings,
+  canonicalOrigin,
+  SEO_LIMITS
+};

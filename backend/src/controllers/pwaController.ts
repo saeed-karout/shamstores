@@ -419,13 +419,25 @@ export const getSeoSummary = async (req: Request, res: Response): Promise<void> 
       } else {
         const row = await prisma.product.findFirst({
           where: { id: productId, storeId: business.id, isAvailable: true },
-          select: { id: true, name: true, description: true, price: true, imageUrl: true, stock: true, sku: true, ratingAvg: true, ratingCount: true }
+          select: {
+            id: true,
+            name: true,
+            description: true,
+            seoTitle: true,
+            price: true,
+            imageUrl: true,
+            stock: true,
+            sku: true,
+            ratingAvg: true,
+            ratingCount: true
+          }
         });
         if (row) {
           product = {
             id: row.id,
             name: row.name,
             description: row.description || null,
+            seoTitle: row.seoTitle || null,
             price: Number(row.price) || 0,
             image: row.imageUrl || null,
             sku: row.sku,

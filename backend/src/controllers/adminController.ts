@@ -12,6 +12,7 @@ import slugify from '../utils/slugify';
 import { buildPlanPrice, quotePlanForMonths, paymentReferenceFor } from '../services/planPricing.service';
 import { getUsdRate } from '../services/currency.service';
 import { renameStorefront } from '../services/storefrontIdentity.service';
+import { defaultBusinessSeoSettings } from '../services/seo.service';
 
 // ==================== دوال مساعدة ====================
 
@@ -1671,7 +1672,9 @@ export const createBusinessForUser = async (req: AuthRequest, res: Response): Pr
 
     const business = type === 'restaurant'
       ? await prisma.restaurant.create({ data })
-      : await prisma.store.create({ data });
+      : await prisma.store.create({
+          data: { ...data, seoSettings: defaultBusinessSeoSettings({ name }) }
+        });
 
     await prisma.user.update({
       where: { id: user.id },

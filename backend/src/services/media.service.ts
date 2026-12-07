@@ -83,7 +83,9 @@ export const buildImageUpdate = (
 
   const { images, cover } = normalizeImages(
     touchesImages ? body.images : undefined,
-    touchesCover ? body[imageField] : undefined
+    // When the gallery is present it is the source of truth: its first image
+    // is the cover. A stale legacy cover must not resurrect a removed image.
+    touchesImages ? undefined : touchesCover ? body[imageField] : undefined
   );
 
   return { images, [imageField]: cover };

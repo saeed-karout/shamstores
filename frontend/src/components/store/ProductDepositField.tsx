@@ -63,9 +63,8 @@ const ProductDepositField: React.FC<Props> = ({ type, value, onChange, colors: C
           <div>
             <label style={labelStyle}>{type === 'percent' ? 'النسبة %' : 'المبلغ بالليرة'}</label>
             <input
-              type="number"
-              min={0}
-              max={type === 'percent' ? 100 : undefined}
+              type="text"
+              inputMode="decimal"
               value={value}
               onChange={(e) => onChange({ depositType: type, depositValue: e.target.value })}
               style={inputStyle}

@@ -225,7 +225,7 @@ const StorefrontSeo: React.FC<Props> = ({ business, type, itemCount, product, pa
       }
     : {
         '@context': 'https://schema.org',
-        '@type': type === 'restaurant' ? 'Restaurant' : 'Store',
+        '@type': type === 'restaurant' ? 'Restaurant' : 'OnlineStore',
         name,
         url,
         description,
@@ -257,7 +257,7 @@ const StorefrontSeo: React.FC<Props> = ({ business, type, itemCount, product, pa
       <html lang={lang} dir={direction} />
       <title>{title}</title>
       <meta name="description" content={description} />
-      {keywords.length > 0 && <meta name="keywords" content={keywords.join('، ')} />}
+      <meta name="keywords" content={keywords.join('، ')} />
       <link rel="canonical" href={url} />
       {/* التاجر قد يُخفي واجهته عن المحرّكات (متجرٌ تحت التجهيز) */}
       <meta
@@ -278,6 +278,7 @@ const StorefrontSeo: React.FC<Props> = ({ business, type, itemCount, product, pa
       {product && <meta property="product:price:currency" content={currency} />}
 
       <meta name="twitter:card" content={absoluteImage ? 'summary_large_image' : 'summary'} />
+      <meta name="twitter:url" content={url} />
       <meta name="twitter:title" content={title} />
       <meta name="twitter:description" content={description} />
       {absoluteImage && <meta name="twitter:image" content={absoluteImage} />}

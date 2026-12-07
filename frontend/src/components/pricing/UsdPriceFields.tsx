@@ -54,9 +54,8 @@ const UsdPriceFields: React.FC<Props> = ({
             السعر بالدولار ($) {required && <span style={{ color: '#EF4444' }}>*</span>}
           </label>
           <input
-            type="number"
-            step="0.01"
-            min="0"
+            type="text"
+            inputMode="decimal"
             dir="ltr"
             value={priceUsd}
             onChange={(e) => onChange({ priceUsd: e.target.value })}
@@ -69,9 +68,8 @@ const UsdPriceFields: React.FC<Props> = ({
           <div>
             <label style={labelStyle}>السعر قبل الخصم ($)</label>
             <input
-              type="number"
-              step="0.01"
-              min="0"
+              type="text"
+              inputMode="decimal"
               dir="ltr"
               value={originalPriceUsd}
               onChange={(e) => onChange({ originalPriceUsd: e.target.value })}

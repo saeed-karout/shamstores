@@ -24,6 +24,7 @@ import {
 import { Link } from 'react-router-dom';
 import { useT } from '@/i18n/storefront';
 import { normalizeSocialUrl, type SocialPlatform } from '@/utils/socialLinks';
+import { getStorefrontPath } from '@/utils/storefrontPaths';
 
 interface SocialLinks {
   facebook?: string;
@@ -85,16 +86,10 @@ const PublicFooter: React.FC<PublicFooterProps> = ({
   };
 
   // روابط سريعة حسب نوع النشاط التجاري
-  const quickLinks = businessType === 'restaurant' ? [
-    { name: 'القائمة', path: `/${businessSlug}/menu` },
-    { name: 'الطلبات', path: '/my-orders' },
-    { name: 'المفضلة', path: '/favorites' },
-    { name: 'تواصل معنا', path: `/${businessSlug}/contact` },
-  ] : [
-    { name: 'المنتجات', path: `/${businessSlug}/products` },
-    { name: 'الطلبات', path: '/my-orders' },
-    { name: 'المفضلة', path: '/favorites' },
-    { name: 'تواصل معنا', path: `/${businessSlug}/contact` },
+  const quickLinks = [
+    { name: businessType === 'restaurant' ? 'القائمة' : 'المنتجات', path: getStorefrontPath(businessSlug) },
+    { name: 'السلة', path: getStorefrontPath(businessSlug, 'cart') },
+    { name: 'المفضلة', path: getStorefrontPath(businessSlug, 'favorites') }
   ];
 
   const infoLinks = [
@@ -346,6 +341,14 @@ const PublicFooter: React.FC<PublicFooterProps> = ({
                     {t(link.name)}
                   </Link>
                 ))}
+                {(contactInfo.phone || contactInfo.email) && (
+                  <a
+                    href={contactInfo.phone ? `tel:${contactInfo.phone}` : `mailto:${contactInfo.email}`}
+                    style={styles.link}
+                  >
+                    {t('تواصل معنا')}
+                  </a>
+                )}
               </div>
             </div>
           )}

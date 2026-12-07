@@ -21,7 +21,7 @@
 //     فتظهر السلة بلا صور دائماً.
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import toast from 'react-hot-toast';
 import {
@@ -69,6 +69,7 @@ import { track, setTrackScope } from '../../services/track';
 import { useTheme } from '@/context/ThemeContext';
 import api, { getCurrentSubdomain } from '@/services/api';
 import { applyStorefrontTheme, sf } from '@/utils/storefrontTheme';
+import { getStorefrontPath } from '@/utils/storefrontPaths';
 import { sd } from '@/utils/storefrontDesign';
 import { StorefrontDesignProvider } from '@/utils/storefrontDesignContext';
 import { formatPrice } from '@/utils/currency';
@@ -138,9 +139,10 @@ const StorePublicMenu: React.FC<StorePublicMenuProps> = ({
   const { slug: urlSlug } = useParams();
   const navigate = useNavigate();
   const { user, isAuthenticated, logout } = useAuth();
+  const location = useLocation();
   // سلّة هذا المتجر وحده — المعرّف من الموجّه إن مرّره، وإلا حين تُحمَّل بياناته
   const [cartScope, setCartScope] = useState<string | null>(propBusinessId || null);
-  const { cart, addToCart, removeFromCart, updateQuantity, clearCart, getCartCount } = useCart(cartScope);
+  const { cart, addToCart, removeFromCart, updateQuantity, clearCart, getCartCount, isInitialized: cartInitialized } = useCart(cartScope);
   const { favorites, toggleFavorite } = useFavorites();
   const { setThemeColors } = useTheme();
 
@@ -163,7 +165,13 @@ const StorePublicMenu: React.FC<StorePublicMenuProps> = ({
 
 
   const [cartOpen, setCartOpen] = useState(false);
-  const [favoritesOpen, setFavoritesOpen] = useState(false);
+  useEffect(() => {
+    const checkoutRequested = (location.state as { openCart?: boolean } | null)?.openCart;
+    if (!checkoutRequested || !cartInitialized) return;
+    if (cart.length > 0) setCartOpen(true);
+    navigate(location.pathname, { replace: true, state: null });
+  }, [cart.length, cartInitialized, location.pathname, location.state, navigate]);
+
   const [optionsProduct, setOptionsProduct] = useState<StorefrontProduct | null>(null);
   const optionsProductGroups = useMemo(
     () => parseProductOptions((optionsProduct as any)?.options),
@@ -697,9 +705,9 @@ const StorePublicMenu: React.FC<StorePublicMenuProps> = ({
     // «الكل» بلاطة مثل غيرها: في نمط البلاطات لا يوجد شريط يحمل خياراً
     // منفصلاً، فبلا هذه لا سبيل للعودة من قسم إلى كل المنتجات
     return named.length > 1
-      ? [{ id: 'all', name: t('كل المنتجات'), image: null, count: products.length }, ...named]
+      ? [{ id: 'all', name: t('كل المنتجات'), image: store?.allProductsImage || null, count: products.length }, ...named]
       : named;
-  }, [products, categories, language]);
+  }, [products, categories, language, store?.allProductsImage]);
 
   /**
    * المفضّلة **من هذا المتجر وحده**.
@@ -1170,9 +1178,9 @@ const StorePublicMenu: React.FC<StorePublicMenuProps> = ({
         activeCategory={navActiveCategory}
         onCategorySelect={setActiveCategory}
         cartCount={cartCount}
-        onCartClick={() => setCartOpen(true)}
+        onCartClick={() => navigate(getStorefrontPath(store?.slug || propBusinessSlug, 'cart'))}
         favoritesCount={favoriteProducts.length}
-        onFavoritesClick={() => setFavoritesOpen(true)}
+        onFavoritesClick={() => navigate(getStorefrontPath(store?.slug || propBusinessSlug, 'favorites'))}
         onAccountClick={() => setAccountOpen(true)}
         headerExtra={
           // اللغة والعملة قرارٌ واحد في ذهن الزبون — فزرٌّ واحد لهما
@@ -1643,17 +1651,6 @@ const StorePublicMenu: React.FC<StorePublicMenuProps> = ({
         onConfirm={confirmOptions}
       />
 
-      {/* ==================== المفضلة ==================== */}
-      <BottomSheet open={favoritesOpen} onClose={() => setFavoritesOpen(false)} title={t('المفضلة')}>
-        {favoriteProducts.length === 0 ? (
-          <div style={{ padding: '30px 10px', textAlign: 'center', color: sf.muted, fontSize: 13, lineHeight: 1.9 }}>{t('لم تضف شيئاً بعد.')}<br />{t('اضغط ♡ على أي منتج ليظهر هنا.')}</div>
-        ) : (
-          <div className="shop-grid" style={{ padding: '4px 0 14px' }}>
-            {favoriteProducts.map(renderProductCard)}
-          </div>
-        )}
-      </BottomSheet>
-
       {/* ==================== الحساب ==================== */}
       <BottomSheet
         open={accountOpen}
@@ -1688,7 +1685,7 @@ const StorePublicMenu: React.FC<StorePublicMenuProps> = ({
                 label={t('المفضلة')}
                 onClick={() => {
                   setAccountOpen(false);
-                  setFavoritesOpen(true);
+                  navigate(getStorefrontPath(store?.slug || propBusinessSlug, 'favorites'));
                 }}
               />
               <SheetAction
@@ -1729,7 +1726,7 @@ const StorePublicMenu: React.FC<StorePublicMenuProps> = ({
                 label={t('المفضلة')}
                 onClick={() => {
                   setAccountOpen(false);
-                  setFavoritesOpen(true);
+                  navigate(getStorefrontPath(store?.slug || propBusinessSlug, 'favorites'));
                 }}
               />
             </>

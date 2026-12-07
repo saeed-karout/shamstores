@@ -1,0 +1,2 @@
+ALTER TABLE `Store`
+ADD COLUMN `allProductsImage` VARCHAR(191) NULL;

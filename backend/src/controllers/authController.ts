@@ -4,6 +4,7 @@ import { Request, Response } from 'express';
 import { UserService } from '../services/user.service';
 import { generateToken } from '../config/auth';
 import { normalizeHandle, validateHandle, isHandleTaken } from '../services/storefrontIdentity.service';
+import { defaultBusinessSeoSettings } from '../services/seo.service';
 
 /**
  * اسم النشاط عند التسجيل — **بالإنجليزية إلزاماً**، ومنه يُبنى الرابط.
@@ -316,6 +317,7 @@ export const registerStore = async (
         phone: phone || null,
         userId: user.id,
         planId: '11111111-1111-1111-1111-111111111111',
+        seoSettings: defaultBusinessSeoSettings({ name: storeNames.name }),
         isActive: true,
         setupCompleted: false
       }

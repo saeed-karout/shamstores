@@ -1,6 +1,7 @@
 // backend/src/services/store.service.ts
 
 import prisma from './prisma';
+import { defaultBusinessSeoSettings } from './seo.service';
 
 export class StoreService {
   static async findById(id: string) {
@@ -69,6 +70,7 @@ export class StoreService {
         description: data.description,
         logo: data.logo,
         coverImage: data.coverImage,
+        seoSettings: defaultBusinessSeoSettings(data),
         subdomain: data.subdomain,
         primaryColor: data.primaryColor,
         secondaryColor: data.secondaryColor,

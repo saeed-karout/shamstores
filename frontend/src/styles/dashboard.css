@@ -183,6 +183,13 @@
 }
 .ss-side-link.active svg { opacity: 1; }
 .ss-side-link span { flex: 1; min-width: 0; }
+.ss-side-link.is-locked,
+.ss-tab.is-locked {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+.ss-side-link.is-locked:hover { background: transparent; color: rgba(255, 255, 255, 0.82); }
+.ss-locked-icon { flex-shrink: 0; opacity: 0.9; }
 
 .ss-side-plan {
   margin: 16px 0 4px; /* داخل القائمة المتمرّرة: لا يقتطع من روابطها على الشاشات القصيرة */
@@ -362,6 +369,7 @@
 }
 .ss-tab.active { color: var(--d-green); }
 .ss-tab.active .ss-tab-ico { background: #e5f3d0; }
+.ss-tab.is-locked { color: var(--d-muted); }
 
 /* على الجوال: مساحةٌ تحت المحتوى لشريط التبويب */
 @media (max-width: 1023.98px) {

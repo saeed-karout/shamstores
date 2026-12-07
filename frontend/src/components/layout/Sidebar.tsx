@@ -44,7 +44,8 @@ import {
   IoGrid,
   IoChatbubblesOutline,
   IoShieldCheckmark,
-  IoHelpBuoy
+  IoHelpBuoy,
+  IoLockClosed
 } from 'react-icons/io5';
 import { BrandLogo } from '../marketing/Brand';
 import { useBusinessSummary } from '../../hooks/useBusinessSummary';
@@ -73,6 +74,10 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, onOpen }) => {
   const isPaidPlan = (currentPlan?.price || 0) > 0 && currentPlan?.name !== 'free' && currentPlan?.slug !== 'free';
   const hasInventory = permissions.checkPermission('inventory') || isPaidPlan;
   const hasStaff = permissions.canViewStaff;
+  const gatedItem = <T extends object>(item: T, available: boolean) => ({
+    ...item,
+    locked: !available
+  });
 
   const handleLogout = () => {
     // ⚠️ كان هنا `localStorage.clear()` — يمحو **كل** تخزين النطاق لا الجلسة
@@ -144,12 +149,12 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, onOpen }) => {
       { path: '/dashboard', icon: IoHome, label: 'الرئيسية' },
       { path: '/menu', icon: IoFastFood, label: 'القائمة' },
     ];
-    if (hasOnlineOrders) items.push({ path: '/orders', icon: IoReceipt, label: 'الطلبات' });
-    if (hasTableQr) items.push({ path: '/tables', icon: IoRestaurant, label: 'الطاولات' });
-    if (hasTableQr) items.push({ path: '/qr-codes', icon: IoQrCode, label: 'رموز QR' });
-    if (hasCoupons) items.push({ path: '/coupons', icon: IoPricetag, label: 'الكوبونات' });
-    if (hasStaff) items.push({ path: '/staff', icon: IoPeople, label: 'موظفي المطعم' });
-    if (hasAnalytics) items.push({ path: '/analytics', icon: IoStatsChart, label: 'الإحصائيات' });
+    items.push(gatedItem({ path: '/orders', icon: IoReceipt, label: 'الطلبات' }, hasOnlineOrders));
+    items.push(gatedItem({ path: '/tables', icon: IoRestaurant, label: 'الطاولات' }, hasTableQr));
+    items.push(gatedItem({ path: '/qr-codes', icon: IoQrCode, label: 'رموز QR' }, hasTableQr));
+    items.push(gatedItem({ path: '/coupons', icon: IoPricetag, label: 'الكوبونات' }, hasCoupons));
+    items.push(gatedItem({ path: '/staff', icon: IoPeople, label: 'موظفي المطعم' }, hasStaff));
+    items.push(gatedItem({ path: '/analytics', icon: IoStatsChart, label: 'الإحصائيات' }, hasAnalytics));
     items.push({ path: '/restaurant/customers', icon: IoPeople, label: 'الزبائن', badge: 'جديد' });
     items.push({ path: '/restaurant/comments', icon: IoChatbubblesOutline, label: 'التعليقات', badge: 'جديد' });
     items.push({ path: '/restaurant/campaigns', icon: IoMegaphone, label: 'حملات الزبائن', badge: 'جديد' });
@@ -159,14 +164,13 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, onOpen }) => {
     items.push({ path: '/restaurant/affiliates', icon: IoTrendingUp, label: 'المسوّقون', badge: 'جديد' });
     items.push({ path: '/finance', icon: IoWallet, label: 'القسم المالي', badge: 'جديد' });
     items.push({ path: '/restaurant/cod-settlement', icon: IoCash, label: 'تسوية التحصيل', badge: 'جديد' });
-    if (hasDelivery) items.push({ path: '/delivery', icon: IoNavigate, label: 'طلبات التوصيل' });
-    if (hasDelivery) items.push({ path: '/drivers', icon: IoCar, label: 'السائقين' });
-    if (hasMarketing) items.push({ path: '/marketing', icon: IoMegaphone, label: 'التسويق', badge: 'جديد' });
+    items.push(gatedItem({ path: '/delivery', icon: IoNavigate, label: 'طلبات التوصيل' }, hasDelivery));
+    items.push(gatedItem({ path: '/drivers', icon: IoCar, label: 'السائقين' }, hasDelivery));
+    items.push(gatedItem({ path: '/marketing', icon: IoMegaphone, label: 'التسويق', badge: 'جديد' }, hasMarketing));
     // الميزات تظهر لكل الخطط بما فيها المجانية.
     //
-    // بقية المداخل مشروطة بالاستحقاق فتختفي كلياً عمّن لا يملكها — فلا يعرف
-    // صاحب الخطة المجانية أن الكوبونات موجودة أصلاً. وميزة مخفيّة لا تُباع:
-    // إخفاؤها يحمي الواجهة من الفوضى ويكلّف كل فرصة ترقية.
+    // تبقى المداخل المدفوعة ظاهرةً ومقفلةً عند غياب الاستحقاق كي يعرف
+    // صاحب الخطة ما يمكن فتحه بالترقية.
     items.push({ path: '/features', icon: IoSparkles, label: 'الميزات', badge: 'جديد' });
     items.push({ path: '/plans', icon: IoRocket, label: 'الخطط' });
     items.push({ path: '/verification', icon: IoShieldCheckmark, label: 'توثيق النشاط', badge: 'جديد' });
@@ -182,11 +186,11 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, onOpen }) => {
       { path: '/dashboard', icon: IoHome, label: 'الرئيسية' },
       { path: '/store/products', icon: IoBagOutline, label: 'المنتجات' },
     ];
-    if (hasInventory) items.push({ path: '/store/inventory', icon: IoStatsChart, label: 'المخزون' });
-    if (hasOnlineOrders) items.push({ path: '/store/orders', icon: IoReceipt, label: 'الطلبات' });
-    if (hasCoupons) items.push({ path: '/store/coupons', icon: IoPricetag, label: 'الكوبونات' });
-    if (hasStaff) items.push({ path: '/store/staff', icon: IoPeople, label: 'موظفي المتجر' });
-    if (hasAnalytics) items.push({ path: '/store/analytics', icon: IoStatsChart, label: 'الإحصائيات' });
+    items.push(gatedItem({ path: '/store/inventory', icon: IoStatsChart, label: 'المخزون' }, hasInventory));
+    items.push(gatedItem({ path: '/store/orders', icon: IoReceipt, label: 'الطلبات' }, hasOnlineOrders));
+    items.push(gatedItem({ path: '/store/coupons', icon: IoPricetag, label: 'الكوبونات' }, hasCoupons));
+    items.push(gatedItem({ path: '/store/staff', icon: IoPeople, label: 'موظفي المتجر' }, hasStaff));
+    items.push(gatedItem({ path: '/store/analytics', icon: IoStatsChart, label: 'الإحصائيات' }, hasAnalytics));
     items.push({ path: '/store/customers', icon: IoPeople, label: 'الزبائن', badge: 'جديد' });
     items.push({ path: '/store/comments', icon: IoChatbubblesOutline, label: 'التعليقات', badge: 'جديد' });
     items.push({ path: '/store/campaigns', icon: IoMegaphone, label: 'حملات الزبائن', badge: 'جديد' });
@@ -196,10 +200,10 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, onOpen }) => {
     items.push({ path: '/store/affiliates', icon: IoTrendingUp, label: 'المسوّقون', badge: 'جديد' });
     items.push({ path: '/finance', icon: IoWallet, label: 'القسم المالي', badge: 'جديد' });
     items.push({ path: '/store/cod-settlement', icon: IoCash, label: 'تسوية التحصيل', badge: 'جديد' });
-    if (hasOnlineOrders) items.push({ path: '/store/delivery', icon: IoNavigate, label: 'طلبات التوصيل' });
-    if (hasOnlineOrders) items.push({ path: '/store/drivers', icon: IoCar, label: 'السائقين' });
-    if (hasTableQr) items.push({ path: '/store/qr-codes', icon: IoQrCode, label: 'رموز QR' });
-    if (hasMarketing) items.push({ path: '/store/marketing', icon: IoMegaphone, label: 'التسويق', badge: 'جديد' });
+    items.push(gatedItem({ path: '/store/delivery', icon: IoNavigate, label: 'طلبات التوصيل' }, hasOnlineOrders));
+    items.push(gatedItem({ path: '/store/drivers', icon: IoCar, label: 'السائقين' }, hasOnlineOrders));
+    items.push(gatedItem({ path: '/store/qr-codes', icon: IoQrCode, label: 'رموز QR' }, hasTableQr));
+    items.push(gatedItem({ path: '/store/marketing', icon: IoMegaphone, label: 'التسويق', badge: 'جديد' }, hasMarketing));
     items.push({ path: '/features', icon: IoSparkles, label: 'الميزات', badge: 'جديد' });
     items.push({ path: '/store/plans', icon: IoRocket, label: 'الخطط' });
     items.push({ path: '/verification', icon: IoShieldCheckmark, label: 'توثيق النشاط', badge: 'جديد' });
@@ -306,16 +310,29 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, onOpen }) => {
             <div key={group.title || 'main'} className="ss-side-group">
               {group.title && <div className="ss-side-group-title">{group.title}</div>}
               {group.items.map((item) => (
-                <NavLink
-                  key={item.path}
-                  to={item.path}
-                  end={item.path === '/dashboard' || item.path === '/admin'}
-                  onClick={onClose}
-                  className="ss-side-link"
-                >
-                  <item.icon size={19} aria-hidden="true" />
-                  <span>{item.label}</span>
-                </NavLink>
+                item.locked ? (
+                  <div
+                    key={item.path}
+                    className="ss-side-link is-locked"
+                    aria-disabled="true"
+                    title="هذه الميزة غير متاحة في خطتك الحالية. راجع صفحة الخطط للترقية."
+                  >
+                    <item.icon size={19} aria-hidden="true" />
+                    <span>{item.label}</span>
+                    <IoLockClosed className="ss-locked-icon" size={14} aria-hidden="true" />
+                  </div>
+                ) : (
+                  <NavLink
+                    key={item.path}
+                    to={item.path}
+                    end={item.path === '/dashboard' || item.path === '/admin'}
+                    onClick={onClose}
+                    className="ss-side-link"
+                  >
+                    <item.icon size={19} aria-hidden="true" />
+                    <span>{item.label}</span>
+                  </NavLink>
+                )
               ))}
             </div>
           ))}
@@ -347,13 +364,25 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, onOpen }) => {
         </div>
       </aside>
 
-      {/* شريط الجوال: أهمّ أربع شاشات متاحة لهذا الحساب، والبقيّة خلف «المزيد» */}
+      {/* شريط الجوال: أهمّ أربع شاشات، والمقفلة منها ظاهرة بعلامة القفل */}
       <nav className="ss-tabbar" aria-label="التنقّل السريع">
         {tabItems.map((item) => (
-          <NavLink key={item.path} to={item.path} end={item.path === '/dashboard' || item.path === '/admin'} className="ss-tab" onClick={onClose}>
-            <span className="ss-tab-ico"><item.icon size={21} aria-hidden="true" /></span>
-            <span>{item.short || item.label}</span>
-          </NavLink>
+          item.locked ? (
+            <div
+              key={item.path}
+              className="ss-tab is-locked"
+              aria-disabled="true"
+              title="هذه الميزة غير متاحة في خطتك الحالية. راجع صفحة الخطط للترقية."
+            >
+              <span className="ss-tab-ico"><item.icon size={21} aria-hidden="true" /></span>
+              <span>{item.short || item.label} <IoLockClosed className="ss-locked-icon" size={11} aria-hidden="true" /></span>
+            </div>
+          ) : (
+            <NavLink key={item.path} to={item.path} end={item.path === '/dashboard' || item.path === '/admin'} className="ss-tab" onClick={onClose}>
+              <span className="ss-tab-ico"><item.icon size={21} aria-hidden="true" /></span>
+              <span>{item.short || item.label}</span>
+            </NavLink>
+          )
         ))}
         <button type="button" className={`ss-tab ${isOpen ? 'active' : ''}`} onClick={isOpen ? onClose : onOpen} aria-expanded={isOpen}>
           <span className="ss-tab-ico"><IoGrid size={20} aria-hidden="true" /></span>

@@ -118,7 +118,7 @@ const ReorderToggle: React.FC<{
 );
 
 const StoreProductsPage: React.FC = () => {
-  const { store, loading: storeLoading } = useStore();
+  const { store, loading: storeLoading, updateStore } = useStore();
   const permissions = usePermissions();
   const { isSuperAdmin, isStoreOwner, isStaff } = useAuth();
 
@@ -164,6 +164,8 @@ const StoreProductsPage: React.FC = () => {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [uploading, setUploading] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [allProductsImageDraft, setAllProductsImageDraft] = useState('');
+  const [savingAllProductsImage, setSavingAllProductsImage] = useState(false);
 
   const [categoryForm, setCategoryForm] = useState({
     parentId: '',
@@ -203,6 +205,10 @@ const StoreProductsPage: React.FC = () => {
     depositType: '' as DepositKind,
     depositValue: '',
   });
+
+  useEffect(() => {
+    setAllProductsImageDraft(store?.allProductsImage || '');
+  }, [store?.id, store?.allProductsImage]);
 
   useEffect(() => {
     if (store?.id && !selectedBranchId) {
@@ -316,14 +322,19 @@ const StoreProductsPage: React.FC = () => {
           branchLabel: branch.label,
         }));
 
-        const productsData = extractData(productsResponse).map((product: any) => ({
-          ...product,
-          branchName: branch.name,
-          branchLabel: branch.label,
-          price: typeof product.price === 'string' ? parseFloat(product.price) : product.price,
-          originalPrice: (product as any).originalPrice ?? null,
-          stock: typeof product.stock === 'string' ? parseInt(product.stock) : product.stock,
-        }));
+        const productsData = extractData(productsResponse).map((product: any) => {
+          const images = Array.isArray(product.images) ? product.images : [];
+          return {
+            ...product,
+            branchName: branch.name,
+            branchLabel: branch.label,
+            price: typeof product.price === 'string' ? parseFloat(product.price) : product.price,
+            originalPrice: product.originalPrice ?? null,
+            stock: typeof product.stock === 'string' ? parseInt(product.stock) : product.stock,
+            images,
+            imageUrl: product.imageUrl || images[0] || '',
+          };
+        });
 
         return { branch, categoriesData, productsData };
       }));
@@ -397,7 +408,7 @@ const StoreProductsPage: React.FC = () => {
         price: product.price.toString(),
         originalPrice: (product as any).originalPrice?.toString() || '',
         isPopular: (product as any).isPopular === true,
-        images: Array.isArray((product as any).images)
+        images: Array.isArray((product as any).images) && (product as any).images.length > 0
           ? (product as any).images
           : (product.imageUrl ? [product.imageUrl] : []),
         imageUrl: product.imageUrl || '',
@@ -528,7 +539,7 @@ const StoreProductsPage: React.FC = () => {
     }
   };
 
-  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>, type: 'category' | 'product') => {
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>, type: 'category' | 'product' | 'allProducts') => {
     const file = e.target.files?.[0];
     if (!file) return;
     const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
@@ -536,15 +547,32 @@ const StoreProductsPage: React.FC = () => {
     if (file.size > 10 * 1024 * 1024) { toast.error('حجم الصورة يجب أن يكون أقل من 10 ميجابايت'); e.target.value = ''; return; }
     setUploading(true);
     try {
-      const response = await api.upload<{ imageUrl: string }>('/upload', file, type === 'category' ? 'categories' : 'products');
+      const response = await api.upload<{ imageUrl: string }>('/upload', file, type === 'product' ? 'products' : 'categories');
       if (type === 'category') setCategoryForm({ ...categoryForm, image: response.imageUrl });
-      else setProductForm({ ...productForm, imageUrl: response.imageUrl });
+      else if (type === 'product') setProductForm({ ...productForm, imageUrl: response.imageUrl });
+      else setAllProductsImageDraft(response.imageUrl);
       toast.success('تم رفع الصورة بنجاح');
     } catch (error: any) {
       toast.error(error.response?.data?.error || 'فشل رفع الصورة');
     } finally {
       setUploading(false);
       e.target.value = '';
+    }
+  };
+
+  const saveAllProductsImage = async () => {
+    if (!store || selectedBranchId !== store.id) {
+      toast.error('يمكن تعديل صورة المتجر الرئيسي من حسابه فقط');
+      return;
+    }
+
+    setSavingAllProductsImage(true);
+    try {
+      await updateStore({ storeId: store.id, allProductsImage: allProductsImageDraft || null });
+    } catch (error) {
+      console.error('Failed to save all-products category image:', error);
+    } finally {
+      setSavingAllProductsImage(false);
     }
   };
 
@@ -700,6 +728,49 @@ const StoreProductsPage: React.FC = () => {
             )}
           </header>
 
+          {(isSuperAdmin || isStoreOwner) && selectedBranchId === store?.id && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', padding: 12, marginBottom: 14, border: `1px solid ${dynamicColors.border}`, borderRadius: 12 }}>
+              <span className="pc-cat-thumb">
+                {allProductsImageDraft
+                  ? <img src={getImageUrl(allProductsImageDraft)} alt="" />
+                  : <IoLayersOutline size={18} />}
+              </span>
+              <div style={{ flex: '1 1 190px' }}>
+                <b style={{ display: 'block', color: dynamicColors.text }}>صورة فئة «كل المنتجات»</b>
+                <small style={{ color: dynamicColors.muted }}>تظهر على بلاطة عرض جميع منتجات المتجر في واجهة الزبائن.</small>
+              </div>
+              <label className="pc-link" style={{ cursor: uploading ? 'wait' : 'pointer' }}>
+                <IoCloudUpload size={16} /> اختيار صورة
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => handleImageUpload(e, 'allProducts')}
+                  disabled={uploading || savingAllProductsImage}
+                  style={{ display: 'none' }}
+                />
+              </label>
+              {allProductsImageDraft && (
+                <button
+                  type="button"
+                  className="pc-act is-danger"
+                  onClick={() => setAllProductsImageDraft('')}
+                  disabled={uploading || savingAllProductsImage}
+                  aria-label="إزالة صورة كل المنتجات"
+                >
+                  <IoTrash size={16} />
+                </button>
+              )}
+              <button
+                type="button"
+                className="ss-btn ss-btn-primary"
+                onClick={saveAllProductsImage}
+                disabled={uploading || savingAllProductsImage || allProductsImageDraft === (store?.allProductsImage || '')}
+              >
+                {savingAllProductsImage ? 'جاري الحفظ...' : 'حفظ الصورة'}
+              </button>
+            </div>
+          )}
+
           {reordering === 'categories' ? (
             <ReorderList
               items={categories.map(
@@ -818,8 +889,8 @@ const StoreProductsPage: React.FC = () => {
               return (
                 <article key={product.id} className={`pc-card ${product.isAvailable ? '' : 'is-hidden'}`}>
                   <div className="pc-media">
-                    {product.imageUrl ? (
-                      <img src={getImageUrl(product.imageUrl)} alt={product.name} loading="lazy" />
+                    {(product.imageUrl || product.images?.[0]) ? (
+                      <img src={getImageUrl(product.imageUrl || product.images?.[0])} alt={product.name} loading="lazy" />
                     ) : (
                       <span className="pc-noimg"><IoImage size={30} /> بلا صورة</span>
                     )}
@@ -1007,16 +1078,15 @@ const StoreProductsPage: React.FC = () => {
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             <div>
               <label style={dynamicLabelStyle}>السعر (ل.س) <span style={{ color: staticColors.red }}>*</span></label>
-              <input type="number" step="0.01" min="0" value={productForm.price} onChange={(e) => setProductForm({ ...productForm, price: e.target.value })} style={dynamicInputStyle} placeholder="0.00" />
+              <input type="text" inputMode="decimal" value={productForm.price} onChange={(e) => setProductForm({ ...productForm, price: e.target.value })} style={dynamicInputStyle} placeholder="0.00" />
             </div>
             <div>
               {/* السعر **قبل** الخصم لا بعده: price هو ما يُحصَّل دائماً،
                   فلا يحتاج أي موضع قراءة للسعر أن يعرف بوجود خصم أصلاً. */}
               <label style={dynamicLabelStyle}>السعر قبل الخصم (ل.س)</label>
               <input
-                type="number"
-                step="1"
-                min="0"
+                type="text"
+                inputMode="decimal"
                 value={productForm.originalPrice}
                 onChange={(e) => setProductForm({ ...productForm, originalPrice: e.target.value })}
                 style={dynamicInputStyle}
@@ -1108,7 +1178,7 @@ const StoreProductsPage: React.FC = () => {
             </div>
             <MultiImageUploader
               value={productForm.images}
-              onChange={(images) => setProductForm({ ...productForm, images })}
+              onChange={(images) => setProductForm((current) => ({ ...current, images, imageUrl: images[0] || '' }))}
               entityType="products"
               entityId={productForm.storeId || selectedBranchId}
               colors={{
@@ -1127,6 +1197,7 @@ const StoreProductsPage: React.FC = () => {
             <ProductOptionsEditor
               value={productForm.options}
               onChange={(options) => setProductForm({ ...productForm, options })}
+              storeId={productForm.storeId || selectedBranchId}
               productImages={productForm.images}
               colors={{
                 card: dynamicColors.card,

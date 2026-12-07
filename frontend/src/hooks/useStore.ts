@@ -25,6 +25,7 @@ export interface Store {
   phone: string;
   logo?: string;
   coverImage?: string;
+  allProductsImage?: string | null;
   description?: string;
   address?: string;
   latitude?: number;

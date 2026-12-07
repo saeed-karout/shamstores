@@ -59,20 +59,23 @@ export const fetchSeo = async (slug, waitUntil, env, productId) => {
 const absolute = (url, origin) => {
   if (!url) return null;
   if (/^https?:\/\//i.test(url)) return url;
-  return `${origin}/${String(url).replace(/^\/+/, '')}`;
+  const path = String(url).replace(/^\/+/, '');
+  const base = /^uploads\//i.test(path) ? API_ORIGIN : origin;
+  return `${base}/${path}`;
 };
 
 /** بيانات المنتج المنظَّمة — السعر والتوفّر والتقييم الحقيقيّ إن وُجد */
 export const buildProductJsonLd = (data, pageUrl) => {
   const product = data.product;
   const currency = data.currency === 'USD' ? 'USD' : 'SYP';
+  const origin = new URL(pageUrl).origin;
   return {
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: product.name,
     url: pageUrl,
     ...(product.description ? { description: clamp(product.description, 300) } : {}),
-    ...(product.image ? { image: product.image } : {}),
+    ...(product.image ? { image: absolute(product.image, origin) } : {}),
     ...(product.sku ? { sku: product.sku } : {}),
     brand: { '@type': 'Brand', name: data.name },
     ...(product.price > 0
@@ -116,15 +119,20 @@ export const resolveHost = async (host, waitUntil, env) => {
  * المنتجات في نصٍّ مخفيّ، وهو ما يُعاقَب عليه.
  */
 export const buildJsonLd = (data, pageUrl) => {
+  const seo = data.seo || {};
   const currency = data.currency === 'USD' ? 'USD' : 'SYP';
 
   const business = {
     '@context': 'https://schema.org',
-    '@type': data.type === 'restaurant' ? 'Restaurant' : 'Store',
+    '@type': data.type === 'restaurant' ? 'Restaurant' : 'OnlineStore',
     name: data.name,
     url: pageUrl,
-    ...(data.description ? { description: clamp(data.description, 300) } : {}),
-    ...(data.logo ? { image: data.logo } : {})
+    ...(seo.description || data.description
+      ? { description: clamp(seo.description || data.description, 300) }
+      : {}),
+    ...(seo.image || data.cover || data.logo
+      ? { image: absolute(seo.image || data.cover || data.logo, new URL(pageUrl).origin) }
+      : {})
   };
 
   const items = (data.products || []).filter((p) => p?.name);
@@ -143,7 +151,7 @@ export const buildJsonLd = (data, pageUrl) => {
         item: {
           '@type': 'Product',
           name: product.name,
-          ...(product.image ? { image: product.image } : {}),
+          ...(product.image ? { image: absolute(product.image, new URL(pageUrl).origin) } : {}),
           offers: {
             '@type': 'Offer',
             price: product.price,
@@ -190,8 +198,8 @@ export const buildFallbackHtml = (data, pageUrl) => {
     `font-family:system-ui,-apple-system,'Segoe UI',sans-serif">` +
     `<div style="max-width:640px;margin:0 auto">` +
     `<h1 style="font-size:22px;margin:0 0 10px">${escapeHtml(data.name)}</h1>` +
-    (data.description
-      ? `<p style="color:${muted};line-height:1.9;margin:0 0 18px">${escapeHtml(clamp(data.description, 300))}</p>`
+    ((data.seo && data.seo.description) || data.description
+      ? `<p style="color:${muted};line-height:1.9;margin:0 0 18px">${escapeHtml(clamp((data.seo && data.seo.description) || data.description, 300))}</p>`
       : '') +
     (items.length
       ? `<h2 style="font-size:16px;margin:22px 0 8px">${data.type === 'restaurant' ? 'من القائمة' : 'من المنتجات'}</h2>` +
@@ -239,7 +247,8 @@ export const injectSeo = (response, data, pageUrl, originForFallbackIcon) => {
   const businessTitle =
     seo.title ||
     `${data.name} — ${data.type === 'restaurant' ? 'قائمة الطعام والطلب أونلاين' : 'تسوّق أونلاين'}`;
-  const title = product ? `${product.name} | ${data.name}` : businessTitle;
+  const productTitle = product?.seoTitle || `${product?.name || ''} | ${data.name}`;
+  const title = product ? productTitle : businessTitle;
 
   const businessDescription =
     seo.description ||
@@ -258,8 +267,8 @@ export const injectSeo = (response, data, pageUrl, originForFallbackIcon) => {
   const image =
     absolute(product?.image, originForFallbackIcon) ||
     absolute(seo.image, originForFallbackIcon) ||
-    data.cover ||
-    data.logo ||
+    absolute(data.cover, originForFallbackIcon) ||
+    absolute(data.logo, originForFallbackIcon) ||
     `${originForFallbackIcon}/icons/icon-512.png`;
 
   // أيقونة التبويب: ما اختاره التاجر، وإلا شعاره — لا شعار المنصّة
@@ -284,7 +293,13 @@ export const injectSeo = (response, data, pageUrl, originForFallbackIcon) => {
     .on('meta[name="apple-mobile-web-app-title"]', new SetContent(data.name))
     .on('meta[name="twitter:title"]', new SetContent(title))
     .on('meta[name="twitter:description"]', new SetContent(description))
-    .on('meta[name="twitter:image"]', new SetContent(image));
+    .on('meta[name="twitter:image"]', new SetContent(image))
+    .on('script[type="application/ld+json"]', {
+      element(element) {
+        // index.html describes Sham Stores; storefronts must expose only their own entity.
+        element.remove();
+      }
+    });
 
   // كلمات المنصّة المفتاحية لا تخصّ متجراً — تُستبدل بكلماته أو تُحذف
   rewriter = rewriter.on('meta[name="keywords"]', {

@@ -88,13 +88,16 @@ export const createCategory = async (
       return;
     }
 
-    const { name, description, position } = req.body;
+    const { name, nameEn, description, descriptionEn, image, position } = req.body;
 
     const category = await prisma.category.create({
       data: {
         restaurantId,
         name,
+        nameEn: nameEn || null,
         description: description || null,
+        descriptionEn: descriptionEn || null,
+        image: image || null,
         position: position || 0,
         isActive: true
       }
@@ -124,7 +127,7 @@ export const updateCategory = async (
     }
 
     const { id } = req.params;
-    const { name, description, position, isActive } = req.body;
+    const { name, nameEn, description, descriptionEn, image, position, isActive } = req.body;
 
     const category = await prisma.category.findFirst({
       where: { id, restaurantId }
@@ -138,8 +141,11 @@ export const updateCategory = async (
     const updatedCategory = await prisma.category.update({
       where: { id },
       data: {
-        name: name || category.name,
+        name: name !== undefined ? name : category.name,
+        nameEn: nameEn !== undefined ? nameEn || null : category.nameEn,
         description: description !== undefined ? description : category.description,
+        descriptionEn: descriptionEn !== undefined ? descriptionEn : category.descriptionEn,
+        image: image !== undefined ? image || null : category.image,
         position: position !== undefined ? position : category.position,
         isActive: isActive !== undefined ? isActive : category.isActive
       }

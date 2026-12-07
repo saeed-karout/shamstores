@@ -55,6 +55,7 @@ interface Props {
   value: OptionGroup[];
   onChange: (groups: OptionGroup[]) => void;
   colors: Palette;
+  storeId?: string;
   currencyLabel?: string;
   /**
    * صور المنتج المرفوعة — تُربط بها قيم اللون.
@@ -88,12 +89,14 @@ const ProductOptionsEditor: React.FC<Props> = ({
   value,
   onChange,
   colors: C,
+  storeId,
   currencyLabel = 'ل.س',
   productImages = []
 }) => {
   const [newValue, setNewValue] = useState<Record<number, string>>({});
   const [paletteColors, setPaletteColors] = useState<PaletteColor[]>([]);
   const [selectedColorIds, setSelectedColorIds] = useState<Record<number, string>>({});
+  const [priceDeltaDrafts, setPriceDeltaDrafts] = useState<Record<string, string>>({});
   // أي قيمة يُختار لها صورة الآن — «فهرس المجموعة:فهرس القيمة»
   const [picking, setPicking] = useState<string | null>(null);
 
@@ -101,7 +104,7 @@ const ProductOptionsEditor: React.FC<Props> = ({
 
   useEffect(() => {
     let active = true;
-    api.get<PaletteColor[]>('/colors')
+    api.get<PaletteColor[]>('/colors', storeId ? { storeId } : undefined)
       .then((colors) => {
         if (active) setPaletteColors(Array.isArray(colors) ? colors : []);
       })
@@ -110,7 +113,7 @@ const ProductOptionsEditor: React.FC<Props> = ({
         if (active) toast.error('تعذّر تحميل ألوان المتجر');
       });
     return () => { active = false; };
-  }, []);
+  }, [storeId]);
 
   const update = (index: number, patch: Partial<OptionGroup>) => {
     onChange(groups.map((group, i) => (i === index ? { ...group, ...patch } : group)));
@@ -355,15 +358,33 @@ const ProductOptionsEditor: React.FC<Props> = ({
                 <label style={{ display: 'flex', alignItems: 'center', gap: 5, color: C.muted, fontSize: 10.5 }}>
                   فرق السعر
                   <input
-                    type="number"
-                    step="any"
-                    value={item.priceDelta ?? 0}
+                    type="text"
+                    inputMode="decimal"
+                    value={priceDeltaDrafts[`${index}:${valueIndex}`] ?? String(item.priceDelta ?? 0)}
+                    onFocus={(e) => {
+                      e.currentTarget.select();
+                      setPriceDeltaDrafts((drafts) => ({
+                        ...drafts,
+                        [`${index}:${valueIndex}`]: String(item.priceDelta ?? 0)
+                      }));
+                    }}
                     onChange={(e) => {
                       const raw = e.target.value;
-                      const priceDelta = raw === '' ? 0 : Number(raw);
-                      if (!Number.isFinite(priceDelta)) return;
-                      update(index, {
-                        values: group.values.map((v, i) => i === valueIndex ? { ...v, priceDelta } : v)
+                      setPriceDeltaDrafts((drafts) => ({ ...drafts, [`${index}:${valueIndex}`]: raw }));
+                    }}
+                    onBlur={() => {
+                      const key = `${index}:${valueIndex}`;
+                      const raw = priceDeltaDrafts[key] ?? String(item.priceDelta ?? 0);
+                      const priceDelta = raw.trim() === '' ? 0 : Number(raw);
+                      if (Number.isFinite(priceDelta)) {
+                        update(index, {
+                          values: group.values.map((v, i) => i === valueIndex ? { ...v, priceDelta } : v)
+                        });
+                      }
+                      setPriceDeltaDrafts((drafts) => {
+                        const next = { ...drafts };
+                        delete next[key];
+                        return next;
                       });
                     }}
                     aria-label={`فرق السعر لـ ${item.label}`}

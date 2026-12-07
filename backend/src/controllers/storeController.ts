@@ -16,7 +16,7 @@ import bcrypt from 'bcrypt';
 import r2ImagesService from '../services/r2ImagesService';
 import slugify from '../utils/slugify';
 import { sanitizeTrackingSettings, publicTracking } from '../services/tracking.service';
-import { sanitizeSeoSettings, resolveBusinessSeo } from '../services/seo.service';
+import { defaultBusinessSeoSettings, sanitizeSeoSettings, resolveBusinessSeo } from '../services/seo.service';
 import { toPublicProduct } from '../services/publicProduct.service';
 import { publicCheckoutOptions, applyDepositInput } from '../services/checkoutExtras.service';
 import { releaseStockAlerts } from '../services/stockAlert.service';
@@ -484,6 +484,16 @@ export const createStoreBranch = async (req: AuthRequest, res: Response): Promis
         phone: phone || null,
         userId: branchUser.id,
         planId: currentStore.planId,
+        description: currentStore.description,
+        logo: currentStore.logo,
+        coverImage: currentStore.coverImage,
+        allProductsImage: currentStore.allProductsImage,
+        seoSettings: defaultBusinessSeoSettings({
+          name: name.trim(),
+          description: currentStore.description,
+          logo: currentStore.logo,
+          coverImage: currentStore.coverImage
+        }),
         primaryColor: currentStore.primaryColor,
         secondaryColor: currentStore.secondaryColor,
         backgroundColor: currentStore.backgroundColor,
@@ -537,7 +547,7 @@ export const updateProfile = async (req: AuthRequest, res: Response): Promise<vo
       whatsapp, instagram, facebook, tiktok,
       deliverySettings, paymentSettings, notificationSettings, enabledLanguages,
       enabledCurrencies, pwaShortName, nameEn, descriptionEn, storefrontDesign, seoSettings, trackingSettings,
-      isActive 
+      allProductsImage, isActive
     } = req.body;
     
     console.log('🎨 Updating store colors:', {
@@ -554,6 +564,9 @@ export const updateProfile = async (req: AuthRequest, res: Response): Promise<vo
     if (address !== undefined) updateData.address = address;
     if (description !== undefined) updateData.description = description;
     if (descriptionEn !== undefined) updateData.descriptionEn = descriptionEn || null;
+    if (allProductsImage !== undefined) {
+      updateData.allProductsImage = String(allProductsImage || '').trim().slice(0, 191) || null;
+    }
     
     if (primaryColor !== undefined) updateData.primaryColor = primaryColor;
     if (secondaryColor !== undefined) updateData.secondaryColor = secondaryColor;
@@ -1104,7 +1117,7 @@ export const createCategory = async (req: AuthRequest, res: Response): Promise<v
       return;
     }
     
-    const { name, nameEn, description, image, position, parentId } = req.body;
+    const { name, nameEn, description, descriptionEn, image, position, parentId } = req.body;
     if (!name) {
       res.status(400).json({ success: false, error: 'اسم الفئة مطلوب' });
       return;
@@ -1116,6 +1129,7 @@ export const createCategory = async (req: AuthRequest, res: Response): Promise<v
         name,
         nameEn: nameEn || null,
         description: description || null,
+        descriptionEn: descriptionEn || null,
         image: image || null,
         position: position || 0,
         // الأب يمرّ بالتحقّق: نفس النشاط، ومستويان لا ثلاثة
@@ -1151,12 +1165,13 @@ export const updateCategory = async (req: AuthRequest, res: Response): Promise<v
       return;
     }
     
-    const { name, nameEn, description, image, position, isActive, parentId } = req.body;
+    const { name, nameEn, description, descriptionEn, image, position, isActive, parentId } = req.body;
     const updateData: any = {};
     if (name !== undefined) updateData.name = name;
-    if (nameEn !== undefined) updateData.nameEn = nameEn;
-    if (description !== undefined) updateData.description = description;
-    if (image !== undefined) updateData.image = image;
+    if (nameEn !== undefined) updateData.nameEn = nameEn || null;
+    if (description !== undefined) updateData.description = description || null;
+    if (descriptionEn !== undefined) updateData.descriptionEn = descriptionEn || null;
+    if (image !== undefined) updateData.image = image || null;
     if (position !== undefined) updateData.position = position;
     if (isActive !== undefined) updateData.isActive = isActive;
     if (parentId !== undefined) {
@@ -2252,6 +2267,7 @@ export const getPublicStore = async (req: Request, res: Response) => {
         type: 'store',
         logo: store.logo,
         coverImage: store.coverImage,
+        allProductsImage: store.allProductsImage,
         description: store.description,
         address: store.address,
         phone: store.phone,

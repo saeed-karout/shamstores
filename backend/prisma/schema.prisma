@@ -637,6 +637,7 @@ model Store {
   descriptionEn                String?
   logo                    String?
   coverImage              String?
+  allProductsImage        String?
   latitude                Float?
   longitude               Float?
   showAllBranchesProducts Boolean @default(false)

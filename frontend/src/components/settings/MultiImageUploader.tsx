@@ -21,6 +21,7 @@ import {
 } from 'react-icons/io5';
 import toast from 'react-hot-toast';
 import { apiClient } from '@/services/api/client';
+import { getImageUrl } from '@/utils/imageHelpers';
 
 /** يطابق MAX_PRODUCT_IMAGES على الخادم */
 const MAX_IMAGES = 8;
@@ -197,7 +198,7 @@ const MultiImageUploader: React.FC<Props> = ({
               }}
             >
               <img
-                src={url}
+                src={getImageUrl(url)}
                 alt={index === 0 ? 'صورة الغلاف' : `صورة ${index + 1}`}
                 loading="lazy"
                 style={{ width: '100%', aspectRatio: '1 / 1', objectFit: 'cover', display: 'block' }}

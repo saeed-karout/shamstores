@@ -22,6 +22,7 @@ const EmailVerification = lazy(() => import('../pages/auth/EmailVerification'));
 const TrackOrder = lazy(() => import('@/pages/TrackOrder'));
 const PublicProduct = lazy(() => import('@/pages/PublicProduct'));
 const ProfilePage = lazy(() => import('@/pages/ProfilePage'));
+const PublicShoppingPage = lazy(() => import('@/pages/PublicShoppingPage'));
 
 // مكون داخلي لجلب البيانات
 const BusinessLoader: React.FC<{ children: (data: any) => React.ReactNode }> = ({ children }) => {
@@ -204,6 +205,10 @@ const PublicRouter: React.FC = () => {
       <Route path="/auth/email-verification" element={<EmailVerification />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/track/:orderId" element={<TrackOrder />} />
+      <Route path="/cart" element={hasOwnHost ? <PublicShoppingPage section="cart" /> : <Navigate to="/" replace />} />
+      <Route path="/favorites" element={hasOwnHost ? <PublicShoppingPage section="favorites" /> : <Navigate to="/" replace />} />
+      <Route path="/:slug/cart" element={<PublicShoppingPage section="cart" />} />
+      <Route path="/:slug/favorites" element={<PublicShoppingPage section="favorites" />} />
       
       {/* مسار صفحة المنتج - مع slug في URL */}
       <Route 
