@@ -124,6 +124,7 @@ export interface ShopLayoutProps {
   renderProduct?: (product: any) => React.ReactNode;
 
   children: React.ReactNode;
+  statusIndicators?: React.ReactNode;
   footer?: React.ReactNode;
 }
 
@@ -151,6 +152,7 @@ const ClassicShell: React.FC<ShopLayoutProps> = ({
   onSearchChange,
   onSearchOpen,
   children,
+  statusIndicators,
   footer
 }) => {
   const { t } = useT();
@@ -617,6 +619,7 @@ const ClassicShell: React.FC<ShopLayoutProps> = ({
       )}
 
       <main className="shop-shell" style={{ paddingBlock: '10px 110px' }}>
+        {statusIndicators}
         {children}
       </main>
 
@@ -653,15 +656,19 @@ const ShopLayout: React.FC<ShopLayoutProps> = (props) => {
       <StorefrontNetworkBar saveData={saveData} />
       {/* حركات framer-motion لا تمرّ بقاعدة CSS التي تُطفئ البقيّة */}
       <MotionConfig reducedMotion={saveData ? 'always' : 'never'}>
-        <div style={{ maxWidth: 1220, margin: '0 auto', padding: '10px 16px 0' }}>
-          <BusinessStatusIndicators
-            openingHours={props.openingHours}
-            deliverySettings={props.deliverySettings}
-            timezone={props.timezone}
-            compact
-          />
-        </div>
-        <Shell {...props} />
+        <Shell
+          {...props}
+          statusIndicators={
+            <div style={{ marginBottom: 14 }}>
+              <BusinessStatusIndicators
+                openingHours={props.openingHours}
+                deliverySettings={props.deliverySettings}
+                timezone={props.timezone}
+                compact
+              />
+            </div>
+          }
+        />
       </MotionConfig>
       <SaveDataFooterToggle saveData={saveData} />
     </>

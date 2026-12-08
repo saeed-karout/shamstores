@@ -12,7 +12,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { IoClose, IoShareOutline, IoAddCircleOutline, IoDownloadOutline, IoEllipsisVertical } from 'react-icons/io5';
 import { isInstalled, isIosDevice } from '../../services/webPush';
-import { canPromptInstall, onInstallStateChange, promptInstall } from '../../utils/installPrompt';
+import { canPromptInstall, onInstallStateChange, promptInstall, wasInstalledThisSession } from '../../utils/installPrompt';
 import { useT } from '@/i18n/storefront';
 
 const DISMISS_KEY = 'sham_install_prompt_dismissed_at';
@@ -25,9 +25,9 @@ const DISMISS_KEY = 'sham_install_prompt_dismissed_at';
  */
 const DISMISS_DAYS = 14;
 
-const wasDismissedRecently = (): boolean => {
+const wasDismissedRecently = (key: string): boolean => {
   try {
-    const raw = localStorage.getItem(DISMISS_KEY);
+    const raw = localStorage.getItem(key);
     if (!raw) return false;
     const at = Number(raw);
     return Number.isFinite(at) && Date.now() - at < DISMISS_DAYS * 24 * 60 * 60 * 1000;
@@ -37,9 +37,9 @@ const wasDismissedRecently = (): boolean => {
   }
 };
 
-const rememberDismissal = () => {
+const rememberDismissal = (key: string) => {
   try {
-    localStorage.setItem(DISMISS_KEY, String(Date.now()));
+    localStorage.setItem(key, String(Date.now()));
   } catch {
     /* لا شيء يُفعل — الإغلاق يعمل لهذه الجلسة على الأقلّ */
   }
@@ -69,6 +69,8 @@ const FALLBACK: PromptTheme = {
 interface Props {
   /** اسم المتجر — الدعوة باسمه لا باسم المنصّة: الزبون يثبّت متجره */
   businessName?: string;
+  /** يقيّد تأجيل الدعوة بهذا المتجر فقط */
+  businessSlug?: string;
   /** لا تُعرض الدعوة قبل تأكيد أن المتجر اشترى الميزة */
   enabled?: boolean;
   /** رسالة التثبيت التي يكتبها صاحب النشاط */
@@ -83,7 +85,7 @@ interface Props {
   theme?: PromptTheme | null;
 }
 
-const InstallAppPrompt: React.FC<Props> = ({ businessName, enabled = false, message, theme }) => {
+const InstallAppPrompt: React.FC<Props> = ({ businessName, businessSlug, enabled = false, message, theme }) => {
   const { t: tr } = useT();
   const t = theme ?? FALLBACK;
   const [, setReady] = useState(canPromptInstall());
@@ -91,24 +93,29 @@ const InstallAppPrompt: React.FC<Props> = ({ businessName, enabled = false, mess
   const [visible, setVisible] = useState(false);
 
   const ios = isIosDevice();
+  const dismissalKey = `${DISMISS_KEY}:${businessSlug || businessName || 'store'}`;
 
   useEffect(() => {
-    if (!enabled) { setVisible(false); return; }
+    if (!enabled) { setVisible(false); setSheet(null); return; }
 
     // مَخرجٌ للتجربة والمعاينة: `?install=1` يتخطّى التأجيل المحفوظ.
     // بدونه كان التاجر الذي أغلق الدعوة مرّةً لا يراها أسبوعين، فيظنّها
     // معطّلة — وهو أوّل من يحتاج رؤيتها ليقرّر شراء الميزة.
     const forced = new URLSearchParams(window.location.search).get('install') === '1';
     if (forced) {
-      try { localStorage.removeItem(DISMISS_KEY); } catch { /* تصفّح خاصّ */ }
+      try { localStorage.removeItem(dismissalKey); } catch { /* تصفّح خاصّ */ }
     }
 
-    if (isInstalled()) return;
-    if (!forced && wasDismissedRecently()) return;
+    if (isInstalled() || wasInstalledThisSession()) return;
+    if (!forced && wasDismissedRecently(dismissalKey)) return;
 
     // الحدث قد يكون وصل **قبل** تركيب هذا المكوّن — يُلتقط في
     // `utils/installPrompt` عند إقلاع التطبيق، ويُقرأ من هناك لا يُنتظر
     const sync = () => {
+      if (isInstalled() || wasInstalledThisSession()) {
+        setVisible(false);
+        return;
+      }
       const can = canPromptInstall();
       setReady(can);
       if (can) setVisible(true);
@@ -123,19 +130,27 @@ const InstallAppPrompt: React.FC<Props> = ({ businessName, enabled = false, mess
     // فكانت النتيجة «لا يظهر أبداً» بلا أن يُعرف السبب. الآن يظهر، والنقرة
     // تُعطي النافذة إن توفّرت والشرحَ اليدويّ إن لم تتوفّر.
     const delay = ios ? 6000 : 8000;
-    const timer = window.setTimeout(() => setVisible(true), delay);
+    const timer = window.setTimeout(() => {
+      if (
+        !isInstalled() &&
+        !wasInstalledThisSession() &&
+        (forced || !wasDismissedRecently(dismissalKey))
+      ) {
+        setVisible(true);
+      }
+    }, delay);
 
     return () => {
       unsubscribe();
       window.clearTimeout(timer);
     };
-  }, [enabled, ios]);
+  }, [enabled, ios, dismissalKey]);
 
   const dismiss = useCallback(() => {
-    rememberDismissal();
+    rememberDismissal(dismissalKey);
     setVisible(false);
     setSheet(null);
-  }, []);
+  }, [dismissalKey]);
 
   /**
    * **النقرة لا تصمت أبداً.**
@@ -148,12 +163,12 @@ const InstallAppPrompt: React.FC<Props> = ({ businessName, enabled = false, mess
 
     const outcome = await promptInstall();
     if (outcome === 'accepted') { setVisible(false); return; }
-    if (outcome === 'dismissed') { rememberDismissal(); setVisible(false); return; }
+    if (outcome === 'dismissed') { rememberDismissal(dismissalKey); setVisible(false); return; }
 
     // لا نافذة متاحة: متصفّحٌ لا يدعمها، أو حدثٌ استُهلك. الشرح اليدويّ
     // أنفع من زرٍّ لا يفعل شيئاً
     setSheet('manual');
-  }, [ios]);
+  }, [ios, dismissalKey]);
 
   if (!enabled || !visible) return null;
 

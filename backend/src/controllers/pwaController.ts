@@ -12,11 +12,12 @@
 import { Request, Response } from 'express';
 import sharp from 'sharp';
 import prisma from '../services/prisma';
+import { BusinessType } from '../services/entitlement.service';
 import {
-  BusinessType,
-  getPlanFeatureCodes,
-  normalizeFeatureCode
-} from '../services/entitlement.service';
+  getPwaPromptMessage,
+  hasActivePwaAssignment,
+  hasPaidPwaPlan
+} from '../services/pwaEntitlement.service';
 import { resolveBusinessSeo } from '../services/seo.service';
 
 export const PWA_FEATURE = 'pwa';
@@ -122,26 +123,22 @@ const hexOrDefault = (value: string | null | undefined, fallback: string): strin
  * remain valid for businesses that purchased the add-on while on a free plan.
  */
 const hasPwaEntitlement = async (business: Business): Promise<boolean> => {
-  const assigned = await prisma.businessFeature.findFirst({
+  const now = new Date();
+  const assignments = await prisma.businessFeature.findMany({
     where: {
       businessId: business.id,
       businessType: business.type,
-      featureCode: PWA_FEATURE,
       isEnabled: true,
-      OR: [{ expiresAt: null }, { expiresAt: { gte: new Date() } }]
+      OR: [{ expiresAt: null }, { expiresAt: { gte: now } }]
     },
-    select: { id: true }
+    select: { featureCode: true, isEnabled: true, expiresAt: true }
   });
-  if (assigned) return true;
+  if (hasActivePwaAssignment(assignments, now)) return true;
 
   const record = business.type === 'restaurant'
     ? await prisma.restaurant.findUnique({ where: { id: business.id }, select: { plan: true } })
     : await prisma.store.findUnique({ where: { id: business.id }, select: { plan: true } });
-  if (!record?.plan || Number(record.plan.price) <= 0) return false;
-
-  return getPlanFeatureCodes(record.plan)
-    .map(normalizeFeatureCode)
-    .includes(PWA_FEATURE);
+  return hasPaidPwaPlan(record?.plan);
 };
 
 // ==================== البيان ====================
@@ -340,7 +337,7 @@ export const getPwaStatus = async (req: Request, res: Response): Promise<void> =
         enabled,
         name: enabled ? business.name : null,
         shortName: enabled ? business.pwaShortName || null : null,
-        message: enabled ? business.pwaPromptMessage || null : null,
+        message: getPwaPromptMessage(enabled, business.pwaPromptMessage),
         themeColor: enabled ? hexOrDefault(business.primaryColor, '#0D4A3A') : null,
         theme: enabled
           ? {
@@ -356,7 +353,7 @@ export const getPwaStatus = async (req: Request, res: Response): Promise<void> =
     });
   } catch (error) {
     console.error('getPwaStatus failed:', error);
-    res.json({ success: true, data: { enabled: false } });
+    res.status(500).json({ success: false, error: 'تعذّر تحميل حالة تطبيق المتجر' });
   }
 };
 

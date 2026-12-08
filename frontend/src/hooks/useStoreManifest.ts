@@ -127,9 +127,10 @@ export const useStoreManifest = (slug?: string | null): PwaStatus => {
       let data: PwaStatus | null = null;
       try {
         data = (await api.get(`/public/${encodeURIComponent(slug)}/pwa-status`)) as PwaStatus;
-      } catch {
+      } catch (error) {
         // خادمٌ متعذّر: يبقى بيان المنصّة معطّلاً — لا تثبيت خيرٌ من تثبيتٍ
         // باسمٍ خاطئ
+        console.error('Failed to load store PWA status:', error);
         return;
       }
       if (cancelled || !data?.enabled) return;

@@ -1370,7 +1370,7 @@ const StorePublicMenu: React.FC<StorePublicMenuProps> = ({
         {/* الشبكة */}
         <section style={{ marginTop: 16 }}>
           <h2 style={sectionHeading}>
-            {!isSearching && activeCategory !== 'all' && navCategories.find((c) => c.id === activeCategory)?.image && (
+            {!isSearching && navCategories.find((c) => c.id === activeCategory)?.image && (
               <img
                 src={getImageUrl(sizedImage(navCategories.find((c) => c.id === activeCategory)?.image || '', 'sm'))}
                 alt=""
@@ -1769,6 +1769,7 @@ const StorePublicMenu: React.FC<StorePublicMenuProps> = ({
       {/* التثبيت على الشاشة الرئيسية — وعلى iPhone هو شرط الإشعارات لا تحسينها */}
       <InstallAppPrompt
         businessName={storePwa.shortName || storePwa.name || (store as any)?.name}
+        businessSlug={(store as any)?.slug || urlSlug}
         enabled={storePwa.enabled}
         message={storePwa.message}
         theme={storePwa.theme}

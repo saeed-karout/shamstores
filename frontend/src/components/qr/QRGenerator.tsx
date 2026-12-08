@@ -8,6 +8,7 @@ import { IoDownload, IoPrint, IoQrCode, IoColorPalette, IoCopy } from 'react-ico
 import toast from 'react-hot-toast';
 import { BusyDots } from '../common/Skeleton';
 import { QRDesign, renderQrCanvas, renderQrDataUrl } from '../../utils/qrGenerator';
+import { getImageUrl } from '@/utils/imageHelpers';
 
 interface QRGeneratorProps {
   type: 'restaurant' | 'table' | 'item' | 'store' | 'store-product';
@@ -91,6 +92,10 @@ const QRGenerator: React.FC<QRGeneratorProps> = ({
     type === 'restaurant' || type === 'table' || type === 'item'
       ? restaurantLogo
       : storeLogo;
+  const getLogoUrl = () => {
+    const logo = getLogo();
+    return logo ? getImageUrl(logo) : undefined;
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -99,7 +104,7 @@ const QRGenerator: React.FC<QRGeneratorProps> = ({
       return;
     }
 
-    renderQrDataUrl({ value: qrData.url, design, logoUrl: getLogo() })
+    renderQrDataUrl({ value: qrData.url, design, logoUrl: getLogoUrl() })
       .then((preview) => {
         if (!cancelled) setQrPreview(preview);
       })
@@ -193,7 +198,7 @@ const QRGenerator: React.FC<QRGeneratorProps> = ({
       const canvas = await renderQrCanvas({
         value: qrData.url,
         design,
-        logoUrl: getLogo()
+        logoUrl: getLogoUrl()
       });
       const pngUrl = canvas.toDataURL('image/png');
       const link = document.createElement('a');
@@ -237,7 +242,7 @@ const QRGenerator: React.FC<QRGeneratorProps> = ({
       const image = await renderQrDataUrl({
         value: qrData.url,
         design,
-        logoUrl: getLogo()
+        logoUrl: getLogoUrl()
       });
       printWindow.onload = () => printWindow.print();
       printWindow.document.write(`

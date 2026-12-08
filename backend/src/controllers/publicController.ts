@@ -220,6 +220,7 @@ export const getBusinessBySlug = async (
           type: 'store',
           logo: store.logo,
           coverImage: store.coverImage,
+          allProductsImage: store.allProductsImage,
           description: store.description,
           address: store.address,
           phone: store.phone,

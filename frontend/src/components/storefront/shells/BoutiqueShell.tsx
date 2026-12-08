@@ -56,6 +56,7 @@ const BoutiqueShell: React.FC<ShopLayoutProps> = ({
   onSearchChange,
   onSearchOpen,
   children,
+  statusIndicators,
   footer
 }) => {
   const { t } = useT();
@@ -287,6 +288,7 @@ const BoutiqueShell: React.FC<ShopLayoutProps> = ({
       </div>
 
       <main className="shop-shell" style={{ paddingBlock: '14px 110px' }}>
+        {statusIndicators}
         {children}
       </main>
 

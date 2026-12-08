@@ -57,6 +57,7 @@ const ShowcaseShell: React.FC<ShopLayoutProps> = ({
   onSearchChange,
   onSearchOpen,
   children,
+  statusIndicators,
   footer
 }) => {
   const { t } = useT();
@@ -338,6 +339,7 @@ const ShowcaseShell: React.FC<ShopLayoutProps> = ({
       )}
 
       <main className="shop-shell" style={{ paddingBlock: '4px 110px' }}>
+        {statusIndicators}
         {children}
       </main>
 

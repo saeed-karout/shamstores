@@ -65,6 +65,7 @@ const LandingShell: React.FC<ShopLayoutProps> = ({
   homeSections = [],
   renderProduct,
   children,
+  statusIndicators,
   footer
 }) => {
   const { t } = useT();
@@ -188,6 +189,10 @@ const LandingShell: React.FC<ShopLayoutProps> = ({
       </section>
 
       <BranchChips branches={branches} />
+
+      <div className="shop-shell" style={{ paddingTop: 12 }}>
+        {statusIndicators}
+      </div>
 
       {/* ===== تسوّق حسب الفئة ===== */}
       {categories.length > 0 && (

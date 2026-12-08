@@ -1266,6 +1266,7 @@ const RestaurantPublicMenu: React.FC<RestaurantPublicMenuProps> = ({
       {/* التثبيت على الشاشة الرئيسية — وعلى iPhone هو شرط الإشعارات لا تحسينها */}
       <InstallAppPrompt
         businessName={storePwa.shortName || storePwa.name || (restaurant as any)?.name}
+        businessSlug={urlSlug}
         enabled={storePwa.enabled}
         message={storePwa.message}
         theme={storePwa.theme}
