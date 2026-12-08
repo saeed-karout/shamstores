@@ -91,6 +91,37 @@ interface DeliverySettings {
   estimatedTime: number;
 }
 
+interface DayHours {
+  open: string;
+  close: string;
+  closed: boolean;
+}
+
+type OpeningHours = Record<
+  'sunday' | 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday',
+  DayHours
+>;
+
+const openingDays: Array<{ key: keyof OpeningHours; label: string }> = [
+  { key: 'sunday', label: 'الأحد' },
+  { key: 'monday', label: 'الإثنين' },
+  { key: 'tuesday', label: 'الثلاثاء' },
+  { key: 'wednesday', label: 'الأربعاء' },
+  { key: 'thursday', label: 'الخميس' },
+  { key: 'friday', label: 'الجمعة' },
+  { key: 'saturday', label: 'السبت' }
+];
+
+const defaultOpeningHours: OpeningHours = {
+  sunday: { open: '09:00', close: '23:00', closed: false },
+  monday: { open: '09:00', close: '23:00', closed: false },
+  tuesday: { open: '09:00', close: '23:00', closed: false },
+  wednesday: { open: '09:00', close: '23:00', closed: false },
+  thursday: { open: '09:00', close: '23:00', closed: false },
+  friday: { open: '09:00', close: '23:00', closed: false },
+  saturday: { open: '09:00', close: '23:00', closed: false }
+};
+
 interface Branch {
   id: string;
   name: string;
@@ -192,6 +223,7 @@ const StoreSettingsPage: React.FC = () => {
     language: 'ar',
     /** الاسم تحت أيقونة التطبيق المثبَّت — الشاشة تعرض نحو ١٢ محرفاً */
     pwaShortName: '',
+    pwaPromptMessage: '',
     nameEn: '',
     descriptionEn: '',
   });
@@ -230,6 +262,7 @@ const StoreSettingsPage: React.FC = () => {
 
   // ✅ إعدادات التوصيل
   const [deliverySettings, setDeliverySettings] = useState<DeliverySettings>(defaultDeliverySettings);
+  const [openingHours, setOpeningHours] = useState<OpeningHours>(defaultOpeningHours);
 
   // ✅ التحقق من صلاحية التعديل
   const canEdit = isSuperAdmin || isOwner;
@@ -270,6 +303,7 @@ const StoreSettingsPage: React.FC = () => {
         })(),
         language: (store as any).language || 'ar',
         pwaShortName: (store as any).pwaShortName || '',
+        pwaPromptMessage: (store as any).pwaPromptMessage || '',
         nameEn: (store as any).nameEn || '',
         descriptionEn: (store as any).descriptionEn || '',
       });
@@ -292,6 +326,16 @@ const StoreSettingsPage: React.FC = () => {
         subdomain: store.subdomain || '',
         customDomain: store.customDomain || '',
       });
+
+      if ((store as any).openingHours) {
+        try {
+          const rawHours = (store as any).openingHours;
+          const parsedHours = typeof rawHours === 'string' ? JSON.parse(rawHours) : rawHours;
+          setOpeningHours((prev) => ({ ...prev, ...parsedHours }));
+        } catch (error) {
+          console.error('Error parsing store opening hours:', error);
+        }
+      }
 
       if (store.deliverySettings) {
         try {
@@ -443,6 +487,19 @@ const StoreSettingsPage: React.FC = () => {
       toast.success('تم حفظ إعدادات التوصيل');
     } catch (error) {
       toast.error('فشل حفظ الإعدادات');
+    }
+  };
+
+  const handleSaveOpeningHours = async () => {
+    if (!canUpdateSettings) {
+      toast.error('ليس لديك صلاحية لتحديث أوقات العمل');
+      return;
+    }
+    try {
+      await updateStore({ openingHours });
+      toast.success('تم حفظ أوقات العمل');
+    } catch (error) {
+      toast.error('تعذّر حفظ أوقات العمل');
     }
   };
 
@@ -713,6 +770,21 @@ const StoreSettingsPage: React.FC = () => {
                 <p style={{ color: C.muted, fontSize: 11.5, marginTop: 5, lineHeight: 1.8 }}>
                   يظهر تحت أيقونة متجرك على شاشة هاتف الزبون. اتركه فارغاً
                   لاستعمال الاسم الكامل — لكن الشاشة تعرض نحو ١٢ محرفاً ثم تقطع.
+                </p>
+              </div>
+              <div style={{ gridColumn: '1 / -1' }}>
+                <label style={labelStyle}>رسالة دعوة تثبيت التطبيق</label>
+                <textarea
+                  maxLength={280}
+                  rows={3}
+                  value={generalForm.pwaPromptMessage}
+                  onChange={(e) => setGeneralForm({ ...generalForm, pwaPromptMessage: e.target.value })}
+                  style={{ ...getInput('pwaPromptMessage'), minHeight: 76, resize: 'vertical' }}
+                  placeholder="ثبّت المتجر لفتحه بسرعة ومتابعة طلباتك بسهولة."
+                  disabled={!canUpdateSettings}
+                />
+                <p style={{ color: C.muted, fontSize: 11.5, marginTop: 5 }}>
+                  تظهر هذه الرسالة للزائر المؤهل لتثبيت تطبيق المتجر. الحد الأقصى 280 حرفاً.
                 </p>
               </div>
               <div>
@@ -1312,6 +1384,59 @@ const StoreSettingsPage: React.FC = () => {
                 <p style={{ color: C.accent, fontWeight: 700, fontSize: 15 }}>إجمالي سعر التوصيل: {calculateExampleFee()} ل.س</p>
               </div>
             </div>
+          </div>
+
+          <div style={sectionCard}>
+            <h2 style={{ color: C.text, fontSize: 16, fontWeight: 700, marginBottom: 8 }}>أوقات العمل</h2>
+            <p style={{ color: C.muted, fontSize: 12.5, marginBottom: 16 }}>
+              تظهر حالة المتجر للزوار وفق هذه الساعات والمنطقة الزمنية للمتجر.
+            </p>
+            <div style={{ display: 'grid', gap: 8 }}>
+              {openingDays.map(({ key, label }) => {
+                const hours = openingHours[key];
+                return (
+                  <div key={key} style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10, padding: '10px 12px', background: C.surf, borderRadius: 10 }}>
+                    <span style={{ width: 70, color: C.text, fontSize: 13, fontWeight: 600 }}>{label}</span>
+                    <button
+                      type="button"
+                      onClick={() => setOpeningHours((prev) => ({
+                        ...prev,
+                        [key]: { ...prev[key], closed: !prev[key].closed }
+                      }))}
+                      disabled={!canUpdateSettings}
+                      aria-pressed={!hours.closed}
+                      style={{ ...saveBtn, padding: '6px 12px', fontSize: 12, background: hours.closed ? C.surfL : C.accent, color: hours.closed ? C.muted : '#fff' }}
+                    >
+                      {hours.closed ? 'مغلق' : 'مفتوح'}
+                    </button>
+                    {!hours.closed && (
+                      <>
+                        <input
+                          type="time"
+                          aria-label={`${label} — وقت الفتح`}
+                          value={hours.open}
+                          onChange={(e) => setOpeningHours((prev) => ({ ...prev, [key]: { ...prev[key], open: e.target.value } }))}
+                          disabled={!canUpdateSettings}
+                          style={{ ...getInput(`${key}-open`), width: 120 }}
+                        />
+                        <span style={{ color: C.muted, fontSize: 12 }}>إلى</span>
+                        <input
+                          type="time"
+                          aria-label={`${label} — وقت الإغلاق`}
+                          value={hours.close}
+                          onChange={(e) => setOpeningHours((prev) => ({ ...prev, [key]: { ...prev[key], close: e.target.value } }))}
+                          disabled={!canUpdateSettings}
+                          style={{ ...getInput(`${key}-close`), width: 120 }}
+                        />
+                      </>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            <button style={{ ...saveBtn, marginTop: 16 }} onClick={handleSaveOpeningHours} disabled={!canUpdateSettings}>
+              <IoSave size={16} /> حفظ أوقات العمل
+            </button>
           </div>
 
           <button style={saveBtn} onClick={handleSaveDeliverySettings} disabled={!canUpdateSettings}>

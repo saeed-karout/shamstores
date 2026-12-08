@@ -299,7 +299,7 @@ export const updateProfile = async (
       textColor, mutedColor, accentColor, fontFamily,
       subdomain, customDomain, isActive, deliverySettings,
       paymentSettings, currency, enabledCurrencies, language, enabledLanguages,
-      pwaShortName, nameEn, descriptionEn, storefrontDesign, seoSettings, trackingSettings
+      pwaShortName, pwaPromptMessage, nameEn, descriptionEn, storefrontDesign, seoSettings, trackingSettings
     } = req.body;
 
     let restaurant = null;
@@ -391,6 +391,9 @@ export const updateProfile = async (
     if (pwaShortName !== undefined) {
       const trimmed = String(pwaShortName || '').trim().slice(0, 24);
       updateData.pwaShortName = trimmed || null;
+    }
+    if (pwaPromptMessage !== undefined) {
+      updateData.pwaPromptMessage = String(pwaPromptMessage || '').trim().slice(0, 280) || null;
     }
     // إعدادات البحث تمرّ بمنقٍّ: تُحقن في `<head>` كل صفحةٍ من الواجهة
     if (seoSettings !== undefined) updateData.seoSettings = sanitizeSeoSettings(seoSettings) ?? Prisma.DbNull;

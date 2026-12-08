@@ -196,6 +196,7 @@ export const SettingsPage: React.FC = () => {
     language: 'ar',
     /** الاسم تحت أيقونة التطبيق المثبَّت — الشاشة تعرض نحو ١٢ محرفاً */
     pwaShortName: '',
+    pwaPromptMessage: '',
     nameEn: '',
     descriptionEn: '',
   });
@@ -255,6 +256,7 @@ export const SettingsPage: React.FC = () => {
         })(),
         language: (restaurant as any).language || 'ar',
         pwaShortName: (restaurant as any).pwaShortName || '',
+        pwaPromptMessage: (restaurant as any).pwaPromptMessage || '',
         nameEn: (restaurant as any).nameEn || '',
         descriptionEn: (restaurant as any).descriptionEn || '',
       });
@@ -352,7 +354,9 @@ export const SettingsPage: React.FC = () => {
       }, {} as OpeningHours);
       await updateRestaurant({ openingHours: completeHours });
       toast.success('تم تحديث أوقات العمل');
-    } catch (error) {}
+    } catch (error) {
+      toast.error('تعذّر حفظ أوقات العمل');
+    }
   };
 
   const handleSaveDeliverySettings = async () => {
@@ -648,6 +652,37 @@ export const SettingsPage: React.FC = () => {
                   onBlur={() => setFocusedInput(null)}
                   rows={4}
                 />
+              </div>
+            </div>
+          </div>
+
+          <div style={sectionCard}>
+            <h2 style={{ color: C.text, fontSize: 16, fontWeight: 700, marginBottom: 16 }}>هوية ورسالة التطبيق</h2>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 16 }}>
+              <div>
+                <label style={labelStyle}>اسم التطبيق المختصر</label>
+                <input
+                  type="text"
+                  maxLength={24}
+                  value={generalForm.pwaShortName}
+                  onChange={(e) => setGeneralForm({ ...generalForm, pwaShortName: e.target.value })}
+                  style={getInput('pwaShortName')}
+                  placeholder={generalForm.name || 'اسم قصير'}
+                />
+              </div>
+              <div style={{ gridColumn: '1 / -1' }}>
+                <label style={labelStyle}>رسالة دعوة تثبيت التطبيق</label>
+                <textarea
+                  maxLength={280}
+                  rows={3}
+                  value={generalForm.pwaPromptMessage}
+                  onChange={(e) => setGeneralForm({ ...generalForm, pwaPromptMessage: e.target.value })}
+                  style={{ ...getInput('pwaPromptMessage'), minHeight: 76, resize: 'vertical' }}
+                  placeholder="ثبّت التطبيق لتصلك إشعارات طلباتك بسهولة."
+                />
+                <p style={{ color: C.muted, fontSize: 11.5, marginTop: 5 }}>
+                  تظهر للزائر المؤهل لتثبيت تطبيق المطعم. الحد الأقصى 280 حرفاً.
+                </p>
               </div>
             </div>
           </div>

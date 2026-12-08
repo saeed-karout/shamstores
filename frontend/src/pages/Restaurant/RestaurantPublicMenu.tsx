@@ -439,6 +439,7 @@ const RestaurantPublicMenu: React.FC<RestaurantPublicMenuProps> = ({
       categories.map((category) => ({
         id: category.id,
         name: category.name,
+        image: category.image,
         count: category.menuItems?.length || 0
       })),
     [categories]
@@ -757,6 +758,9 @@ const RestaurantPublicMenu: React.FC<RestaurantPublicMenuProps> = ({
 
       <StorefrontLayout
         name={language.pick(restaurant, 'name')}
+        openingHours={restaurant.openingHours}
+        deliverySettings={restaurant.deliverySettings}
+        timezone={restaurant.timezone}
         verified={!!(restaurant as any)?.verified}
         description={language.pick(restaurant, 'description')}
         logo={restaurant.logo}
@@ -1263,6 +1267,7 @@ const RestaurantPublicMenu: React.FC<RestaurantPublicMenuProps> = ({
       <InstallAppPrompt
         businessName={storePwa.shortName || storePwa.name || (restaurant as any)?.name}
         enabled={storePwa.enabled}
+        message={storePwa.message}
         theme={storePwa.theme}
       />
 

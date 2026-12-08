@@ -5,10 +5,12 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { sf } from '@/utils/storefrontTheme';
 import { sd } from '@/utils/storefrontDesign';
 import { useT } from '@/i18n/storefront';
+import { getImageUrl, sizedImage } from '@/utils/imageHelpers';
 
 export interface CategoryNavItem {
   id: string;
   name: string;
+  image?: string | null;
   count?: number;
 }
 
@@ -187,6 +189,15 @@ const StickyCategoryNav: React.FC<StickyCategoryNavProps> = ({
                 transition: 'background .18s ease, color .18s ease'
               }}
             >
+              {item.image && (
+                <img
+                  src={getImageUrl(sizedImage(item.image, 'sm'))}
+                  alt=""
+                  aria-hidden="true"
+                  loading="lazy"
+                  style={{ width: 22, height: 22, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }}
+                />
+              )}
               {item.name}
               {typeof item.count === 'number' && item.count > 0 && (
                 <span

@@ -71,6 +71,8 @@ interface Props {
   businessName?: string;
   /** لا تُعرض الدعوة قبل تأكيد أن المتجر اشترى الميزة */
   enabled?: boolean;
+  /** رسالة التثبيت التي يكتبها صاحب النشاط */
+  message?: string | null;
   /**
    * هوية المتجر.
    *
@@ -81,7 +83,7 @@ interface Props {
   theme?: PromptTheme | null;
 }
 
-const InstallAppPrompt: React.FC<Props> = ({ businessName, enabled = false, theme }) => {
+const InstallAppPrompt: React.FC<Props> = ({ businessName, enabled = false, message, theme }) => {
   const { t: tr } = useT();
   const t = theme ?? FALLBACK;
   const [, setReady] = useState(canPromptInstall());
@@ -167,7 +169,7 @@ const InstallAppPrompt: React.FC<Props> = ({ businessName, enabled = false, them
         <div style={styles.text}>
           <div style={styles.title}>{label} على هاتفك</div>
           <div style={styles.sub}>
-            {ios ? 'خطوتان فقط — ولتصلك إشعارات طلبك' : 'يفتح بضغطة، وتصلك إشعارات طلبك'}
+            {message?.trim() || (ios ? 'ثبّت المتجر لتصلك إشعارات طلباتك بسهولة.' : 'ثبّت المتجر لفتحه بسرعة ومتابعة طلباتك بسهولة.')}
           </div>
         </div>
         <button type="button" onClick={install} style={styles.cta}>{tr('تثبيت')}</button>
@@ -252,7 +254,16 @@ const makeStyles = (t: PromptTheme): Record<string, React.CSSProperties> => ({
   iconWrap: { width: 38, height: 38, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, background: `${t.accent}22` },
   text: { flex: 1, minWidth: 0 },
   title: { color: t.text, fontSize: 13.5, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
-  sub: { color: t.muted, fontSize: 11.5, marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
+  sub: {
+    color: t.muted,
+    fontSize: 11.5,
+    lineHeight: 1.4,
+    marginTop: 2,
+    display: '-webkit-box',
+    WebkitLineClamp: 2,
+    WebkitBoxOrient: 'vertical',
+    overflow: 'hidden'
+  },
   cta: {
     border: 'none', borderRadius: 11, padding: '9px 16px',
     background: t.accent,

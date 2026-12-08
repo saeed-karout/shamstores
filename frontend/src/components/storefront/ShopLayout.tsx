@@ -42,6 +42,8 @@ import LandingShell from './shells/LandingShell';
 import { StorefrontNetworkBar, SaveDataFooterToggle } from './NetworkBar';
 import { useStorefrontSaveData } from '@/utils/saveData';
 import VerifiedBadge from './VerifiedBadge';
+import BusinessStatusIndicators from './BusinessStatusIndicators';
+import type { BusinessStatusInput } from '@/utils/businessStatus';
 
 export interface ShopCategoryTile {
   id: string;
@@ -59,6 +61,9 @@ export interface ShopBranchLink {
 
 export interface ShopLayoutProps {
   name: string;
+  openingHours?: BusinessStatusInput['openingHours'];
+  deliverySettings?: BusinessStatusInput['deliverySettings'];
+  timezone?: string | null;
   /** «تاجر موثّق» — تحقّقت المنصّة من هويته. الشارة بجانب الاسم الكبير لا
    *  في سطر الرأس الضيّق: هناك يقصّها «…» مع الأسماء الطويلة */
   verified?: boolean;
@@ -368,6 +373,15 @@ const ClassicShell: React.FC<ShopLayoutProps> = ({
                       whiteSpace: 'nowrap'
                     }}
                   >
+                    {category.image && (
+                      <img
+                        src={getImageUrl(sizedImage(category.image, 'sm'))}
+                        alt=""
+                        aria-hidden="true"
+                        loading="lazy"
+                        style={{ width: 18, height: 18, borderRadius: '50%', objectFit: 'cover', verticalAlign: 'middle', marginInlineEnd: 6 }}
+                      />
+                    )}
                     {category.name}
                     {typeof category.count === 'number' && (
                       <span style={{ color: sf.muted, fontWeight: 500, marginInlineStart: 5, fontSize: 11.5 }}>
@@ -639,6 +653,14 @@ const ShopLayout: React.FC<ShopLayoutProps> = (props) => {
       <StorefrontNetworkBar saveData={saveData} />
       {/* حركات framer-motion لا تمرّ بقاعدة CSS التي تُطفئ البقيّة */}
       <MotionConfig reducedMotion={saveData ? 'always' : 'never'}>
+        <div style={{ maxWidth: 1220, margin: '0 auto', padding: '10px 16px 0' }}>
+          <BusinessStatusIndicators
+            openingHours={props.openingHours}
+            deliverySettings={props.deliverySettings}
+            timezone={props.timezone}
+            compact
+          />
+        </div>
         <Shell {...props} />
       </MotionConfig>
       <SaveDataFooterToggle saveData={saveData} />

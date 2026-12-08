@@ -1,13 +1,13 @@
 // components/qr/QRGenerator.tsx
 
-import React, { useState, useEffect, useContext } from 'react';
-import QRCode from 'qrcode.react';
+import React, { useState, useEffect } from 'react';
 import api from '../../services/api';
 import Modal from '../common/Modal';
 import { useTheme } from '@/context/ThemeContext';
 import { IoDownload, IoPrint, IoQrCode, IoColorPalette, IoCopy } from 'react-icons/io5';
 import toast from 'react-hot-toast';
 import { BusyDots } from '../common/Skeleton';
+import { QRDesign, renderQrCanvas, renderQrDataUrl } from '../../utils/qrGenerator';
 
 interface QRGeneratorProps {
   type: 'restaurant' | 'table' | 'item' | 'store' | 'store-product';
@@ -24,20 +24,6 @@ interface QRGeneratorProps {
   restaurantName?: string;
   storeLogo?: string;
   storeName?: string;
-}
-
-interface QRDesign {
-  backgroundColor: string;
-  foregroundColor: string;
-  size: number;
-  includeLogo: boolean;
-  includeText: boolean;
-  frameStyle: 'none' | 'simple' | 'rounded' | 'modern';
-  cornerStyle: 'square' | 'circle' | 'rounded';
-  gradient: boolean;
-  gradientStart: string;
-  gradientEnd: string;
-  shadow: boolean;
 }
 
 const QRGenerator: React.FC<QRGeneratorProps> = ({
@@ -57,7 +43,8 @@ const QRGenerator: React.FC<QRGeneratorProps> = ({
 }) => {
   const [showModal, setShowModal] = useState(false);
   const [showDesignModal, setShowDesignModal] = useState(false);
-  const [qrData, setQrData] = useState<{ png?: string; svg?: string; url: string } | null>(null);
+  const [qrData, setQrData] = useState<{ url: string } | null>(null);
+  const [qrPreview, setQrPreview] = useState('');
   const [loading, setLoading] = useState(false);
   const theme = useTheme();
   
@@ -93,12 +80,38 @@ const QRGenerator: React.FC<QRGeneratorProps> = ({
     const savedDesign = localStorage.getItem('qr_design_settings');
     if (savedDesign) {
       try {
-        setDesign(JSON.parse(savedDesign));
+        setDesign((current) => ({ ...current, ...JSON.parse(savedDesign) }));
       } catch (e) {
         console.error('Error loading QR design:', e);
       }
     }
   }, []);
+
+  const getLogo = () =>
+    type === 'restaurant' || type === 'table' || type === 'item'
+      ? restaurantLogo
+      : storeLogo;
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!qrData?.url) {
+      setQrPreview('');
+      return;
+    }
+
+    renderQrDataUrl({ value: qrData.url, design, logoUrl: getLogo() })
+      .then((preview) => {
+        if (!cancelled) setQrPreview(preview);
+      })
+      .catch((error) => {
+        console.error('QR Preview Error:', error);
+        if (!cancelled) setQrPreview('');
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [qrData?.url, design, restaurantLogo, storeLogo]);
 
   const saveDesignSettings = () => {
     localStorage.setItem('qr_design_settings', JSON.stringify(design));
@@ -155,9 +168,7 @@ const QRGenerator: React.FC<QRGeneratorProps> = ({
       }
 
       setQrData({
-        png: response?.png || response?.data?.png,
-        svg: response?.svg || response?.data?.svg,
-        url: qrUrl
+        url: response?.data?.data?.url || response?.data?.url || response?.url || qrUrl
       });
       setShowModal(true);
     } catch (error: any) {
@@ -168,7 +179,7 @@ const QRGenerator: React.FC<QRGeneratorProps> = ({
     }
   };
 
-  const downloadQR = (format: 'png' | 'svg') => {
+  const downloadQR = async (format: 'png' | 'svg') => {
     if (!qrData) return;
 
     let fileName = '';
@@ -178,21 +189,34 @@ const QRGenerator: React.FC<QRGeneratorProps> = ({
     else if (type === 'item') fileName = `item-${name || id}-qr.${format}`;
     else if (type === 'store-product') fileName = `product-${name || id}-qr.${format}`;
 
-    if (format === 'png' && qrData.png) {
+    try {
+      const canvas = await renderQrCanvas({
+        value: qrData.url,
+        design,
+        logoUrl: getLogo()
+      });
+      const pngUrl = canvas.toDataURL('image/png');
       const link = document.createElement('a');
-      link.href = `data:image/png;base64,${qrData.png}`;
+      if (format === 'png') {
+        link.href = pngUrl;
+      } else {
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${canvas.width}" height="${canvas.height}" viewBox="0 0 ${canvas.width} ${canvas.height}"><image width="${canvas.width}" height="${canvas.height}" href="${pngUrl}"/></svg>`;
+        const blob = new Blob([svg], { type: 'image/svg+xml' });
+        const url = URL.createObjectURL(blob);
+        link.href = url;
+        link.download = fileName;
+        link.click();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        toast.success(`تم تحميل رمز QR كملف ${format.toUpperCase()}`);
+        return;
+      }
       link.download = fileName;
       link.click();
-    } else if (format === 'svg' && qrData.svg) {
-      const blob = new Blob([qrData.svg], { type: 'image/svg+xml' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = fileName;
-      link.click();
-      URL.revokeObjectURL(url);
+      toast.success(`تم تحميل رمز QR كملف ${format.toUpperCase()}`);
+    } catch (error) {
+      console.error('QR Download Error:', error);
+      toast.error('فشل تحميل رمز QR');
     }
-    toast.success(`تم تحميل رمز QR كملف ${format.toUpperCase()}`);
   };
 
   const copyUrl = () => {
@@ -202,16 +226,21 @@ const QRGenerator: React.FC<QRGeneratorProps> = ({
     }
   };
 
-  const printQR = () => {
+  const printQR = async () => {
     if (!qrData) return;
 
     const printWindow = window.open('', '_blank');
     if (!printWindow) return;
 
-    const logo = type === 'restaurant' || type === 'table' || type === 'item' ? restaurantLogo : storeLogo;
     const entityName = type === 'restaurant' || type === 'table' || type === 'item' ? restaurantName : storeName;
-
-    printWindow.document.write(`
+    try {
+      const image = await renderQrDataUrl({
+        value: qrData.url,
+        design,
+        logoUrl: getLogo()
+      });
+      printWindow.onload = () => printWindow.print();
+      printWindow.document.write(`
       <html>
         <head>
           <title>QR Code - ${entityName || ''}</title>
@@ -223,35 +252,23 @@ const QRGenerator: React.FC<QRGeneratorProps> = ({
               font-family: 'Cairo', Arial, sans-serif; 
               padding: 40px;
               direction: rtl;
-              background: ${design.backgroundColor};
+              background: #ffffff;
             }
-            .qr-card {
-              max-width: ${design.size + 120}px;
-              margin: 0 auto;
-              background: white;
-              border-radius: ${design.frameStyle === 'rounded' ? '24px' : design.frameStyle === 'modern' ? '32px' : '12px'};
-              box-shadow: ${design.shadow ? '0 20px 40px rgba(0,0,0,0.1)' : 'none'};
-              overflow: hidden;
-              padding: 30px;
-            }
-            .qr-container { margin: 20px auto; display: flex; justify-content: center; }
-            .qr-code { width: ${design.size}px; height: ${design.size}px; }
-            .url { color: #666; margin-top: 20px; font-size: 12px; word-break: break-all; background: #f5f5f5; padding: 10px; border-radius: 8px; }
-            @media print { body { padding: 0; margin: 0; } .qr-card { box-shadow: none; padding: 20px; } }
+            img { max-width: 100%; height: auto; }
+            @media print { body { padding: 0; margin: 0; } }
           </style>
         </head>
         <body>
-          <div class="qr-card">
-            <div class="qr-container">
-              ${qrData.svg || `<img src="data:image/png;base64,${qrData.png}" class="qr-code" alt="رمز QR" />`}
-            </div>
-            ${design.includeText ? `<div class="url">${qrData.url}</div>` : ''}
-          </div>
+          <img src="${image}" alt="رمز QR" />
         </body>
       </html>
     `);
-    printWindow.document.close();
-    printWindow.print();
+      printWindow.document.close();
+    } catch (error) {
+      console.error('QR Print Error:', error);
+      printWindow.close();
+      toast.error('فشل تجهيز رمز QR للطباعة');
+    }
   };
 
   // ✅ تحديث الـ variant styles لاستخدام ألوان ThemeContext
@@ -301,22 +318,15 @@ const QRGenerator: React.FC<QRGeneratorProps> = ({
       <Modal isOpen={showModal} onClose={() => setShowModal(false)} title={getModalTitle()} size="md">
         <div className="text-center">
           <div className={`p-6 bg-white rounded-2xl ${design.shadow ? 'shadow-xl' : ''} ${design.frameStyle === 'rounded' ? 'rounded-2xl' : design.frameStyle === 'modern' ? 'rounded-3xl' : 'rounded-lg'}`}>
-            {qrData?.png ? (
-              <img 
-                src={`data:image/png;base64,${qrData.png}`} 
-                alt="QR Code" 
-                className="mx-auto shadow-md rounded-xl"
-                style={{ width: design.size, height: design.size }}
+            {qrPreview ? (
+              <img
+                src={qrPreview}
+                alt="QR Code"
+                className="mx-auto max-w-full"
+                style={{ width: 'min(100%, 440px)', height: 'auto' }}
               />
             ) : (
-              <QRCode 
-                value={qrData?.url || ''} 
-                size={design.size}
-                bgColor={design.backgroundColor}
-                fgColor={design.foregroundColor}
-                level="H"
-                includeMargin={true}
-              />
+              <div className="flex justify-center p-8"><BusyDots /></div>
             )}
           </div>
 
@@ -345,7 +355,7 @@ const QRGenerator: React.FC<QRGeneratorProps> = ({
             >
               <IoDownload size={16} /> PNG
             </button>
-            {qrData?.svg && (
+            {qrData && (
               <button
                 onClick={() => downloadQR('svg')}
                 className="flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-500 text-white rounded-lg transition-all"
@@ -473,22 +483,53 @@ const QRGenerator: React.FC<QRGeneratorProps> = ({
                 />
                 <span>إظهار الظل</span>
               </label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={design.gradient}
+                  onChange={(e) => setDesign({ ...design, gradient: e.target.checked })}
+                  className="w-4 h-4"
+                />
+                <span>تدرج لوني</span>
+              </label>
             </div>
+
+            {design.gradient && (
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium mb-2">بداية التدرج</label>
+                  <input
+                    type="color"
+                    value={design.gradientStart}
+                    onChange={(e) => setDesign({ ...design, gradientStart: e.target.value })}
+                    className="w-full h-10 rounded border cursor-pointer"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-2">نهاية التدرج</label>
+                  <input
+                    type="color"
+                    value={design.gradientEnd}
+                    onChange={(e) => setDesign({ ...design, gradientEnd: e.target.value })}
+                    className="w-full h-10 rounded border cursor-pointer"
+                  />
+                </div>
+              </div>
+            )}
 
             <div className="border-t pt-4 mt-2">
               <h4 className="font-bold mb-3">معاينة التصميم</h4>
               <div className="bg-gray-100 p-6 rounded-xl flex justify-center">
-                <div className={`p-4 bg-white ${design.frameStyle === 'rounded' ? 'rounded-2xl' : design.frameStyle === 'modern' ? 'rounded-3xl' : 'rounded-lg'} ${design.shadow ? 'shadow-lg' : ''}`}>
-                  <div 
-                    className="w-32 h-32 flex items-center justify-center rounded-lg"
-                    style={{ backgroundColor: design.backgroundColor }}
-                  >
-                    <div 
-                      className="w-24 h-24 rounded"
-                      style={{ backgroundColor: design.foregroundColor }}
-                    />
-                  </div>
-                </div>
+                {qrPreview ? (
+                  <img
+                    src={qrPreview}
+                    alt="معاينة تصميم QR"
+                    className="max-w-full h-auto"
+                    style={{ width: 'min(100%, 440px)' }}
+                  />
+                ) : (
+                  <div className="flex h-32 items-center"><BusyDots /></div>
+                )}
               </div>
             </div>
 

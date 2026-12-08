@@ -546,7 +546,7 @@ export const updateProfile = async (req: AuthRequest, res: Response): Promise<vo
       latitude, longitude, timezone, currency, language,
       whatsapp, instagram, facebook, tiktok,
       deliverySettings, paymentSettings, notificationSettings, enabledLanguages,
-      enabledCurrencies, pwaShortName, nameEn, descriptionEn, storefrontDesign, seoSettings, trackingSettings,
+      enabledCurrencies, pwaShortName, pwaPromptMessage, openingHours, nameEn, descriptionEn, storefrontDesign, seoSettings, trackingSettings,
       allProductsImage, isActive
     } = req.body;
     
@@ -590,6 +590,10 @@ export const updateProfile = async (req: AuthRequest, res: Response): Promise<vo
       const trimmed = String(pwaShortName || '').trim().slice(0, 24);
       updateData.pwaShortName = trimmed || null;
     }
+    if (pwaPromptMessage !== undefined) {
+      updateData.pwaPromptMessage = String(pwaPromptMessage || '').trim().slice(0, 280) || null;
+    }
+    if (openingHours !== undefined) updateData.openingHours = openingHours;
     // إعدادات البحث تمرّ بمنقٍّ: تُحقن في `<head>` كل صفحةٍ من الواجهة
     if (seoSettings !== undefined) updateData.seoSettings = sanitizeSeoSettings(seoSettings) ?? Prisma.DbNull;
     // معرّفات البكسل تُفحص بصيغتها — معرّفٌ ناقص يُرفض برسالةٍ لا يُحفظ صامتاً
@@ -2288,6 +2292,7 @@ export const getPublicStore = async (req: Request, res: Response) => {
         accentColor: store.accentColor,
         fontFamily: store.fontFamily,
         deliverySettings: store.deliverySettings,
+        openingHours: store.openingHours,
         // **لا `paymentSettings` خامّاً.** كان يُرسل كما هو لأي زائر: رقم
         // المحفظة والملاحظات الداخلية، وحتى لطريقة دفعٍ مطفأة. هذه البنية
         // تكشف المسموح فقط — والمتحكّم العامّ يفعل ذلك منذ حين، وبقي هذا

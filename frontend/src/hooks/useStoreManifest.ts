@@ -26,6 +26,7 @@ export interface PwaStatus {
   enabled: boolean;
   name: string | null;
   shortName: string | null;
+  message: string | null;
   themeColor: string | null;
   /** هوية المتجر — تُرسم بها نافذة التثبيت بدل ألوان المنصّة */
   theme: StoreTheme | null;
@@ -33,6 +34,14 @@ export interface PwaStatus {
 
 /** الوسوم التي نحقنها تُعلَّم كي تُزال عند مغادرة صفحة المتجر */
 const MARK = 'data-sham-store-pwa';
+const EMPTY_STATUS: PwaStatus = {
+  enabled: false,
+  name: null,
+  shortName: null,
+  message: null,
+  themeColor: null,
+  theme: null
+};
 
 const removeInjected = () => {
   document.querySelectorAll(`[${MARK}]`).forEach((el) => el.remove());
@@ -88,15 +97,10 @@ const restoreMeta = () => {
  * @returns حالة الميزة، لتقرّر الواجهة عرض دعوة التثبيت
  */
 export const useStoreManifest = (slug?: string | null): PwaStatus => {
-  const [status, setStatus] = useState<PwaStatus>({
-    enabled: false,
-    name: null,
-    shortName: null,
-    themeColor: null,
-    theme: null
-  });
+  const [status, setStatus] = useState<PwaStatus>(EMPTY_STATUS);
 
   useEffect(() => {
+    setStatus(EMPTY_STATUS);
     if (!slug) return;
     let cancelled = false;
 

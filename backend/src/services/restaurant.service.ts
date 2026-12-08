@@ -90,7 +90,6 @@ export class RestaurantService {
     delete updateData.planId;  // لا يمكن تغيير الخطة مباشرة
     
     // إزالة الحقول غير الموجودة في Schema
-    delete updateData.openingHours;  // ❌ غير موجود في Schema
     delete updateData.backgroundColor;  // ❌ غير موجود في Restaurant
     delete updateData.textColor;  // ❌ غير موجود في Restaurant
     delete updateData.fontFamily;  // ❌ غير موجود في Restaurant

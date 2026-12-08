@@ -44,6 +44,8 @@ import ProductOptionsSheet, {
 import { track, setTrackScope } from '@/services/track';
 import { activatePixels } from '@/services/pixels';
 import { localized } from '@/utils/localized';
+import BusinessStatusIndicators from '@/components/storefront/BusinessStatusIndicators';
+import type { BusinessStatusInput } from '@/utils/businessStatus';
 
 /**
  * ألوان الصفحة = ألوان التاجر.
@@ -81,7 +83,7 @@ interface Product {
   stock: number;
   sku?: string;
   categoryId?: string;
-  category?: string | { name?: string; nameEn?: string } | null;
+  category?: string | { name?: string; nameEn?: string; image?: string | null } | null;
   tags?: unknown;
   isAvailable: boolean;
   createdAt: string;
@@ -105,6 +107,9 @@ interface Store {
     freeDeliveryAbove: number;
     estimatedTime: number;
   };
+  openingHours?: BusinessStatusInput['openingHours'];
+  timezone?: string | null;
+  deliverySettings?: BusinessStatusInput['deliverySettings'];
 }
 
 interface RelatedProduct {
@@ -924,8 +929,25 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
             <h1 style={{ fontSize: 28, fontWeight: 700, color: C.text, marginBottom: 16, marginTop: 0 }}>
               {productName}
             </h1>
+            <div style={{ marginBottom: 14 }}>
+              <BusinessStatusIndicators
+                openingHours={store?.openingHours}
+                deliverySettings={store?.deliverySettings || store?.settings}
+                timezone={store?.timezone}
+              />
+            </div>
             {categoryName && (
-              <p style={{ color: C.muted, fontSize: 13, margin: '0 0 14px' }}>
+              <p style={{ color: C.muted, fontSize: 13, margin: '0 0 14px', display: 'flex', alignItems: 'center', gap: 7 }}>
+                {typeof product.category !== 'string' && product.category?.image && (
+                  <img
+                    src={getImageUrl(sizedImage(product.category.image, 'sm'))}
+                    alt=""
+                    aria-hidden="true"
+                    width={28}
+                    height={28}
+                    style={{ width: 28, height: 28, borderRadius: 8, objectFit: 'cover' }}
+                  />
+                )}
                 {t('الفئة:')} {typeof product.category === 'string' ? categoryName : language.pick(product.category, 'name')}
               </p>
             )}
@@ -1263,31 +1285,27 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
         )}
       </div>
 
-      {/* ===== شريط الشراء العائم =====
-          كبسولةٌ صغيرة في الوسط لا زرٌّ بعرض الشاشة: تظهر حين يغادر زرّ
-          الإضافة الأصليّ الشاشة وحدها، وتحمل ما يحتاجه القرار — الاسم
-          والسعر والزرّ — بلا أن تغطّي سطراً كاملاً من الصفحة. */}
+      {/* يظهر بعد مغادرة زر الإضافة الأصلي للشاشة، ويبقى صغيراً في الركن. */}
       <AnimatePresence>
         {!notBuyable && !actionInView && (
           <motion.div
-            initial={{ y: 80, opacity: 0, x: '-50%' }}
-            animate={{ y: 0, opacity: 1, x: '-50%' }}
-            exit={{ y: 80, opacity: 0, x: '-50%' }}
+            initial={{ y: 24, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 24, opacity: 0 }}
             transition={{ type: 'spring', damping: 26, stiffness: 320 }}
             style={{
               position: 'fixed',
-              left: '50%',
-              // فوق شارة المنصّة إن وُجدت — وإلا غطّتها الكبسولة في الزاوية
+              insetInlineEnd: 14,
               bottom: `calc(${(store as any)?.showPlatformBadge ? 66 : 16}px + env(safe-area-inset-bottom, 0px))`,
               zIndex: 55,
               width: 'max-content',
-              maxWidth: 'calc(100vw - 24px)',
+              maxWidth: 'min(290px, calc(100vw - 28px))',
               display: 'flex',
               alignItems: 'center',
-              gap: 12,
-              padding: 6,
-              paddingInlineStart: 8,
-              borderRadius: 999,
+              gap: 8,
+              padding: 5,
+              paddingInlineStart: 7,
+              borderRadius: 18,
               background: C.card,
               border: `1px solid ${C.border}`,
               boxShadow: '0 14px 40px rgba(0,0,0,0.18), 0 2px 8px rgba(0,0,0,0.08)'
@@ -1297,9 +1315,9 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
               <img
                 src={getImageUrl(sizedImage(images[0], 'sm'))}
                 alt=""
-                width={40}
-                height={40}
-                style={{ width: 40, height: 40, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }}
+                width={32}
+                height={32}
+                style={{ width: 32, height: 32, borderRadius: 10, objectFit: 'cover', flexShrink: 0 }}
               />
             )}
             <div style={{ display: 'grid', minWidth: 0, lineHeight: 1.3 }}>
@@ -1317,7 +1335,7 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
               </span>
               <span
                 style={{
-                  fontSize: 14.5,
+                  fontSize: 13,
                   fontWeight: 900,
                   color: C.text,
                   whiteSpace: 'nowrap',
@@ -1334,14 +1352,14 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 7,
-                minHeight: 44,
-                padding: '0 18px',
-                borderRadius: 999,
+                minHeight: 38,
+                padding: '0 12px',
+                borderRadius: 13,
                 border: 'none',
                 background: addedToCart ? sf.accentSoft : C.accent,
                 color: addedToCart ? C.accent : sf.onAccent,
                 fontWeight: 800,
-                fontSize: 13.5,
+                fontSize: 12.5,
                 fontFamily: 'inherit',
                 cursor: 'pointer',
                 whiteSpace: 'nowrap',

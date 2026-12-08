@@ -12,7 +12,11 @@
 import { Request, Response } from 'express';
 import sharp from 'sharp';
 import prisma from '../services/prisma';
-import { businessHasEntitlement, BusinessType } from '../services/entitlement.service';
+import {
+  BusinessType,
+  getPlanFeatureCodes,
+  normalizeFeatureCode
+} from '../services/entitlement.service';
 import { resolveBusinessSeo } from '../services/seo.service';
 
 export const PWA_FEATURE = 'pwa';
@@ -30,6 +34,7 @@ interface Business {
   cardColor: string;
   mutedColor: string;
   pwaShortName: string | null;
+  pwaPromptMessage: string | null;
   subdomain: string | null;
   customDomain: string | null;
 }
@@ -54,6 +59,7 @@ const findBusiness = async (slug: string): Promise<Business | null> => {
     cardColor: true,
     mutedColor: true,
     pwaShortName: true,
+    pwaPromptMessage: true,
     subdomain: true,
     customDomain: true
   } as const;
@@ -111,6 +117,33 @@ const scopeFor = (req: Request, business: Business): { scope: string; start: str
 const hexOrDefault = (value: string | null | undefined, fallback: string): string =>
   /^#[0-9a-fA-F]{6}$/.test(value || '') ? (value as string) : fallback;
 
+/**
+ * Plan-provided PWA access requires a paid plan. Explicit feature assignments
+ * remain valid for businesses that purchased the add-on while on a free plan.
+ */
+const hasPwaEntitlement = async (business: Business): Promise<boolean> => {
+  const assigned = await prisma.businessFeature.findFirst({
+    where: {
+      businessId: business.id,
+      businessType: business.type,
+      featureCode: PWA_FEATURE,
+      isEnabled: true,
+      OR: [{ expiresAt: null }, { expiresAt: { gte: new Date() } }]
+    },
+    select: { id: true }
+  });
+  if (assigned) return true;
+
+  const record = business.type === 'restaurant'
+    ? await prisma.restaurant.findUnique({ where: { id: business.id }, select: { plan: true } })
+    : await prisma.store.findUnique({ where: { id: business.id }, select: { plan: true } });
+  if (!record?.plan || Number(record.plan.price) <= 0) return false;
+
+  return getPlanFeatureCodes(record.plan)
+    .map(normalizeFeatureCode)
+    .includes(PWA_FEATURE);
+};
+
 // ==================== البيان ====================
 
 export const getStoreManifest = async (req: Request, res: Response): Promise<void> => {
@@ -126,7 +159,7 @@ export const getStoreManifest = async (req: Request, res: Response): Promise<voi
     // **٤٠٤ لا بيانٌ افتراضيّ:** غياب البيان يعني أن المتصفّح لا يعرض
     // «تثبيت» أصلاً. أمّا خدمةُ بيانٍ باسم المنصّة لمن لم يشترِ فتعني
     // أيقونةً باسمنا على شاشة زبونه — وهو أسوأ من غياب الميزة.
-    const entitled = await businessHasEntitlement(business.id, business.type, PWA_FEATURE);
+    const entitled = await hasPwaEntitlement(business);
     if (!entitled) {
       res.status(404).json({ success: false, error: 'الميزة غير مفعّلة لهذا النشاط' });
       return;
@@ -236,7 +269,7 @@ export const getStoreIcon = async (req: Request, res: Response): Promise<void> =
       return;
     }
 
-    const entitled = await businessHasEntitlement(business.id, business.type, PWA_FEATURE);
+    const entitled = await hasPwaEntitlement(business);
     if (!entitled) {
       res.status(404).json({ success: false, error: 'الميزة غير مفعّلة' });
       return;
@@ -298,7 +331,7 @@ export const getPwaStatus = async (req: Request, res: Response): Promise<void> =
       return;
     }
 
-    const enabled = await businessHasEntitlement(business.id, business.type, PWA_FEATURE);
+    const enabled = await hasPwaEntitlement(business);
     // الهوية تُرسل مع الحالة: نافذة التثبيت تُرسم بألوان المتجر لا
     // بألوان المنصّة، وطلبٌ ثانٍ لجلبها كان سيؤخّر ظهورها
     res.json({
@@ -307,6 +340,7 @@ export const getPwaStatus = async (req: Request, res: Response): Promise<void> =
         enabled,
         name: enabled ? business.name : null,
         shortName: enabled ? business.pwaShortName || null : null,
+        message: enabled ? business.pwaPromptMessage || null : null,
         themeColor: enabled ? hexOrDefault(business.primaryColor, '#0D4A3A') : null,
         theme: enabled
           ? {

@@ -141,6 +141,7 @@ export const getBusinessBySlug = async (
           storefrontDesign: restaurant.storefrontDesign,
           // ✅ إعدادات إضافية
           deliverySettings: restaurant.deliverySettings,
+          openingHours: restaurant.openingHours,
           timezone: restaurant.timezone,
           currency: restaurant.currency,
           language: restaurant.language,
@@ -242,6 +243,7 @@ export const getBusinessBySlug = async (
           storefrontDesign: store.storefrontDesign,
           // ✅ إعدادات إضافية
           deliverySettings: store.deliverySettings,
+          openingHours: store.openingHours,
           // كان يُرسل paymentSettings خاماً: رقم المحفظة والملاحظات الداخلية
           // لأي زائر، حتى وطريقة الدفع مطفأة. هذه البنية تكشف المسموح فقط.
           paymentOptions: getPublicPaymentOptions(store.paymentSettings),
@@ -478,7 +480,10 @@ export const getProductById = async (
           mutedColor: store.mutedColor,
           accentColor: store.accentColor,
           fontFamily: store.fontFamily,
-          storefrontDesign: store.storefrontDesign
+          storefrontDesign: store.storefrontDesign,
+          deliverySettings: store.deliverySettings,
+          openingHours: store.openingHours,
+          timezone: store.timezone
         },
         product: {
           id: product.id,
@@ -499,7 +504,12 @@ export const getProductById = async (
           isAvailable: product.isAvailable,
           // إشارة توفّر جاهزة للعرض بدل أن تعيد الواجهة اشتقاقها
           inStock: product.isAvailable && product.stock > 0,
-          category: category?.name || null,
+          category: category ? {
+            id: category.id,
+            name: category.name,
+            nameEn: category.nameEn,
+            image: category.image
+          } : null,
           currency: store.currency,
           currencyContext: await getCurrencyContext(store.currency),
           currencySettings: await resolveCurrencySettings(store)

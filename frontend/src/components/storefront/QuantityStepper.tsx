@@ -55,6 +55,10 @@ const QuantityStepper: React.FC<QuantityStepperProps> = ({
     <div
       role="group"
       aria-label={ariaLabel}
+      onClick={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+      }}
       style={{
         display: 'inline-flex',
         alignItems: 'center',

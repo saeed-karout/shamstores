@@ -10,8 +10,8 @@
 // الهاتف، و`wa.me/09…` لا يصل أحداً. `openWhatsApp` يفترض أن الرقم بـ5 سعوديّ
 // — افتراضٌ خاطئ هنا حيث الرقم الدوليّ لدافع الهدية قد يبدأ بأيّ شيء.
 
-import { formatPrice } from './currency';
-import type { CurrencyInput } from './currency';
+import { formatPrice } from './currency.ts';
+import type { CurrencyInput } from './currency.ts';
 
 /**
  * رقمٌ صالح لـ `wa.me` — أرقامٌ فقط برمز الدولة.
@@ -105,6 +105,16 @@ export const customerToMerchantMessage = (o: WaOrderSummary, currency?: Currency
   }
   return lines.join('\n');
 };
+
+/** رسالة شام كاش الجاهزة لتأكيد التحويل — على الزبون إرفاق صورة الإيصال بنفسه. */
+export const customerShamCashReceiptMessage = (o: WaOrderSummary, currency?: CurrencyInput): string =>
+  [
+    customerToMerchantMessage(o, currency),
+    '',
+    'طريقة الدفع: شام كاش',
+    `المبلغ المطلوب: ${formatPrice(o.depositAmount || o.total || 0, currency)}`,
+    `أرفق صورة إيصال التحويل أو الفاتورة هنا لتأكيد الدفع للطلب #${o.orderNumber}.`
+  ].join('\n');
 
 /** رسالة التاجر إلى الزبون: تأكيد الطلب مع رابط التتبّع */
 export const merchantConfirmMessage = (

@@ -575,6 +575,8 @@ model Restaurant {
   /// آلياً — فيظهر «مطعم أبو محم…» على هاتف الزبون. الاختيار للتاجر لأنه
   /// وحده يعرف أي جزءٍ من اسمه يميّزه.
   pwaShortName                 String?
+  pwaPromptMessage             String?   @db.VarChar(280)
+  openingHours                 Json?
   /// إعدادات محرّكات البحث والمشاركة لهذا النشاط وحده.
   ///
   /// `{ title, description, keywords, ogImage, favicon, noindex }` — كلها
@@ -701,6 +703,8 @@ model Store {
   /// آلياً — فيظهر «مطعم أبو محم…» على هاتف الزبون. الاختيار للتاجر لأنه
   /// وحده يعرف أي جزءٍ من اسمه يميّزه.
   pwaShortName                 String?
+  pwaPromptMessage             String?   @db.VarChar(280)
+  openingHours                 Json?
   /// إعدادات محرّكات البحث والمشاركة — انظر التعليق نفسه على Restaurant.
   seoSettings                  Json?
   /// معرّفات أدوات التتبّع الإعلانية — انظر التعليق نفسه على Restaurant.

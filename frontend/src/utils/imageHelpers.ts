@@ -129,10 +129,13 @@ export const getImageUrl = (url: string, options?: ImageOptions): string => {
     return fullUrl;
   }
   
-  // ✅ إذا كان المسار نسبي (مخزن في R2 لكن بدون域名)
-  if (!url.startsWith('http') && url.includes('restaurants/')) {
-    const fullUrl = `${R2_PUBLIC_URL}/${url}`;
-    console.log('🔄 Relative path converted to R2:', fullUrl);
+  // Uploads may be saved as an R2 object key rather than a full URL.
+  // Recognize every supported storage root (not only restaurant images).
+  if (
+    !url.startsWith('http') &&
+    /^\/?(restaurants|stores|menu-items|products|drivers|categories|users|advertisements|orders|misc)\//.test(url)
+  ) {
+    const fullUrl = `${R2_PUBLIC_URL}/${url.replace(/^\/+/, '')}`;
     return fullUrl;
   }
   

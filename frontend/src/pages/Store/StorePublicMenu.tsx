@@ -87,6 +87,7 @@ import useCartSnapshot from '../../hooks/useCartSnapshot';
 import { StorefrontI18nProvider, makeT } from '@/i18n/storefront';
 import { activatePixels } from '@/services/pixels';
 import { clearCheckoutDraft, readCheckoutDraft, writeCheckoutDraft } from '@/utils/checkoutDraft';
+import { getImageUrl, sizedImage } from '@/utils/imageHelpers';
 
 // ==================== الأنواع ====================
 
@@ -1161,6 +1162,9 @@ const StorePublicMenu: React.FC<StorePublicMenuProps> = ({
 
       <ShopLayout
         name={language.pick(store, 'name')}
+        openingHours={(store as any).openingHours}
+        deliverySettings={store.deliverySettings}
+        timezone={(store as any).timezone}
         verified={!!(store as any)?.verified}
         description={language.pick(store, 'description')}
         logo={store.logo}
@@ -1366,6 +1370,16 @@ const StorePublicMenu: React.FC<StorePublicMenuProps> = ({
         {/* الشبكة */}
         <section style={{ marginTop: 16 }}>
           <h2 style={sectionHeading}>
+            {!isSearching && activeCategory !== 'all' && navCategories.find((c) => c.id === activeCategory)?.image && (
+              <img
+                src={getImageUrl(sizedImage(navCategories.find((c) => c.id === activeCategory)?.image || '', 'sm'))}
+                alt=""
+                aria-hidden="true"
+                width={28}
+                height={28}
+                style={{ width: 28, height: 28, borderRadius: 8, objectFit: 'cover', verticalAlign: 'middle', marginInlineEnd: 8 }}
+              />
+            )}
             {isSearching
               ? 'نتائج البحث'
               : onlyDiscounted
@@ -1756,6 +1770,7 @@ const StorePublicMenu: React.FC<StorePublicMenuProps> = ({
       <InstallAppPrompt
         businessName={storePwa.shortName || storePwa.name || (store as any)?.name}
         enabled={storePwa.enabled}
+        message={storePwa.message}
         theme={storePwa.theme}
       />
 

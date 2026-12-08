@@ -280,7 +280,11 @@ const ProductGridCard: React.FC<Props> = ({
   ) : (
     <button
       type="button"
-      onClick={() => onAdd(product)}
+      onClick={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        onAdd(product);
+      }}
       aria-label={`أضف ${product.name} إلى السلة`}
       style={{
         width: 38,
@@ -484,7 +488,14 @@ const ProductGridCard: React.FC<Props> = ({
             </h3>
             <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 8 }}>
               {price}
-              {addControl}
+              <div
+                onClick={(event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                }}
+              >
+                {addControl}
+              </div>
             </div>
           </div>
         )}
@@ -554,7 +565,14 @@ const ProductGridCard: React.FC<Props> = ({
             }}
           >
             {price}
-            {addControl}
+            <div
+              onClick={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
+              }}
+            >
+              {addControl}
+            </div>
           </div>
         </div>
       )}

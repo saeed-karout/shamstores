@@ -15,7 +15,7 @@ import { sd } from '@/utils/storefrontDesign';
 import { formatPrice } from '@/utils/currency';
 import type { CurrencyInput } from '@/utils/currency';
 import { useT } from '@/i18n/storefront';
-import { customerToMerchantMessage, trackUrlFor, waLink, WaOrderLine } from '@/utils/whatsapp';
+import { customerShamCashReceiptMessage, customerToMerchantMessage, trackUrlFor, waLink, WaOrderLine } from '@/utils/whatsapp';
 import type { CheckoutOptions } from './CheckoutExtras';
 
 export interface PlacedOrder {
@@ -27,6 +27,7 @@ export interface PlacedOrder {
   customerName?: string | null;
   customerPhone?: string | null;
   notes?: string | null;
+  paymentMethod?: string | null;
   isGift?: boolean;
   giftPayerName?: string | null;
   paymentStatus?: string | null;
@@ -56,26 +57,27 @@ const OrderPlacedSheet: React.FC<Props> = ({ order, lines, options, merchantWhat
   const trackUrl = trackUrlFor(order.id);
   const awaitingTransfer = order.paymentStatus === 'awaiting_transfer';
   const deposit = Number(order.depositAmount) || 0;
-  const showWa = options.whatsappStep !== 'off' && !!merchantWhatsapp;
-  const prominent = options.whatsappStep === 'prominent' || awaitingTransfer;
+  const shamCashPayment = order.paymentMethod === 'sham_cash';
+  const showWa = (options.whatsappStep !== 'off' || shamCashPayment) && !!merchantWhatsapp;
+  const prominent = options.whatsappStep === 'prominent' || awaitingTransfer || shamCashPayment;
 
-  const message = customerToMerchantMessage(
-    {
-      orderNumber: order.orderNumber,
-      items: lines,
-      total: order.total,
-      orderType: order.orderType,
-      address: order.deliveryAddress,
-      customerName: order.customerName,
-      customerPhone: order.customerPhone,
-      notes: order.notes,
-      depositAmount: deposit || null,
-      isGift: order.isGift,
-      giftPayerName: order.giftPayerName,
-      trackUrl
-    },
-    currency
-  );
+  const summary = {
+    orderNumber: order.orderNumber,
+    items: lines,
+    total: order.total,
+    orderType: order.orderType,
+    address: order.deliveryAddress,
+    customerName: order.customerName,
+    customerPhone: order.customerPhone,
+    notes: order.notes,
+    depositAmount: deposit || null,
+    isGift: order.isGift,
+    giftPayerName: order.giftPayerName,
+    trackUrl
+  };
+  const message = shamCashPayment
+    ? customerShamCashReceiptMessage(summary, currency)
+    : customerToMerchantMessage(summary, currency);
 
   const copy = async (key: string, value: string) => {
     try {
@@ -108,7 +110,7 @@ const OrderPlacedSheet: React.FC<Props> = ({ order, lines, options, merchantWhat
       }}
     >
       <IoLogoWhatsapp size={prominent ? 22 : 18} />
-      {t('أرسل الطلب للتاجر على واتساب')}
+      {shamCashPayment ? t('أرسل إيصال التحويل أو الفاتورة للمتجر على واتساب') : t('أرسل الطلب للتاجر على واتساب')}
     </a>
   );
 
@@ -129,8 +131,8 @@ const OrderPlacedSheet: React.FC<Props> = ({ order, lines, options, merchantWhat
         </div>
 
         {/* خطوة واتساب — بارزةٌ أوّلاً حين يطلبها التاجر أو ينتظر تحويلاً */}
-        {prominent && waButton}
-        {prominent && showWa && (
+        {prominent && !shamCashPayment && waButton}
+        {prominent && showWa && !shamCashPayment && (
           <p style={{ margin: '-6px 0 0', textAlign: 'center', fontSize: 11.5, color: sf.muted, lineHeight: 1.7 }}>
             {t('طلبك وصل المتجر فعلاً — الرسالة نسخةٌ تسرّع التواصل.')}
           </p>
@@ -172,6 +174,31 @@ const OrderPlacedSheet: React.FC<Props> = ({ order, lines, options, merchantWhat
             )}
             <p style={{ margin: '6px 0 0' }}>{t('يؤكّد المتجر استلام العربون ثمّ يجهّز طلبك.')}</p>
           </Box>
+        )}
+
+        {shamCashPayment && shamCash?.accountNumber && (
+          <Box icon={<IoWalletOutline size={18} />} title={t('ادفع عبر شام كاش')}>
+            <p style={{ margin: '0 0 8px' }}>
+              {t('حوّل')} <strong style={{ color: sf.text }}>{formatPrice(deposit || order.total, currency)}</strong>{' '}
+              {t('إلى المحفظة التالية، ثم أرسل إيصال التحويل أو الفاتورة للمتجر:')}
+            </p>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+              <span>
+                <strong style={{ color: sf.text, direction: 'ltr', display: 'inline-block', fontVariantNumeric: 'tabular-nums' }}>{shamCash.accountNumber}</strong>
+                {shamCash.accountName ? ` — ${shamCash.accountName}` : ''}
+              </span>
+              <button type="button" onClick={() => copy('sham', shamCash.accountNumber)} style={smallBtn}>
+                {copied === 'sham' ? t('تم النسخ') : t('نسخ')}
+              </button>
+            </div>
+            <p style={{ margin: '8px 0 0' }}>{t('يبقى الطلب بانتظار تأكيد المتجر لاستلام الدفعة.')}</p>
+          </Box>
+        )}
+        {shamCashPayment && waButton}
+        {shamCashPayment && showWa && (
+          <p style={{ margin: '-6px 0 0', textAlign: 'center', fontSize: 11.5, color: sf.muted, lineHeight: 1.7 }}>
+            {t('أرفق صورة الإيصال أو الفاتورة في محادثة واتساب بعد التحويل؛ لا تُرسل الصور تلقائياً.')}
+          </p>
         )}
 
         {order.inspectionAllowed && (

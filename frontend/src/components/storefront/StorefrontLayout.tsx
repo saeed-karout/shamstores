@@ -26,6 +26,8 @@ import { useT } from '@/i18n/storefront';
 import { StorefrontNetworkBar, SaveDataFooterToggle } from './NetworkBar';
 import { useStorefrontSaveData } from '@/utils/saveData';
 import VerifiedBadge from './VerifiedBadge';
+import BusinessStatusIndicators from './BusinessStatusIndicators';
+import type { BusinessStatusInput } from '@/utils/businessStatus';
 
 export interface StorefrontBranch {
   id: string;
@@ -37,6 +39,9 @@ export interface StorefrontBranch {
 
 export interface StorefrontLayoutProps {
   name: string;
+  openingHours?: BusinessStatusInput['openingHours'];
+  deliverySettings?: BusinessStatusInput['deliverySettings'];
+  timezone?: string | null;
   /** «تاجر موثّق» — الشارة بجانب الاسم الكبير في الغلاف */
   verified?: boolean;
   description?: string;
@@ -71,6 +76,9 @@ export const STOREFRONT_GUTTER = 16;
 
 const StorefrontLayout: React.FC<StorefrontLayoutProps> = ({
   name,
+  openingHours,
+  deliverySettings,
+  timezone,
   verified = false,
   description,
   logo,
@@ -262,6 +270,14 @@ const StorefrontLayout: React.FC<StorefrontLayoutProps> = ({
                   {description}
                 </p>
               )}
+              <div style={{ marginTop: 10 }}>
+                <BusinessStatusIndicators
+                  openingHours={openingHours}
+                  deliverySettings={deliverySettings}
+                  timezone={timezone}
+                  compact
+                />
+              </div>
             </div>
           </div>
 
