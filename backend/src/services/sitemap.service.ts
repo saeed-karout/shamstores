@@ -11,6 +11,7 @@
 
 import prisma from './prisma';
 import { getDirectory } from './souq.service';
+import { resolveBusinessSeo } from './seo.service';
 
 const SITE = 'https://shamstores.com';
 
@@ -57,25 +58,71 @@ export const buildSitemap = async (): Promise<string> => {
   );
 
   try {
+    const businessSelect = {
+      id: true,
+      name: true,
+      slug: true,
+      subdomain: true,
+      customDomain: true,
+      customDomainVerified: true,
+      seoSettings: true,
+      updatedAt: true
+    } as const;
     const [restaurants, stores] = await Promise.all([
-      prisma.restaurant.findMany({
-        where: { isActive: true },
-        select: { slug: true, subdomain: true, updatedAt: true },
-        take: MAX_URLS / 2
+      prisma.restaurant.findMany({ where: { isActive: true }, select: businessSelect, take: 5000 }),
+      prisma.store.findMany({ where: { isActive: true }, select: businessSelect, take: 5000 })
+    ]);
+
+    // العنوان من resolveBusinessSeo نفسها التي تكتب `canonical` في الصفحة:
+    // خريطةٌ تقول رابطاً والصفحة تقول غيره يجعل جوجل يتجاهل الاثنين.
+    // ومن طلب التاجر إخفاءه (`noindex`) لا يُدرَج هو ولا منتجاته.
+    const origins = new Map<string, string>();
+    for (const [type, list] of [['restaurant', restaurants], ['store', stores]] as const) {
+      for (const business of list) {
+        const seo = resolveBusinessSeo(business, type);
+        if (seo.noindex) continue;
+        const origin = seo.canonical.replace(/\/$/, '');
+        origins.set(`${type}:${business.id}`, origin);
+        // النطاق الفرعي هو العنوان القانوني للواجهة — وهو ما يضعه التاجر في
+        // إعلاناته، فالفهرسة عليه لا على مسار فرعي في النطاق الرئيسي
+        entries.push(urlEntry(`${origin}/`, business.updatedAt, 'daily', '0.7'));
+      }
+    }
+
+    // **صفحات المنتجات والوجبات** — هي ما يبحث عنه الناس فعلاً («عسل جبلي
+    // جردي»، «شاورما فراريج»). كانت الخريطة تقف عند واجهة كل متجر، فلم يكن
+    // للزاحف طريقٌ إليها: الواجهة تُصيَّر في المتصفح وروابطها لا تظهر في HTML.
+    //
+    // الروابط على نطاق المتجر لا على shamstores.com. جوجل يقبلها من خريطة
+    // هذا النطاق ما دام النطاق كلّه موثَّقاً في Search Console (خاصيّة Domain).
+    const room = Math.max(0, MAX_URLS - entries.length - 100);
+    const [products, items] = await Promise.all([
+      prisma.product.findMany({
+        where: { isAvailable: true, store: { isActive: true } },
+        select: { id: true, storeId: true, updatedAt: true },
+        orderBy: { updatedAt: 'desc' },
+        take: room
       }),
-      prisma.store.findMany({
-        where: { isActive: true },
-        select: { slug: true, subdomain: true, updatedAt: true },
-        take: MAX_URLS / 2
+      prisma.menuItem.findMany({
+        where: { isAvailable: true, restaurant: { isActive: true } },
+        select: { id: true, restaurantId: true, updatedAt: true },
+        orderBy: { updatedAt: 'desc' },
+        take: room
       })
     ]);
 
-    for (const business of [...restaurants, ...stores]) {
-      const handle = business.subdomain || business.slug;
-      if (!handle) continue;
-      // النطاق الفرعي هو العنوان القانوني للواجهة — وهو ما يضعه التاجر في
-      // إعلاناته، فالفهرسة عليه لا على مسار فرعي في النطاق الرئيسي
-      entries.push(urlEntry(`https://${handle}.shamstores.com/`, business.updatedAt, 'daily', '0.7'));
+    let added = 0;
+    for (const product of products) {
+      const origin = origins.get(`store:${product.storeId}`);
+      if (!origin || added >= room) continue;
+      entries.push(urlEntry(`${origin}/product/${encodeURIComponent(product.id)}`, product.updatedAt, 'weekly', '0.6'));
+      added++;
+    }
+    for (const item of items) {
+      const origin = origins.get(`restaurant:${item.restaurantId}`);
+      if (!origin || added >= room) continue;
+      entries.push(urlEntry(`${origin}/item/${encodeURIComponent(item.id)}`, item.updatedAt, 'weekly', '0.5'));
+      added++;
     }
 
     // صفحات المحافظات في السوق — ما فيه متاجر فقط: صفحةٌ فارغة في الخريطة
