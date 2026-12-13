@@ -122,9 +122,13 @@ export const buildJsonLd = (data, pageUrl) => {
   const seo = data.seo || {};
   const currency = data.currency === 'USD' ? 'USD' : 'SYP';
 
+  // **المكان يجعل المتجر نشاطاً محلّياً.** بعنوانٍ أو مدينة يصير `Store`
+  // (من LocalBusiness) فيدخل في نتائج «… في دمشق»؛ وبلا مكانٍ يبقى
+  // `OnlineStore` — لا نخترع عنواناً لم يكتبه التاجر.
+  const hasPlace = !!(data.address || data.city);
   const business = {
     '@context': 'https://schema.org',
-    '@type': data.type === 'restaurant' ? 'Restaurant' : 'OnlineStore',
+    '@type': data.type === 'restaurant' ? 'Restaurant' : hasPlace ? 'Store' : 'OnlineStore',
     name: data.name,
     url: pageUrl,
     ...(seo.description || data.description
@@ -132,7 +136,23 @@ export const buildJsonLd = (data, pageUrl) => {
       : {}),
     ...(seo.image || data.cover || data.logo
       ? { image: absolute(seo.image || data.cover || data.logo, new URL(pageUrl).origin) }
-      : {})
+      : {}),
+    ...(data.logo ? { logo: absolute(data.logo, new URL(pageUrl).origin) } : {}),
+    ...(data.phone ? { telephone: data.phone } : {}),
+    ...(hasPlace
+      ? {
+          address: {
+            '@type': 'PostalAddress',
+            ...(data.address ? { streetAddress: clamp(data.address, 200) } : {}),
+            ...(data.city ? { addressLocality: data.city } : {}),
+            addressCountry: 'SY'
+          }
+        }
+      : {}),
+    ...(data.geo && Number.isFinite(data.geo.latitude) && Number.isFinite(data.geo.longitude)
+      ? { geo: { '@type': 'GeoCoordinates', latitude: data.geo.latitude, longitude: data.geo.longitude } }
+      : {}),
+    currenciesAccepted: currency
   };
 
   const items = (data.products || []).filter((p) => p?.name);

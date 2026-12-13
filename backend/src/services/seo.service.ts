@@ -12,6 +12,8 @@
 // فالحدّ هنا هو ما يعرضه المحرّك فعلاً لا رقمٌ اعتباطيّ.
 
 import { Prisma } from '@prisma/client';
+import { SOUQ_CATEGORIES } from '../config/souq';
+import { governorateName, isGovernorate } from '../config/syria';
 
 export interface SeoSettings {
   title?: string | null;
@@ -94,6 +96,9 @@ export const readSeoSettings = (value: unknown): SeoSettings => {
 
 interface SeoBusiness {
   name: string;
+  /** تصنيف السوق ومحافظته — يدخلان في العنوان المشتقّ («عسل — … في دمشق») */
+  souqCategory?: string | null;
+  souqGovernorate?: string | null;
   nameEn?: string | null;
   description?: string | null;
   logo?: string | null;
@@ -104,6 +109,39 @@ interface SeoBusiness {
   customDomainVerified?: boolean | null;
   seoSettings?: unknown;
 }
+
+/** العنوانان العامّان القديمان — كانا يُحفظان مع كل نشاطٍ عند إنشائه */
+const legacyTitles = (name: string): string[] => [
+  `${name} — متجر إلكتروني`,
+  `${name} — القائمة الرقمية والطلب أونلاين`
+];
+
+/**
+ * العنوان المشتقّ حين لا يكتب التاجر عنواناً.
+ *
+ * «عسل الجولان — متجر إلكتروني» لا يطابق ما يكتبه أحدٌ في جوجل. الناس
+ * يبحثون بالنوع والمدينة: «عسل دمشق»، «مطعم في حمص». فيدخل التصنيف
+ * والمحافظة من إعدادات السوق إن وُجدا — والاسم أوّلاً دائماً، لأن جوجل
+ * يقصّ آخر العنوان لا أوّله.
+ */
+export const deriveBusinessTitle = (
+  business: Pick<SeoBusiness, 'name' | 'souqCategory' | 'souqGovernorate'>,
+  type: 'restaurant' | 'store'
+): string => {
+  const name = business.name || (type === 'restaurant' ? 'مطعم' : 'متجر');
+  const city = isGovernorate(business.souqGovernorate) ? governorateName(business.souqGovernorate) : null;
+  const category = SOUQ_CATEGORIES.find((c) => c.code === business.souqCategory && c.code !== 'other');
+
+  if (type === 'restaurant') {
+    if (!city) return `${name} — القائمة الرقمية والطلب أونلاين`;
+    const kind = category && category.code !== 'restaurants' ? category.name : 'مطعم';
+    return `${name} — ${kind} في ${city} | اطلب أونلاين`;
+  }
+  if (category && city) return `${name} — ${category.name} في ${city}`;
+  if (city) return `${name} — تسوّق أونلاين في ${city}`;
+  if (category) return `${name} — ${category.name} أونلاين`;
+  return `${name} — متجر إلكتروني`;
+};
 
 /** إعدادات البداية التي تُحفَظ مع المتجر ويمكن للمالك تعديلها لاحقاً. */
 export const defaultBusinessSeoSettings = (
@@ -118,10 +156,9 @@ export const defaultBusinessSeoSettings = (
       : `تصفّح منتجات ${name} واطلب أونلاين. الأسعار بالليرة السورية.`);
 
   return {
-    title: cleanText(
-      type === 'restaurant' ? `${name} — القائمة الرقمية والطلب أونلاين` : `${name} — متجر إلكتروني`,
-      SEO_LIMITS.title
-    ),
+    // فارغٌ عمداً: العنوان يُشتقّ عند العرض من التصنيف والمحافظة، فيتبعهما
+    // إن غيّرهما التاجر لاحقاً. عنوانٌ محفوظٌ هنا كان سيتجمّد على يوم الإنشاء
+    title: '',
     description: cleanText(description, SEO_LIMITS.description),
     keywords: [],
     ogImage: cleanUrl(business.coverImage) || cleanUrl(business.logo),
@@ -160,7 +197,11 @@ export const canonicalOrigin = (business: SeoBusiness): string => {
 export const resolveBusinessSeo = (business: SeoBusiness, type: 'restaurant' | 'store'): ResolvedSeo => {
   const custom = readSeoSettings(business.seoSettings);
   const name = business.name || (type === 'restaurant' ? 'مطعم' : 'متجر');
-  const fallbackTitle = type === 'restaurant' ? `${name} — القائمة الرقمية والطلب أونلاين` : `${name} — متجر إلكتروني`;
+  const fallbackTitle = cleanText(deriveBusinessTitle(business, type), SEO_LIMITS.title) || name;
+  // العنوان العامّ القديم كان يُحفظ مع كل نشاطٍ عند إنشائه، فيبدو «مكتوباً»
+  // وهو لم يكتبه أحد. يُعامَل كفارغ كي يحصل هؤلاء على العنوان الأدقّ
+  const customTitle =
+    custom.title && !legacyTitles(name).includes(custom.title.trim()) ? custom.title : null;
   const fallbackDescription =
     (business.description || '').trim().slice(0, SEO_LIMITS.description) ||
     (type === 'restaurant'
@@ -168,7 +209,7 @@ export const resolveBusinessSeo = (business: SeoBusiness, type: 'restaurant' | '
       : `تصفّح منتجات ${name} واطلب أونلاين. الأسعار بالليرة السورية.`);
 
   return {
-    title: custom.title || fallbackTitle,
+    title: customTitle || fallbackTitle,
     description: custom.description || fallbackDescription,
     keywords: custom.keywords || [],
     image: custom.ogImage || business.coverImage || business.logo || null,

@@ -20,6 +20,7 @@ import {
   hasPaidPwaPlan
 } from '../services/pwaEntitlement.service';
 import { resolveBusinessSeo } from '../services/seo.service';
+import { governorateName, isGovernorate } from '../config/syria';
 
 export const PWA_FEATURE = 'pwa';
 
@@ -413,7 +414,15 @@ export const getSeoSummary = async (req: Request, res: Response): Promise<void> 
       subdomain: true,
       customDomain: true,
       customDomainVerified: true,
-      seoSettings: true
+      seoSettings: true,
+      // للعنوان المشتقّ («… في دمشق») وللبيانات المنظّمة: عنوانٌ وهاتف
+      // وموقع يجعل جوجل يعرف المتجر نشاطاً محلّياً في مدينة، لا موقعاً مجهولاً
+      souqCategory: true,
+      souqGovernorate: true,
+      phone: true,
+      address: true,
+      latitude: true,
+      longitude: true
     } as const;
 
     // بالمعرّف أو النطاق الفرعي: الحافّة على `name.shamstores.com` لا تعرف
@@ -517,6 +526,13 @@ export const getSeoSummary = async (req: Request, res: Response): Promise<void> 
         logo: business.logo || null,
         cover: business.coverImage || null,
         currency: business.currency || 'SYP',
+        phone: business.phone?.trim() || null,
+        address: business.address?.trim() || null,
+        city: isGovernorate(business.souqGovernorate) ? governorateName(business.souqGovernorate) : null,
+        geo:
+          typeof business.latitude === 'number' && typeof business.longitude === 'number'
+            ? { latitude: business.latitude, longitude: business.longitude }
+            : null,
         // ألوان المتجر: النصّ المحقون يُرسَم بها فلا تبدو ومضته عطلاً
         // قبل أن يستبدله التطبيق
         theme: {
