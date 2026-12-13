@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import api, { getApiBaseUrl } from '../services/api';
 import { Restaurant } from '../services/types';
 import toast from 'react-hot-toast';
@@ -8,6 +9,7 @@ export const useRestaurant = () => {
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
   const [loading, setLoading] = useState(true);
   const { user, isSuperAdmin } = useAuth();
+  const queryClient = useQueryClient();
 
   const fetchRestaurant = async () => {
     try {
@@ -72,6 +74,8 @@ const uploadLogo = async (file: File) => {
     }
     
     await fetchRestaurant();
+    // شعار العمود الجانبي يُخزَّن ربع ساعة (useBusinessSummary)
+    queryClient.invalidateQueries({ queryKey: ['business-summary'] });
     toast.success('تم رفع الشعار بنجاح');
     return result.data;
   } catch (error: any) {

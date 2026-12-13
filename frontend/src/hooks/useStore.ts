@@ -1,6 +1,7 @@
 // hooks/useStore.ts
 
 import { useState, useEffect, useCallback } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import api, { getApiBaseUrl } from '../services/api';
 import toast from 'react-hot-toast';
 import { useAuth } from './useAuth';
@@ -90,6 +91,14 @@ export const useStore = (): UseStoreReturn => {
   const [store, setStore] = useState<Store | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+
+  // شعار العمود الجانبي يُخزَّن ربع ساعة (useBusinessSummary) — بلا هذا يبقى
+  // القديم ظاهراً في اللوحة بعد رفع الجديد
+  const refreshBusinessSummary = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ['business-summary'] }),
+    [queryClient]
+  );
 
   const fetchStore = useCallback(async () => {
     if (!isAuthenticated) {
@@ -166,6 +175,7 @@ export const useStore = (): UseStoreReturn => {
       
       if (response && response.logoUrl) {
         setStore(prev => prev ? { ...prev, logo: response.logoUrl } : null);
+        refreshBusinessSummary();
         toast.success('تم رفع الشعار بنجاح');
         return response.logoUrl;
       }
@@ -175,7 +185,7 @@ export const useStore = (): UseStoreReturn => {
       toast.error(err.message || 'حدث خطأ في رفع الشعار');
       return null;
     }
-  }, []);
+  }, [refreshBusinessSummary]);
 
   // ✅ إصلاح رفع صورة الغلاف
   const uploadCover = useCallback(async (file: File): Promise<string | null> => {
@@ -205,12 +215,13 @@ export const useStore = (): UseStoreReturn => {
     try {
       await api.delete('/store/logo');
       setStore(prev => prev ? { ...prev, logo: undefined } : null);
+      refreshBusinessSummary();
       toast.success('تم إزالة الشعار بنجاح');
     } catch (err: any) {
       console.error('Error removing logo:', err);
       toast.error(err.message || 'حدث خطأ في إزالة الشعار');
     }
-  }, []);
+  }, [refreshBusinessSummary]);
 
   // ✅ إضافة دالة إزالة صورة الغلاف
   const removeCover = useCallback(async () => {

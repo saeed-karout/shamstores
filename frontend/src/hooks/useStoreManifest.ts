@@ -28,6 +28,8 @@ export interface PwaStatus {
   shortName: string | null;
   message: string | null;
   themeColor: string | null;
+  /** بصمة الشعار والألوان — تُلحق برابط الأيقونة فيتجدّد حين يتغيّر الشعار */
+  iconVersion?: string | null;
   /** هوية المتجر — تُرسم بها نافذة التثبيت بدل ألوان المنصّة */
   theme: StoreTheme | null;
 }
@@ -152,7 +154,7 @@ export const useStoreManifest = (slug?: string | null): PwaStatus => {
         const icon = document.createElement('link');
         icon.rel = 'apple-touch-icon';
         icon.setAttribute('sizes', `${size}x${size}`);
-        icon.href = `${base}/pwa-icon/${size}.png`;
+        icon.href = `${base}/pwa-icon/${size}.png${data.iconVersion ? `?v=${encodeURIComponent(data.iconVersion)}` : ''}`;
         icon.setAttribute(MARK, '');
         document.head.appendChild(icon);
       }

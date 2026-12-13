@@ -851,30 +851,21 @@ export const uploadLogo = async (
       return;
     }
 
-    // حذف الصورة القديمة من R2
-    if (restaurant.logo) {
-      try {
-        const imageId = restaurant.logo.split('/').pop();
-        if (imageId) {
-          await r2ImagesService.deleteImage(imageId);
-        }
-      } catch (deleteError) {
-        console.error('Failed to delete old restaurant logo from R2:', deleteError);
-      }
-    }
+    // رفعٌ ثمّ حفظٌ ثمّ حذف القديم — راجع deleteReplacedImage
+    const uploadedImage = await r2ImagesService.uploadImage(req.file, {
+      entity: 'restaurants',
+      entityId: restaurant.id,
+      subType: 'logo'
+    });
 
-    // رفع الصورة الجديدة إلى R2
-   const uploadedImage = await r2ImagesService.uploadImage(req.file, {
-  entity: 'restaurants',
-  entityId: restaurant.id,
-  subType: 'logo'
-});
-
-    // تحديث قاعدة البيانات
     await prisma.restaurant.update({
       where: { id: restaurant.id },
       data: { logo: uploadedImage.url }
     });
+
+    await r2ImagesService
+      .deleteReplacedImage(restaurant.logo, `restaurants/${restaurant.id}/`)
+      .catch((deleteError) => console.error('Failed to delete old restaurant logo from R2:', deleteError));
 
     res.json({
       success: true,
@@ -944,30 +935,20 @@ export const uploadCover = async (
       return;
     }
 
-    // حذف الصورة القديمة من R2
-    if (restaurant.coverImage) {
-      try {
-        const imageId = restaurant.coverImage.split('/').pop();
-        if (imageId) {
-          await r2ImagesService.deleteImage(imageId);
-        }
-      } catch (deleteError) {
-        console.error('Failed to delete old restaurant cover from R2:', deleteError);
-      }
-    }
+    const uploadedImage = await r2ImagesService.uploadImage(req.file, {
+      entity: 'restaurants',
+      entityId: restaurant.id,
+      subType: 'cover'
+    });
 
-    // رفع الصورة الجديدة إلى R2
-   const uploadedImage = await r2ImagesService.uploadImage(req.file, {
-  entity: 'restaurants',
-  entityId: restaurant.id,
-  subType: 'cover'
-});
-
-    // تحديث قاعدة البيانات
     await prisma.restaurant.update({
       where: { id: restaurant.id },
       data: { coverImage: uploadedImage.url }
     });
+
+    await r2ImagesService
+      .deleteReplacedImage(restaurant.coverImage, `restaurants/${restaurant.id}/`)
+      .catch((deleteError) => console.error('Failed to delete old restaurant cover from R2:', deleteError));
 
     res.json({
       success: true,

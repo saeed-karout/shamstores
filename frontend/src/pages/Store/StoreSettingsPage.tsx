@@ -513,8 +513,9 @@ const StoreSettingsPage: React.FC = () => {
     if (!file) return;
     setUploading(true);
     try {
+      // الخطّاف يُظهر النجاح أو الفشل بنفسه ولا يرمي — كان هنا «تمّ التحديث»
+      // يظهر حتى حين يفشل الرفع، فيرى التاجر الشعار القديم ويظنّه خللاً في التخزين
       await uploadLogo(file);
-      toast.success('تم تحديث الشعار');
     } catch (error) {
       toast.error('فشل تحديث الشعار');
     } finally {
@@ -533,7 +534,6 @@ const StoreSettingsPage: React.FC = () => {
     setUploading(true);
     try {
       await uploadCover(file);
-      toast.success('تم تحديث صورة الغلاف');
     } catch (error) {
       toast.error('فشل تحديث صورة الغلاف');
     } finally {

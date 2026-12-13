@@ -143,14 +143,7 @@ export const uploadStoreLogo = async (req: AuthRequest, res: Response): Promise<
       return;
     }
 
-    if (store.logo) {
-      try {
-        await r2ImagesService.deleteImageByUrl(store.logo);
-      } catch (deleteError) {
-        console.error('Failed to delete old store logo from R2:', deleteError);
-      }
-    }
-
+    // الترتيب مقصود: رفعٌ ثمّ حفظٌ ثمّ حذف القديم — راجع deleteReplacedImage
     const uploadedImage = await r2ImagesService.uploadImage(req.file, {
       entity: 'stores',
       entityId: store.id,
@@ -161,6 +154,10 @@ export const uploadStoreLogo = async (req: AuthRequest, res: Response): Promise<
       where: { id: store.id },
       data: { logo: uploadedImage.url }
     });
+
+    await r2ImagesService
+      .deleteReplacedImage(store.logo, `stores/${store.id}/`)
+      .catch((deleteError) => console.error('Failed to delete old store logo from R2:', deleteError));
 
     res.json({
       success: true,
@@ -194,14 +191,6 @@ export const uploadStoreCover = async (req: AuthRequest, res: Response): Promise
       return;
     }
 
-    if (store.coverImage) {
-      try {
-        await r2ImagesService.deleteImageByUrl(store.coverImage);
-      } catch (deleteError) {
-        console.error('Failed to delete old store cover from R2:', deleteError);
-      }
-    }
-
     const uploadedImage = await r2ImagesService.uploadImage(req.file, {
       entity: 'stores',
       entityId: store.id,
@@ -212,6 +201,10 @@ export const uploadStoreCover = async (req: AuthRequest, res: Response): Promise
       where: { id: store.id },
       data: { coverImage: uploadedImage.url }
     });
+
+    await r2ImagesService
+      .deleteReplacedImage(store.coverImage, `stores/${store.id}/`)
+      .catch((deleteError) => console.error('Failed to delete old store cover from R2:', deleteError));
 
     res.json({
       success: true,

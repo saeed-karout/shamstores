@@ -388,8 +388,7 @@ export const SettingsPage: React.FC = () => {
     if (!file) return;
     setUploading(true);
     try {
-      await uploadLogo(file);
-      toast.success('تم تحديث الشعار');
+      await uploadLogo(file); // الخطّاف يُظهر رسالة النجاح بنفسه
     } catch (error) {}
     finally { setUploading(false); }
   };
@@ -400,7 +399,6 @@ export const SettingsPage: React.FC = () => {
     setUploading(true);
     try {
       await uploadCover(file);
-      toast.success('تم تحديث صورة الغلاف');
     } catch (error) {}
     finally { setUploading(false); }
   };

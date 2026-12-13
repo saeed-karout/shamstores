@@ -11,6 +11,7 @@
 
 import { Request, Response } from 'express';
 import sharp from 'sharp';
+import { createHash } from 'crypto';
 import prisma from '../services/prisma';
 import { BusinessType } from '../services/entitlement.service';
 import {
@@ -21,6 +22,20 @@ import {
 import { resolveBusinessSeo } from '../services/seo.service';
 
 export const PWA_FEATURE = 'pwa';
+
+/**
+ * بصمة ما تُرسم منه الأيقونة: الشعار والاسم (لبديل الحرف) والألوان.
+ *
+ * رابط الأيقونة ثابت (`pwa-icon/192.png`) ويُخزَّن يوماً في المتصفّح وعلى
+ * Cloudflare — فتغيير الشعار لم يكن يصل إلى أيقونة التطبيق المثبَّت. الإصدار
+ * في الرابط يجعله رابطاً جديداً حين يتغيّر ما رُسمت منه، ويُبقيه هو نفسه
+ * (فيبقى مخزَّناً) ما لم يتغيّر.
+ */
+const iconVersion = (business: Business): string =>
+  createHash('sha1')
+    .update([business.logo || '', business.name, business.primaryColor, business.backgroundColor].join('|'))
+    .digest('hex')
+    .slice(0, 10);
 
 interface Business {
   id: string;
@@ -183,12 +198,15 @@ export const getStoreManifest = async (req: Request, res: Response): Promise<voi
       orientation: 'portrait',
       background_color: background,
       theme_color: theme,
-      icons: [
-        { src: `${base}/192.png`, sizes: '192x192', type: 'image/png', purpose: 'any' },
-        { src: `${base}/512.png`, sizes: '512x512', type: 'image/png', purpose: 'any' },
-        { src: `${base}/maskable-192.png`, sizes: '192x192', type: 'image/png', purpose: 'maskable' },
-        { src: `${base}/maskable-512.png`, sizes: '512x512', type: 'image/png', purpose: 'maskable' }
-      ]
+      icons: (() => {
+        const v = `?v=${iconVersion(business)}`;
+        return [
+          { src: `${base}/192.png${v}`, sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: `${base}/512.png${v}`, sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: `${base}/maskable-192.png${v}`, sizes: '192x192', type: 'image/png', purpose: 'maskable' },
+          { src: `${base}/maskable-512.png${v}`, sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+        ];
+      })()
     };
 
     res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
@@ -306,7 +324,12 @@ export const getStoreIcon = async (req: Request, res: Response): Promise<void> =
     }
 
     res.setHeader('Content-Type', 'image/png');
-    res.setHeader('Cache-Control', 'public, max-age=86400');
+    // رابطٌ مُصدَر يتغيّر بتغيّر الشعار، فيُخزَّن سنة. والرابط العاري (بيانٌ
+    // قديم مخزَّن لم يحمل الإصدار بعد) يبقى يوماً كما كان
+    res.setHeader(
+      'Cache-Control',
+      req.query.v ? 'public, max-age=31536000, immutable' : 'public, max-age=86400'
+    );
     res.send(png);
   } catch (error) {
     console.error('getStoreIcon failed:', error);
@@ -339,6 +362,7 @@ export const getPwaStatus = async (req: Request, res: Response): Promise<void> =
         shortName: enabled ? business.pwaShortName || null : null,
         message: getPwaPromptMessage(enabled, business.pwaPromptMessage),
         themeColor: enabled ? hexOrDefault(business.primaryColor, '#0D4A3A') : null,
+        iconVersion: enabled ? iconVersion(business) : null,
         theme: enabled
           ? {
               primary: hexOrDefault(business.primaryColor, '#0D4A3A'),

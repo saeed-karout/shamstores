@@ -2,7 +2,8 @@
 
 import { S3Client, PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
 import fs from 'fs';
-import { renderVariants, isProcessable } from './imageVariants.service';
+import { renderVariants, isProcessable, VARIANTS, VARIANT_MARK } from './imageVariants.service';
+import { keyFromUrl } from './r2Service';
 import path from 'path';
 
 export type ImageEntity = 
@@ -42,6 +43,15 @@ class R2ImagesService {
     });
   }
 
+  /**
+   * كلّ اسمٍ يحمل طابعاً زمنياً — الشعار والغلاف أيضاً.
+   *
+   * كان الشعار يُحفظ باسمٍ ثابت (`stores/<id>/logo__v_md.webp`) مع
+   * `immutable` لسنة: الرفع الجديد يكتب فوق المفتاح نفسه، فيبقى المتصفّح
+   * وCloudflare يقدّمان النسخة القديمة من مخزنهما بلا سؤال. هذا هو خلل
+   * «غيّرتُ الشعار ولم يتغيّر». الاسم الفريد يجعل كلّ رفعةٍ رابطاً جديداً،
+   * فيبقى التخزين الطويل صحيحاً.
+   */
   private generateImagePath(options: UploadOptions, ext: string): string {
     const { entity, entityId, subType, index } = options;
     const timestamp = Date.now();
@@ -52,12 +62,12 @@ class R2ImagesService {
     switch (entity) {
       case 'restaurants':
         folder = `restaurants/${entityId}`;
-        fileName = subType === 'logo' ? 'logo' : subType === 'cover' ? 'cover' : `image_${timestamp}`;
+        fileName = subType === 'logo' || subType === 'cover' ? `${subType}_${timestamp}` : `image_${timestamp}`;
         break;
         
       case 'stores':
         folder = `stores/${entityId}`;
-        fileName = subType === 'logo' ? 'logo' : subType === 'cover' ? 'cover' : `image_${timestamp}`;
+        fileName = subType === 'logo' || subType === 'cover' ? `${subType}_${timestamp}` : `image_${timestamp}`;
         break;
         
       case 'menu-items':
@@ -72,17 +82,17 @@ class R2ImagesService {
         
       case 'drivers':
         folder = `drivers/${entityId}`;
-        fileName = subType === 'avatar' ? 'avatar' : `image_${timestamp}`;
+        fileName = subType === 'avatar' ? `avatar_${timestamp}` : `image_${timestamp}`;
         break;
         
       case 'categories':
         folder = `categories/${entityId}`;
-        fileName = subType === 'icon' ? 'icon' : `image_${timestamp}`;
+        fileName = subType === 'icon' ? `icon_${timestamp}` : `image_${timestamp}`;
         break;
         
       case 'users':
         folder = `users/${entityId}`;
-        fileName = subType === 'avatar' ? 'avatar' : `image_${timestamp}`;
+        fileName = subType === 'avatar' ? `avatar_${timestamp}` : `image_${timestamp}`;
         break;
         
       case 'advertisements':
@@ -92,7 +102,7 @@ class R2ImagesService {
         
       case 'orders':
         folder = `orders/${entityId}`;
-        fileName = subType === 'receipt' ? 'receipt' : `image_${timestamp}`;
+        fileName = subType === 'receipt' ? `receipt_${timestamp}` : `image_${timestamp}`;
         break;
         
       default:
@@ -232,6 +242,29 @@ class R2ImagesService {
       console.error('Error deleting from R2:', error);
       return false;
     }
+  }
+
+  /**
+   * يحذف صورةً مستبدَلة بكلّ نسخها (sm/md/orig).
+   *
+   * يُستدعى **بعد** حفظ الرابط الجديد في القاعدة لا قبله: لو حُذفت القديمة
+   * أوّلاً ثمّ فشل الرفع أو انقطع الاتصال، بقي النشاط يشير إلى صورةٍ محذوفة
+   * فيظهر شعاره مكسوراً.
+   *
+   * ولا يحذف إلا داخل `ownerPrefix` (مثل `stores/<id>/`): رابطٌ محفوظ يشير
+   * خارج مجلّد صاحبه — صورة منصّة أو مستأجرٍ آخر — لا يُمسّ.
+   */
+  async deleteReplacedImage(imageUrl: string | null | undefined, ownerPrefix: string): Promise<void> {
+    if (!imageUrl) return;
+    const key = keyFromUrl(imageUrl);
+    if (!key || !key.startsWith(ownerPrefix)) return;
+
+    const variantOf = key.match(new RegExp(`^(.*)${VARIANT_MARK}_(?:${VARIANTS.map((v) => v.key).join('|')})\\.webp$`));
+    const keys = variantOf
+      ? VARIANTS.map((v) => `${variantOf[1]}${VARIANT_MARK}_${v.key}.webp`)
+      : [key];
+
+    await Promise.all(keys.map((k) => this.deleteImage(k)));
   }
 
   async deleteImageByUrl(imageUrl: string): Promise<boolean> {
