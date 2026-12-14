@@ -36,6 +36,8 @@ export interface ResolvedSeo {
   keywords?: string[];
   image?: string | null;
   favicon?: string | null;
+  /** بصمة الشعار — تُلحق بـ`/favicon-96.png` على نطاق المتجر */
+  faviconVersion?: string;
   canonical?: string;
   noindex?: boolean;
 }
@@ -159,7 +161,18 @@ const StorefrontSeo: React.FC<Props> = ({ business, type, itemCount, product, pa
   const image = product?.image || businessImage;
   const absoluteImage = image ? getImageUrl(image) : undefined;
   const favicon = seo.favicon || business.logo;
-  useFavicon(favicon ? getImageUrl(favicon) : null);
+  // على نطاق المتجر نفسه: الأيقونة المربّعة التي تخدمها الحافّة هناك — هي
+  // ما يحقنه الـWorker في HTML، فلا يرى جوجل بعد التشغيل رابطاً غير الذي
+  // رآه قبله. وفي غيره (صفحة المتجر على نطاق المنصّة) رابط الشعار كما كان
+  const onStoreHost =
+    typeof window !== 'undefined' && Boolean(seo.faviconVersion) && window.location.origin === origin;
+  useFavicon(
+    onStoreHost
+      ? `/favicon-96.png?v=${encodeURIComponent(seo.faviconVersion as string)}`
+      : favicon
+        ? getImageUrl(favicon)
+        : null
+  );
 
   const businessTitle =
     localized(lang, seo.title, seo.titleEn) ||

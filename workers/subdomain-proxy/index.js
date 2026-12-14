@@ -43,6 +43,37 @@ const STOREFRONT_PATH = /^\/(?:$|product\/([^/]+)\/?$|item\/([^/]+)\/?$|table\/[
  * **والفشل مفتوح:** أي خطأ يُعيد الصفحة كما وصلت. صفحةٌ بلا وسوم أفضل من
  * صفحةٍ لا تُخدَم.
  */
+/**
+ * أيقونة المتجر على نطاقه هو: `/favicon.ico` و`/favicon-48.png` و
+ * `/apple-touch-icon.png`.
+ *
+ * **لماذا على نطاق المتجر:** جوجل يقرأ أيقونة النتيجة من صفحة المتجر
+ * الرئيسية ويجلبها بزاحفه، و`/api/` محظور عليه في robots.txt. وحين يفشل
+ * يرجع إلى `/favicon.ico` — وكان يردّ صفحة HTML فيضع أيقونة المنصّة.
+ */
+const FAVICON_PATH = /^\/(?:favicon\.ico|favicon-(48|96|144|192)\.png|apple-touch-icon(?:-precomposed)?\.png)$/;
+
+const storeIdentifier = async (hostname, waitUntil, env) => {
+  const identifier = hostname.endsWith(`.${APP_DOMAIN}`)
+    ? hostname.slice(0, -(APP_DOMAIN.length + 1))
+    : await resolveHost(hostname, waitUntil, env);
+  if (!identifier || identifier.includes('.') || PLATFORM_LABELS.has(identifier)) return null;
+  return identifier;
+};
+
+const serveStoreFavicon = async (request, hostname, match, ctx, env) => {
+  const waitUntil = ctx && ctx.waitUntil ? ctx.waitUntil.bind(ctx) : undefined;
+  const identifier = await storeIdentifier(hostname, waitUntil, env);
+  if (!identifier) return null;
+  const size = match[1] || (request.url.includes('apple-touch-icon') ? '180' : '48');
+  const { search } = new URL(request.url);
+  const upstream = `https://${API_HOST}/api/public/${encodeURIComponent(identifier)}/favicon/${size}.png${search}`;
+  // تُخزَّن على الحافّة: توليدها يمرّ بقاعدة البيانات وsharp، ولا يتغيّر
+  // إلا برفع شعارٍ جديد — وذاك يغيّر `?v=` فيأتي برابطٍ آخر
+  const response = await fetch(upstream, { cf: { cacheEverything: true, cacheTtl: search ? 31536000 : 86400 } });
+  return response.ok ? response : null;
+};
+
 const withStorefrontSeo = async (request, response, hostname, ctx, env) => {
   try {
     if (request.method !== 'GET') return response;
@@ -52,20 +83,17 @@ const withStorefrontSeo = async (request, response, hostname, ctx, env) => {
     if (!(response.headers.get('content-type') || '').includes('text/html')) return response;
 
     const waitUntil = ctx && ctx.waitUntil ? ctx.waitUntil.bind(ctx) : undefined;
-    let identifier = null;
-    if (hostname.endsWith(`.${APP_DOMAIN}`)) {
-      identifier = hostname.slice(0, -(APP_DOMAIN.length + 1));
-    } else {
-      identifier = await resolveHost(hostname, waitUntil, env);
-    }
-    if (!identifier || identifier.includes('.') || PLATFORM_LABELS.has(identifier)) return response;
+    const identifier = await storeIdentifier(hostname, waitUntil, env);
+    if (!identifier) return response;
 
     const productId = match[1] || match[2] || null;
     const data = await fetchSeo(identifier, waitUntil, env, productId);
     if (!data) return tag(response, 'nodata');
 
     const pageUrl = `${url.origin}${url.pathname}`;
-    return injectSeo(tag(response, productId ? 'hit-product' : 'hit'), data, pageUrl, url.origin);
+    return injectSeo(tag(response, productId ? 'hit-product' : 'hit'), data, pageUrl, url.origin, {
+      storeHost: true
+    });
   } catch (error) {
     console.error('Storefront SEO failed:', error);
     return response;
@@ -118,6 +146,16 @@ export default {
     //    تتعرّف على المتجر من المضيف عبر getCurrentSubdomain() في
     //    components/PublicRouter.tsx. وهذا يصحّ للنطاقات المخصصة أيضاً، حيث
     //    أول جزء من mystore.com ليس معرّف المتجر.
+    const favicon = request.method === 'GET' && pathname.match(FAVICON_PATH);
+    if (favicon) {
+      try {
+        const icon = await serveStoreFavicon(request, hostname, favicon, ctx, env);
+        if (icon) return icon;
+      } catch (error) {
+        console.error('Store favicon failed:', error);
+      }
+    }
+
     const response = await proxyTo(request, APP_DOMAIN);
     return withStorefrontSeo(request, response, hostname, ctx, env);
   }

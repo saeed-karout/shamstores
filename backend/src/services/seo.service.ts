@@ -11,6 +11,7 @@
 // ١٦٠. الحفظ فوقها لا يُخطئ، لكنه يُري التاجر نصّاً لن يراه زبونه أبداً —
 // فالحدّ هنا هو ما يعرضه المحرّك فعلاً لا رقمٌ اعتباطيّ.
 
+import { createHash } from 'crypto';
 import { Prisma } from '@prisma/client';
 import { SOUQ_CATEGORIES } from '../config/souq';
 import { governorateName, isGovernorate } from '../config/syria';
@@ -173,6 +174,12 @@ export interface ResolvedSeo {
   keywords: string[];
   image: string | null;
   favicon: string | null;
+  /**
+   * بصمة مصدر الأيقونة — تُلحق بروابط `/favicon-*.png` على نطاق المتجر.
+   * رفعُ شعارٍ جديد يغيّرها فيتغيّر الرابط، فلا يبقى جوجل ولا المتصفّح على
+   * صورةٍ قديمة خُزّنت سنة.
+   */
+  faviconVersion: string;
   canonical: string;
   noindex: boolean;
   siteName: string;
@@ -194,6 +201,9 @@ export const canonicalOrigin = (business: SeoBusiness): string => {
  * HTML قبل أن يصل الزاحف). مصدرٌ واحد كي لا يرى جوجل عنواناً ويرى واتساب
  * عنواناً آخر للصفحة نفسها.
  */
+export const faviconVersion = (source: string | null | undefined): string =>
+  createHash('sha1').update(source || 'letter').digest('hex').slice(0, 10);
+
 export const resolveBusinessSeo = (business: SeoBusiness, type: 'restaurant' | 'store'): ResolvedSeo => {
   const custom = readSeoSettings(business.seoSettings);
   const name = business.name || (type === 'restaurant' ? 'مطعم' : 'متجر');
@@ -216,6 +226,7 @@ export const resolveBusinessSeo = (business: SeoBusiness, type: 'restaurant' | '
     // أيقونة التبويب: ما اختاره التاجر، وإلا شعاره — لا شعار المنصّة.
     // كان تبويب متجر «ديزني» يحمل اسمه وأيقونة شام ستورز.
     favicon: custom.favicon || business.logo || null,
+    faviconVersion: faviconVersion(custom.favicon || business.logo || null),
     canonical: `${canonicalOrigin(business)}/`,
     noindex: custom.noindex === true,
     siteName: name

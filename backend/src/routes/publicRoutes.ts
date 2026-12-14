@@ -14,7 +14,7 @@ import {
   requestStockAlert
 } from '../controllers/publicController';
 import { getProductReviews } from '../controllers/productReviewController';
-import { getStoreManifest, getStoreIcon, getPwaStatus, getSeoSummary } from '../controllers/pwaController';
+import { getStoreManifest, getStoreIcon, getStoreFavicon, getPwaStatus, getSeoSummary } from '../controllers/pwaController';
 import rateLimit from 'express-rate-limit';
 import { ingestEvents } from '../controllers/storefrontEventController';
 import { searchCatalog } from '../controllers/searchController';
@@ -87,6 +87,7 @@ router.post('/products/:productId/notify', stockAlertLimiter, optionalAuthentica
 // أي مسارٍ من جزءٍ واحد. ولو وُضعت بعده لعاد البيانُ بيانات النشاط.
 router.get('/:slug/manifest.webmanifest', getStoreManifest);
 router.get('/:slug/pwa-icon/:file', getStoreIcon);
+router.get('/:slug/favicon/:file', getStoreFavicon);
 router.get('/:slug/pwa-status', getPwaStatus);
 router.get('/:slug/seo', getSeoSummary);
 

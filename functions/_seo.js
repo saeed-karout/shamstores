@@ -258,7 +258,7 @@ class SetText {
  * صفحتنا الرئيسية من متجرٍ على نطاقه الخاصّ — أي أن جوجل يُسقط نطاق
  * التاجر من الفهرس ويَنسب صفحته إلينا.
  */
-export const injectSeo = (response, data, pageUrl, originForFallbackIcon) => {
+export const injectSeo = (response, data, pageUrl, originForFallbackIcon, options = {}) => {
   // ما ضبطه التاجر من «الإعدادات ← محرّكات البحث»، يحسمه الخادم في `seo`.
   // الحقول القديمة (`name`، `description`) احتياطٌ لخادمٍ لم يُحدَّث بعد.
   const seo = data.seo || {};
@@ -291,8 +291,17 @@ export const injectSeo = (response, data, pageUrl, originForFallbackIcon) => {
     absolute(data.logo, originForFallbackIcon) ||
     `${originForFallbackIcon}/icons/icon-512.png`;
 
-  // أيقونة التبويب: ما اختاره التاجر، وإلا شعاره — لا شعار المنصّة
-  const favicon = absolute(seo.favicon || data.logo, originForFallbackIcon);
+  // أيقونة التبويب: ما اختاره التاجر، وإلا شعاره — لا شعار المنصّة.
+  //
+  // **على نطاق المتجر نفسه** (`options.storeHost`) تُخدم من `/favicon-96.png`
+  // هناك: مربّعة دائماً وبحجمٍ من مضاعفات ٤٨ كما يشترط جوجل، ومن النطاق
+  // نفسه الذي يزحفه. رابط الـCDN المباشر كان شعاراً مستطيلاً أحياناً، فيتجاهله
+  // جوجل ويعرض أيقونة المنصّة. والإصدار يتبع الشعار فيتغيّر الرابط برفع آخر.
+  const storeIcons = Boolean(options.storeHost && seo.faviconVersion);
+  const iconQuery = storeIcons ? `?v=${encodeURIComponent(seo.faviconVersion)}` : '';
+  const favicon = storeIcons
+    ? `/favicon-96.png${iconQuery}`
+    : absolute(seo.favicon || data.logo, originForFallbackIcon);
   const robots = seo.noindex ? 'noindex, nofollow' : 'index, follow, max-image-preview:large, max-snippet:-1';
   const keywords = Array.isArray(seo.keywords) && seo.keywords.length ? seo.keywords.join('، ') : null;
 
@@ -330,11 +339,27 @@ export const injectSeo = (response, data, pageUrl, originForFallbackIcon) => {
   });
 
   if (favicon) {
-    rewriter = rewriter.on('link[rel="icon"]', {
+    // محدّدان منفصلان: HTMLRewriter لا يقبل قائمةً مفصولة بفاصلة
+    const setIcon = {
       element(element) {
         element.setAttribute('href', favicon);
         // نوع `image/svg+xml` لشعار المنصّة — وشعار التاجر صورةٌ نقطية
         element.removeAttribute('type');
+        if (storeIcons) {
+          element.setAttribute('type', 'image/png');
+          element.setAttribute('sizes', '96x96');
+        }
+      }
+    };
+    rewriter = rewriter.on('link[rel="icon"]', setIcon).on('link[rel="shortcut icon"]', setIcon);
+  }
+
+  // أيقونة آبل كانت تبقى أيقونة المنصّة في كل متجر — وجوجل يقرؤها أيضاً
+  // ضمن مرشّحي أيقونة النتيجة، فيختارها أحياناً بدل شعار المتجر
+  if (storeIcons) {
+    rewriter = rewriter.on('link[rel="apple-touch-icon"]', {
+      element(element) {
+        element.setAttribute('href', `/apple-touch-icon.png${iconQuery}`);
       }
     });
   }

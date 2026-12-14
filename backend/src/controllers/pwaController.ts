@@ -339,6 +339,82 @@ export const getStoreIcon = async (req: Request, res: Response): Promise<void> =
 };
 
 /**
+ * أيقونة المتجر في نتائج البحث والتبويب — لكل متجر، بلا شرط باقة.
+ *
+ * **لماذا لا يكفي رابط الشعار على الـCDN:** جوجل يطلب أيقونةً مربّعة،
+ * وشعارات التجّار كثيراً ما تكون مستطيلة؛ ويرجع إلى `/favicon.ico` على
+ * النطاق نفسه، وكان يردّ صفحة HTML. فكان يعرض أيقونة المنصّة لكل متجر.
+ *
+ * الحافّة تخدمها على `/favicon.ico` و`/favicon-48.png` … من نطاق المتجر
+ * نفسه، لأن `/api/` محظورٌ في robots.txt فلا يجلبها الزاحف من هنا مباشرةً.
+ */
+export const getStoreFavicon = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const slug = String(req.params.slug || '').trim();
+    const match = /^(48|96|144|180|192)\.png$/.exec(String(req.params.file || ''));
+    if (!slug || !match) {
+      res.status(404).json({ success: false, error: 'أيقونة غير معروفة' });
+      return;
+    }
+    const size = Number(match[1]);
+
+    const select = {
+      name: true,
+      slug: true,
+      logo: true,
+      primaryColor: true,
+      seoSettings: true,
+      isActive: true
+    } as const;
+    const where = { OR: [{ slug }, { subdomain: slug }] };
+    const business =
+      (await prisma.restaurant.findFirst({ where, select })) || (await prisma.store.findFirst({ where, select }));
+    if (!business || business.isActive === false) {
+      res.status(404).json({ success: false, error: 'النشاط غير موجود' });
+      return;
+    }
+
+    const source = resolveBusinessSeo(business as any, 'store').favicon;
+    const bg = hexOrDefault(business.primaryColor, '#0D4A3A');
+    const image = source ? await fetchLogo(source) : null;
+
+    let png: Buffer;
+    if (image) {
+      // أيقونة آبل (١٨٠) تُعرض على خلفيةٍ مصمتة دائماً، فنملؤها نحن بلون
+      // المتجر. والبقية شفّافة: جوجل والمتصفّح يضعانها على خلفيتهما
+      const apple = size === 180;
+      const inner = apple ? Math.round(size * 0.78) : size;
+      const resized = await sharp(image, { density: 400 })
+        .resize(inner, inner, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
+        .png()
+        .toBuffer();
+      png = await sharp({
+        create: {
+          width: size,
+          height: size,
+          channels: 4,
+          background: apple ? bg : { r: 0, g: 0, b: 0, alpha: 0 }
+        }
+      })
+        .composite([{ input: resized, gravity: 'center' }])
+        .png()
+        .toBuffer();
+    } else {
+      png = await sharp(letterIcon(business.name, size, bg, '#FFFFFF'), { density: 400 }).png().toBuffer();
+    }
+
+    res.setHeader('Content-Type', 'image/png');
+    // الرابط المُصدَر (`?v=`) يتغيّر مع الشعار فيُخزَّن سنة؛ و`/favicon.ico`
+    // العاري يطلبه الزاحف بلا إصدار، فيُخزَّن يوماً ليلحق بأيّ شعارٍ جديد
+    res.setHeader('Cache-Control', req.query.v ? 'public, max-age=31536000, immutable' : 'public, max-age=86400');
+    res.send(png);
+  } catch (error) {
+    console.error('getStoreFavicon failed:', error);
+    res.status(500).json({ success: false, error: 'تعذّر توليد الأيقونة' });
+  }
+};
+
+/**
  * هل لهذا النشاط تطبيقٌ خاصّ؟ — تقرؤها الواجهة لتقرّر عرض دعوة التثبيت.
  *
  * منفذٌ منفصل عن البيان لأن الواجهة تحتاج الجواب **قبل** أن تحقن الوسم،
