@@ -33,6 +33,7 @@ const pageTitles: Record<string, string> = {
   '/menu':                    'القائمة',
   '/orders':                  'الطلبات',
   '/tables':                  'الطاولات',
+  '/reservations':            'الحجوزات',
   '/qr-codes':                'رموز QR',
   '/coupons':                 'الكوبونات',
   '/staff':                   'الموظفين',

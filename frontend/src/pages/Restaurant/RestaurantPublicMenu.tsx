@@ -27,7 +27,8 @@ import StickyCategoryNav from '@/components/storefront/StickyCategoryNav';
 import MenuItemListCard, { StorefrontMenuItem } from '@/components/storefront/MenuItemListCard';
 import ItemOptionsSheet, { SelectedOptions } from '@/components/storefront/ItemOptionsSheet';
 import CartSheet, { StorefrontOrderType, StorefrontPaymentMethod, cartLineKey } from '@/components/storefront/CartSheet';
-import { useCheckoutExtras, readCheckoutOptions, GiftBanner } from '@/components/storefront/checkout/CheckoutExtras';
+import { useCheckoutExtras, readCheckoutOptions, GiftBanner, LoyaltyBanner, readLoyalty, loyaltyAfterOrderMessage } from '@/components/storefront/checkout/CheckoutExtras';
+import ReservationSheet, { readReservations } from '@/components/storefront/ReservationSheet';
 import OrderPlacedSheet, { PlacedOrder } from '@/components/storefront/checkout/OrderPlacedSheet';
 import type { WaOrderLine } from '@/utils/whatsapp';
 import DeliveryAddressFields from '@/components/storefront/DeliveryAddressFields';
@@ -582,6 +583,11 @@ const RestaurantPublicMenu: React.FC<RestaurantPublicMenuProps> = ({
 
       track('order_placed', undefined, { value: subtotal });
       toast.success(t('تم إرسال طلبك بنجاح 🎉'));
+      // بطاقة الأختام: «بقي لك N طلبات» أو «طُبّقت مكافأتك»
+      {
+        const loyaltyMsg = loyaltyAfterOrderMessage(response?.loyalty, language.lang);
+        if (loyaltyMsg) toast(loyaltyMsg, { icon: '🎟️', duration: 6000 });
+      }
       // الرمز استُهلك: إبقاؤه ينسب كل طلبٍ لاحق للمسوّق نفسه
       clearRef((restaurant as any)?.id);
       clearCheckoutDraft('restaurant', restaurant?.id);
@@ -823,6 +829,16 @@ const RestaurantPublicMenu: React.FC<RestaurantPublicMenuProps> = ({
         }
       >
         {/* «اشترِ لأهلك في سوريا» — لا لزبون الطاولة: هو في المطعم أصلاً */}
+        {/* حجز طاولة — لا لزبونٍ جالسٍ على طاولته أصلاً */}
+        {readReservations(restaurant) && !tableId && !isSearching && (restaurant as any)?.id && (
+          <ReservationSheet restaurantId={(restaurant as any).id} program={readReservations(restaurant)!} />
+        )}
+
+        {/* بطاقة الأختام — حين يفعّلها التاجر */}
+        {readLoyalty(restaurant) && !isSearching && (
+          <LoyaltyBanner program={readLoyalty(restaurant)!} currency={currency} />
+        )}
+
         {checkoutExtras.giftAvailable && !tableId && !isSearching && (
           <GiftBanner
             onStart={() => {

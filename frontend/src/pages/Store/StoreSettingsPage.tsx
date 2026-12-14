@@ -59,6 +59,7 @@ import { getImageUrl } from '@/utils/imageHelpers';
 import DomainManager from '@/components/settings/DomainManager';
 import ShamCashSettingsTab, { PaymentSettingsValue } from '@/components/settings/ShamCashSettingsTab';
 import CheckoutOptionsSettings from '@/components/settings/CheckoutOptionsSettings';
+import LoyaltySettings from '@/components/settings/LoyaltySettings';
 import VerificationSettingsCard from '@/components/settings/VerificationSettingsCard';
 import LocationPickerMap from '@/components/storefront/LocationPickerMap';
 
@@ -1457,6 +1458,7 @@ const StoreSettingsPage: React.FC = () => {
         />
         {/* واتساب بعد الطلب، المعاينة، هدايا المغتربين، العربون — يحفظ نفسه بنفسه */}
         <CheckoutOptionsSettings colors={C} canEdit={canUpdateSettings} />
+        <LoyaltySettings colors={C} canEdit={canUpdateSettings} />
         </>
       )}
 

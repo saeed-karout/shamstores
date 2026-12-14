@@ -24,6 +24,7 @@ const StoreDashboard = lazy(() => import('./pages/Owner/StoreDashboard'));
 const RestaurantMenuPage = lazy(() => import('./pages/Restaurant/RestaurantMenuPage'));
 const RestaurantOrdersPage = lazy(() => import('./pages/Restaurant/RestaurantOrdersPage'));
 const RestaurantTablesPage = lazy(() => import('./pages/Restaurant/RestaurantTablesPage'));
+const RestaurantReservationsPage = lazy(() => import('./pages/Restaurant/ReservationsPage'));
 const RestaurantQRCodesPage = lazy(() => import('./pages/Restaurant/RestaurantQRCodesPage'));
 const RestaurantStaffPage = lazy(() => import('./pages/Restaurant/RestaurantStaffPage'));
 const RestaurantDeliveryDashboard = lazy(() => import('./pages/Restaurant/RestaurantDeliveryDashboard'));
@@ -295,6 +296,7 @@ const MainApp: React.FC = () => {
             <Route path="/menu" element={<RestaurantMenuPage />} />
             <Route path="/orders" element={<PlanRoute feature="onlineOrders"><RestaurantOrdersPage /></PlanRoute>} />
             <Route path="/tables" element={<PlanRoute feature="tableQr"><RestaurantTablesPage /></PlanRoute>} />
+            <Route path="/reservations" element={<RestaurantReservationsPage />} />
             <Route path="/qr-codes" element={<PlanRoute feature="tableQr"><RestaurantQRCodesPage /></PlanRoute>} />
             <Route path="/staff" element={<PlanRoute feature="staff"><RestaurantStaffPage /></PlanRoute>} />
             <Route path="/delivery" element={<PlanRoute feature="onlineOrders"><RestaurantDeliveryDashboard /></PlanRoute>} />

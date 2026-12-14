@@ -39,6 +39,7 @@ import { hasValidOptionPriceDeltas, normalizeOptions } from '../services/product
 import { sanitizeDesign } from '../config/storefrontDesign';
 import { sanitizeStaffPermissions } from '../config/staffPermissions';
 import { getPublicPaymentOptions } from '../services/payment.service';
+import { readWholesaleInput } from '../services/wholesale.service';
 import { resolveLanguageSettings } from '../services/language.service';
 import { sanitizeTags, resolveParent, categoryWithChildren, TaxonomyError } from '../services/catalogTaxonomy.service';
 
@@ -813,6 +814,13 @@ export const createProduct = async (req: AuthRequest, res: Response): Promise<vo
       return;
     }
 
+    // سعر الجملة: شريحة كمية واحدة — services/wholesale.service.ts
+    const wholesale = readWholesaleInput(req.body);
+    if (wholesale.ok === false) {
+      res.status(400).json({ success: false, error: wholesale.error });
+      return;
+    }
+
     // العربون: نسبة أو مبلغ لكل قطعة — يُتحقَّق منه هنا ويُحسب عند الطلب
     const deposit: Record<string, any> = {};
     const depositError = applyDepositInput(req.body, deposit);
@@ -858,7 +866,8 @@ export const createProduct = async (req: AuthRequest, res: Response): Promise<vo
         options: normalizeOptions(req.body?.options) as any,
         // الصور تمرّ بالتطبيع دائماً، فلا يتباعد الغلاف عن المصفوفة
         ...(buildImageUpdate(req.body, 'imageUrl') || {}),
-        ...usdPricing
+        ...usdPricing,
+        ...(wholesale.data || {})
       },
       include: { category: true }
     });
@@ -936,6 +945,12 @@ export const updateProduct = async (req: AuthRequest, res: Response): Promise<vo
       res.status(400).json({ success: false, error: depositError });
       return;
     }
+    const wholesaleUpdate = readWholesaleInput(req.body);
+    if (wholesaleUpdate.ok === false) {
+      res.status(400).json({ success: false, error: wholesaleUpdate.error });
+      return;
+    }
+    if (wholesaleUpdate.data) Object.assign(updateData, wholesaleUpdate.data);
 
     const imageUpdate = buildImageUpdate(req.body, 'imageUrl');
     if (imageUpdate) Object.assign(updateData, imageUpdate);

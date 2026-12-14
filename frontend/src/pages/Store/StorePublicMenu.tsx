@@ -43,7 +43,7 @@ import OrderTrackingModal from '@/components/OrderTrackingModal';
 import ShopLayout from '@/components/storefront/ShopLayout';
 import ProductGridCard, { StorefrontProduct } from '@/components/storefront/ProductGridCard';
 import CartSheet, { StorefrontOrderType, StorefrontPaymentMethod } from '@/components/storefront/CartSheet';
-import { useCheckoutExtras, readCheckoutOptions, GiftBanner } from '@/components/storefront/checkout/CheckoutExtras';
+import { useCheckoutExtras, readCheckoutOptions, GiftBanner, LoyaltyBanner, readLoyalty, loyaltyAfterOrderMessage } from '@/components/storefront/checkout/CheckoutExtras';
 import OrderPlacedSheet, { PlacedOrder } from '@/components/storefront/checkout/OrderPlacedSheet';
 import type { WaOrderLine } from '@/utils/whatsapp';
 import BottomCartBar from '@/components/storefront/BottomCartBar';
@@ -1001,6 +1001,11 @@ const StorePublicMenu: React.FC<StorePublicMenuProps> = ({
 
       track('order_placed', undefined, { value: total });
       toast.success(t('تم إرسال طلبك — يتابعه المتجر الآن 🎉'));
+      // بطاقة الأختام: «بقي لك N طلبات» أو «طُبّقت مكافأتك»
+      {
+        const loyaltyMsg = loyaltyAfterOrderMessage(response?.loyalty, language.lang);
+        if (loyaltyMsg) toast(loyaltyMsg, { icon: '🎟️', duration: 6000 });
+      }
       // الرمز استُهلك: إبقاؤه ينسب كل طلبٍ لاحق للمسوّق نفسه
       clearRef((store as any)?.id);
       clearCheckoutDraft('store', store?.id);
@@ -1294,6 +1299,11 @@ const StorePublicMenu: React.FC<StorePublicMenuProps> = ({
         </div>
 
         {/* «اشترِ لأهلك في سوريا» — حين يفعّل التاجر هدايا المغتربين */}
+        {/* بطاقة الأختام — حين يفعّلها التاجر */}
+        {readLoyalty(store) && !isSearching && (
+          <LoyaltyBanner program={readLoyalty(store)!} currency={currency} />
+        )}
+
         {checkoutExtras.giftAvailable && !isSearching && (
           <GiftBanner
             onStart={() => {

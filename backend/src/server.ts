@@ -70,6 +70,8 @@ import inventoryRoutes from './routes/inventoryRoutes';
 import itemCommentRoutes from './routes/itemCommentRoutes';
 import souqRoutes from './routes/souqRoutes';
 import checkoutRoutes from './routes/checkoutRoutes';
+import loyaltyRoutes from './routes/loyaltyRoutes';
+import reservationRoutes from './routes/reservationRoutes';
 import aiRoutes from './routes/aiRoutes';
 import { startSchedulers } from './schedulers';
 
@@ -375,6 +377,8 @@ app.use('/api/verification', verificationRoutes);
 app.use('/api/support', supportRoutes);
 // إضافات إتمام الطلب: واتساب، المعاينة، هدايا المغتربين، العربون والأقساط
 app.use('/api/checkout', checkoutRoutes);
+app.use('/api/loyalty', loyaltyRoutes);
+app.use('/api/reservations', reservationRoutes);
 
 
 // ==============================================

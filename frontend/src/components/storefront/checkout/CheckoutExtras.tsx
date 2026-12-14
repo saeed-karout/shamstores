@@ -14,7 +14,7 @@
 // (services/checkoutExtras.service.ts) ويعود في ردّ الطلب.
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { IoGiftOutline, IoEyeOutline, IoWalletOutline } from 'react-icons/io5';
+import { IoGiftOutline, IoEyeOutline, IoWalletOutline, IoRibbonOutline } from 'react-icons/io5';
 import { sf } from '@/utils/storefrontTheme';
 import { sd } from '@/utils/storefrontDesign';
 import { formatPrice } from '@/utils/currency';
@@ -407,6 +407,72 @@ export const GiftBanner: React.FC<{ onStart: () => void }> = ({ onStart }) => {
       </span>
     </button>
   );
+};
+
+/** شروط بطاقة الأختام كما يرسلها الخادم في `loyalty` — `null` حين تكون مطفأة */
+export interface LoyaltyProgram {
+  ordersRequired: number;
+  rewardType: 'percent' | 'fixed';
+  rewardValue: number;
+  minOrder: number;
+}
+
+export const readLoyalty = (business: any): LoyaltyProgram | null => {
+  const l = business?.loyalty;
+  return l && Number(l.ordersRequired) >= 2 ? l : null;
+};
+
+/** «اطلب N مرات واحصل على خصم» — بطاقة الأختام تُعدّ على الخادم برقم الهاتف */
+export const LoyaltyBanner: React.FC<{ program: LoyaltyProgram; currency?: CurrencyInput }> = ({ program, currency }) => {
+  const { lang } = useT();
+  const reward =
+    program.rewardType === 'percent'
+      ? `${program.rewardValue}%`
+      : formatPrice(program.rewardValue, currency as any);
+  const title =
+    lang === 'en'
+      ? `Order ${program.ordersRequired} times, get ${reward} off your next order`
+      : `اطلب ${program.ordersRequired} مرات واحصل على خصم ${reward} على طلبك التالي`;
+  const sub =
+    lang === 'en'
+      ? 'Stamps are counted on your phone number automatically — no code, no sign-up.'
+      : 'الأختام تُحسب على رقم هاتفك تلقائياً — بلا كود ولا تسجيل.';
+  return (
+    <div
+      style={{
+        display: 'flex', alignItems: 'center', gap: 12, background: sf.accentSoft, border: `1px solid ${sf.border}`,
+        borderRadius: sd.rCard, padding: '12px 14px', color: sf.text, margin: '12px 0'
+      }}
+    >
+      <span
+        aria-hidden="true"
+        style={{ width: 40, height: 40, borderRadius: sd.rButton, background: sf.accent, color: sf.onAccent, display: 'grid', placeItems: 'center', flexShrink: 0 }}
+      >
+        <IoRibbonOutline size={21} />
+      </span>
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <span style={{ display: 'block', fontSize: 14, fontWeight: 800 }}>{title}</span>
+        <span style={{ display: 'block', fontSize: 12, color: sf.muted, lineHeight: 1.7 }}>{sub}</span>
+      </span>
+    </div>
+  );
+};
+
+/** رسالة ما بعد الطلب من `loyalty` في ردّ الخادم — أو `null` */
+export const loyaltyAfterOrderMessage = (loyalty: any, lang: string): string | null => {
+  if (!loyalty || !Number(loyalty.ordersRequired)) return null;
+  if (Number(loyalty.rewardApplied) > 0) {
+    return lang === 'en' ? 'Your loyalty reward was applied to this order 🎉' : 'طُبّقت مكافأة الولاء على هذا الطلب 🎉';
+  }
+  const left = Math.max(0, loyalty.ordersRequired - loyalty.stamps);
+  // الختم يُضاف عند التسليم — لذا العدّ «بعد استلام هذا الطلب»
+  const afterThis = Math.max(0, left - 1);
+  if (afterThis === 0) {
+    return lang === 'en' ? 'After this order is delivered, your next one is discounted!' : 'بعد استلام هذا الطلب يصبح طلبك التالي بخصم!';
+  }
+  return lang === 'en'
+    ? `${afterThis} more order(s) after this one to earn your reward`
+    : `بقي لك ${afterThis} طلبات بعد هذا الطلب لتحصل على المكافأة`;
 };
 
 // ==================== الأنماط ====================

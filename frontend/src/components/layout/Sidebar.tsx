@@ -45,7 +45,8 @@ import {
   IoChatbubblesOutline,
   IoShieldCheckmark,
   IoHelpBuoy,
-  IoLockClosed
+  IoLockClosed,
+  IoCalendarOutline
 } from 'react-icons/io5';
 import { BrandLogo } from '../marketing/Brand';
 import { useBusinessSummary } from '../../hooks/useBusinessSummary';
@@ -151,6 +152,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, onOpen }) => {
     ];
     items.push(gatedItem({ path: '/orders', icon: IoReceipt, label: 'الطلبات' }, hasOnlineOrders));
     items.push(gatedItem({ path: '/tables', icon: IoRestaurant, label: 'الطاولات' }, hasTableQr));
+    items.push({ path: '/reservations', icon: IoCalendarOutline, label: 'الحجوزات', badge: 'جديد' });
     items.push(gatedItem({ path: '/qr-codes', icon: IoQrCode, label: 'رموز QR' }, hasTableQr));
     items.push(gatedItem({ path: '/coupons', icon: IoPricetag, label: 'الكوبونات' }, hasCoupons));
     items.push(gatedItem({ path: '/staff', icon: IoPeople, label: 'موظفي المطعم' }, hasStaff));
@@ -219,6 +221,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, onOpen }) => {
     '/menu': IoFastFood,
     '/orders': IoReceipt,
     '/tables': IoRestaurant,
+    '/reservations': IoCalendarOutline,
     '/delivery': IoNavigate,
     '/store/products': IoCube,
     '/store/orders': IoReceipt,
@@ -402,7 +405,7 @@ const TAB_SHORT: Record<string, string> = { '/dashboard': 'الرئيسية', '/
 // الترتيب داخل المجموعة يتبع ترتيب القوائم أعلاه.
 const OWNER_GROUPS: Array<{ title: string; paths: string[] }> = [
   { title: '', paths: ['/dashboard'] },
-  { title: 'البيع', paths: ['/orders', '/store/orders', '/restaurant/pos', '/store/pos', '/tables', '/qr-codes', '/store/qr-codes', '/delivery', '/store/delivery', '/drivers', '/store/drivers'] },
+  { title: 'البيع', paths: ['/orders', '/store/orders', '/restaurant/pos', '/store/pos', '/tables', '/reservations', '/qr-codes', '/store/qr-codes', '/delivery', '/store/delivery', '/drivers', '/store/drivers'] },
   { title: 'الكتالوج', paths: ['/menu', '/store/products', '/store/inventory'] },
   { title: 'الزبائن والتسويق', paths: ['/restaurant/customers', '/store/customers', '/restaurant/comments', '/store/comments', '/coupons', '/store/coupons', '/restaurant/campaigns', '/store/campaigns', '/restaurant/automations', '/store/automations', '/restaurant/affiliates', '/store/affiliates', '/marketing', '/store/marketing'] },
   { title: 'التقارير', paths: ['/analytics', '/store/analytics', '/finance', '/store/cod-settlement', '/restaurant/cod-settlement'] },

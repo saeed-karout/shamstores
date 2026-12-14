@@ -74,6 +74,7 @@ const RESTAURANT_AREAS: StaffArea[] = [
   { path: '/menu', label: 'القائمة', description: 'عرض الأصناف وإتاحتها', permission: 'viewMenu' },
   { path: '/orders', label: 'الطلبات', description: 'عرض وتحديث حالة الطلبات', permission: 'viewOrders' },
   { path: '/tables', label: 'الطاولات', description: 'عرض الطاولات ورموزها', permission: 'viewTables' },
+  { path: '/reservations', label: 'الحجوزات', description: 'طلبات حجز الطاولات', permission: 'viewOrders' },
   { path: '/delivery', label: 'التوصيل', description: 'متابعة طلبات التوصيل', permission: 'viewOrders' },
 ];
 

@@ -192,6 +192,8 @@ const StoreProductsPage: React.FC = () => {
     descriptionEn: '',
     price: '',
     originalPrice: '',
+    wholesalePrice: '',
+    wholesaleMinQty: '',
     isPopular: false,
     images: [] as string[],
     imageUrl: '',
@@ -360,7 +362,7 @@ const StoreProductsPage: React.FC = () => {
   const resetProductForm = () => {
     setUsdForm({ priceUsd: '', originalPriceUsd: '' });
     setSeoTitle('');
-    setProductForm({ tags: [], storeId: selectedBranchId === 'all' ? (store?.id || '') : selectedBranchId, categoryId: '', name: '', nameEn: '', description: '', descriptionEn: '', price: '', originalPrice: '', isPopular: false, images: [], imageUrl: '', stock: '', sku: '', options: [], isAvailable: true, comingSoon: false, availableAt: '', depositType: '', depositValue: '' });
+    setProductForm({ tags: [], storeId: selectedBranchId === 'all' ? (store?.id || '') : selectedBranchId, categoryId: '', name: '', nameEn: '', description: '', descriptionEn: '', price: '', originalPrice: '', wholesalePrice: '', wholesaleMinQty: '', isPopular: false, images: [], imageUrl: '', stock: '', sku: '', options: [], isAvailable: true, comingSoon: false, availableAt: '', depositType: '', depositValue: '' });
     setSelectedProduct(null);
   };
 
@@ -407,6 +409,8 @@ const StoreProductsPage: React.FC = () => {
         descriptionEn: product.descriptionEn || '',
         price: product.price.toString(),
         originalPrice: (product as any).originalPrice?.toString() || '',
+        wholesalePrice: (product as any).wholesalePrice != null ? String((product as any).wholesalePrice) : '',
+        wholesaleMinQty: (product as any).wholesaleMinQty != null ? String((product as any).wholesaleMinQty) : '',
         isPopular: (product as any).isPopular === true,
         images: Array.isArray((product as any).images) && (product as any).images.length > 0
           ? (product as any).images
@@ -468,7 +472,16 @@ const StoreProductsPage: React.FC = () => {
         toast.error('السعر قبل الخصم يجب أن يكون رقماً صحيحاً');
         return;
       }
+      // سعر الجملة: الحقلان معاً أو لا شيء — الخادم يرفض نصف إعداد
+      const wholesalePriceInput = productForm.wholesalePrice.trim();
+      const wholesaleMinQtyInput = productForm.wholesaleMinQty.trim();
+      if (Boolean(wholesalePriceInput) !== Boolean(wholesaleMinQtyInput)) {
+        toast.error('اكتب سعر الجملة وأقلّ كمية معاً، أو اترك الحقلين فارغين');
+        return;
+      }
       const data = { ...productForm, storeId: productForm.storeId || selectedBranchId, price, seoTitle,
+        wholesalePrice: wholesalePriceInput ? Number(wholesalePriceInput) : null,
+        wholesaleMinQty: wholesaleMinQtyInput ? Number(wholesaleMinQtyInput) : null,
         // كان discountedPrice — حقل لا وجود له في المخطط ولا في المتحكّم
         // إطلاقاً: يملؤه التاجر ويُرمى بصمت. الصحيح تخزين سعر ما **قبل**
         // التخفيض، فيبقى price هو ما يُحصَّل ولا يحتاج أي موضع قراءة تعديلاً.
@@ -1098,6 +1111,35 @@ const StoreProductsPage: React.FC = () => {
             </div>
           </div>
           )}
+
+          {/* سعر الجملة — شريحة كمية واحدة، يُطبَّق على الخادم عند الطلب */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <div>
+              <label style={dynamicLabelStyle}>سعر الجملة للقطعة ({usdPricing.isUsd ? '$' : 'ل.س'})</label>
+              <input
+                type="text"
+                inputMode="decimal"
+                value={productForm.wholesalePrice}
+                onChange={(e) => setProductForm({ ...productForm, wholesalePrice: e.target.value })}
+                style={dynamicInputStyle}
+                placeholder="اختياري"
+              />
+            </div>
+            <div>
+              <label style={dynamicLabelStyle}>ابتداءً من كمية</label>
+              <input
+                type="text"
+                inputMode="numeric"
+                value={productForm.wholesaleMinQty}
+                onChange={(e) => setProductForm({ ...productForm, wholesaleMinQty: e.target.value.replace(/[^0-9]/g, '') })}
+                style={dynamicInputStyle}
+                placeholder="مثلاً 12"
+              />
+            </div>
+            <div style={{ gridColumn: '1 / -1', color: dynamicColors.muted, fontSize: 11.5, lineHeight: 1.7, marginTop: -6 }}>
+              حين يطلب الزبون هذه الكمية أو أكثر من المنتج نفسه يُحسب له سعر الجملة تلقائياً. يجب أن يكون أقلّ من السعر العادي.
+            </div>
+          </div>
 
           <label style={{ display: "flex", alignItems: "center", gap: 10, cursor: "pointer" }}>
             <input

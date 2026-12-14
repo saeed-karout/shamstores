@@ -993,6 +993,23 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
                 </div>
               )}
               <OldSypHint amount={finalPrice} currency={currency} style={{ fontSize: 13, marginTop: 4 }} />
+              {/* سعر الجملة: نسبةٌ على السعر المعروض، فيبقى بالعملة نفسها
+                  أيّاً كانت — والخادم يطبّقها بالحساب نفسه عند الطلب */}
+              {(() => {
+                const raw = product as any;
+                const base = Number(raw?.priceUsd) > 0 ? Number(raw.priceUsd) : Number(raw?.price);
+                const wholesale = Number(raw?.wholesalePrice);
+                const minQty = Number(raw?.wholesaleMinQty);
+                if (!(base > 0) || !(wholesale > 0) || wholesale >= base || !(minQty >= 2)) return null;
+                const unit = (getFinalPrice() * wholesale) / base;
+                return (
+                  <div style={{ marginTop: 10, padding: '8px 12px', borderRadius: 10, border: `1px dashed ${C.accent}`, color: C.text, fontSize: 13.5, lineHeight: 1.7 }}>
+                    {language.lang === 'en'
+                      ? `Wholesale: ${formatPrice(unit, currency)} each when you order ${minQty} or more`
+                      : `سعر الجملة: ${formatPrice(unit, currency)} للقطعة عند طلب ${minQty} قطع أو أكثر`}
+                  </div>
+                );
+              })()}
               {/* «معاينة قبل الدفع» والعربون — من إعداد التاجر وحقلَي المنتج */}
               {((store as any)?.checkoutOptions?.inspection ||
                 ((store as any)?.checkoutOptions?.deposits && (product as any)?.depositType)) && (

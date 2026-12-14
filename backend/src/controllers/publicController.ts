@@ -16,6 +16,8 @@ import { notifyAdmins } from '../services/notification.service';
 import { withDisplayPrices } from '../services/planPricing.service';
 import { toPublicProduct } from '../services/publicProduct.service';
 import { publicCheckoutOptions } from '../services/checkoutExtras.service';
+import { publicLoyalty } from '../services/loyalty.service';
+import { publicReservations } from '../services/reservation.service';
 import {
   normalizeDomain,
   resolveBusinessByCustomDomain,
@@ -149,6 +151,10 @@ export const getBusinessBySlug = async (
           paymentOptions: getPublicPaymentOptions(restaurant.paymentSettings),
           // خطوة واتساب والمعاينة والهدايا والعربون — المدفوع منها لمن يملك استحقاقه
           checkoutOptions: await publicCheckoutOptions(restaurant.id, 'restaurant', (restaurant as any).checkoutSettings),
+          // بطاقة الأختام — شروطها فقط، بلا شيءٍ عن زبون
+          loyalty: publicLoyalty((restaurant as any).loyaltySettings),
+          // حجز الطاولات — الشروط فقط
+          reservations: publicReservations((restaurant as any).reservationSettings),
           languageSettings: await resolveLanguageSettings(restaurant, 'restaurant'),
           currencyContext: await getCurrencyContext(restaurant.currency),
           // عملات العرض المفعّلة وسعر الصرف — بها تبدّل الواجهة بلا نداء
@@ -250,6 +256,7 @@ export const getBusinessBySlug = async (
           paymentOptions: getPublicPaymentOptions(store.paymentSettings),
           // خطوة واتساب والمعاينة والهدايا والعربون — المدفوع منها لمن يملك استحقاقه
           checkoutOptions: await publicCheckoutOptions(store.id, 'store', (store as any).checkoutSettings, products.some((p: any) => !!p.depositType)),
+          loyalty: publicLoyalty((store as any).loyaltySettings),
           notificationSettings: store.notificationSettings,
           timezone: store.timezone,
           currency: store.currency,

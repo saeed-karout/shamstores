@@ -1,5 +1,6 @@
 // backend/src/controllers/orderController.ts
 
+import { loadLoyaltySettings, loyaltyStatus, rewardAmount } from '../services/loyalty.service';
 import { orderStatusLabel } from '../utils/orderStatus';
 import { Response } from 'express';
 import deliveryAreas, { AddressQuote } from '../services/deliveryArea.service';
@@ -16,6 +17,7 @@ import { validateSelection } from '../services/productOptions.service';
 import { createOrderPricer } from '../services/usdPricing.service';
 import { resolveCheckoutExtras, emailGiftPayer } from '../services/checkoutExtras.service';
 import { getPlatformMaxPickupDistance } from '../services/platformDelivery.service';
+import { wholesaleRatio } from '../services/wholesale.service';
 
 // ==================== دوال مساعدة ====================
 
@@ -555,8 +557,13 @@ export const createOrder = async (req: AuthRequest, res: Response): Promise<void
           return;
         }
         const priced = await pricer.line('store', product.storeId, product);
-        price = priced.price;
-        unitPriceUsd = priced.priceUsd;
+        // سعر الجملة: نسبةٌ على السعر المحسوب بالعملتين — wholesale.service.ts
+        const bulk = wholesaleRatio(product as any, item.quantity);
+        price = bulk < 1 ? Math.round(priced.price * bulk * 100) / 100 : priced.price;
+        unitPriceUsd =
+          bulk < 1 && priced.priceUsd !== null && priced.priceUsd !== undefined
+            ? Math.round(priced.priceUsd * bulk * 100) / 100
+            : priced.priceUsd;
         unitCost = product.cost === null || product.cost === undefined ? null : Number(product.cost);
 
         // ⚠️ فرق سعر الخيار يُحسب هنا لا في المتصفح: «مقاس كبير +5000»
@@ -609,6 +616,29 @@ export const createOrder = async (req: AuthRequest, res: Response): Promise<void
           : value;
       computedDiscount = Math.min(Math.max(computedDiscount, 0), computedSubtotal);
       computedDiscount = Math.round(computedDiscount * 100) / 100;
+    }
+
+    // ==================== بطاقة الأختام ====================
+    // من بلغ عدد الطلبات المكتملة يأخذ المكافأة تلقائياً على هذا الطلب، فوق
+    // الكوبون — services/loyalty.service.ts. الأختام تُعدّ من الطلبات، فإن
+    // أُلغي هذا الطلب عادت أختامه وحدها.
+    let loyaltyDiscount = 0;
+    const loyaltyType: 'store' | 'restaurant' = storeId ? 'store' : 'restaurant';
+    const loyaltyBusinessId = (storeId || restaurantId) as string;
+    let loyaltySettings: Awaited<ReturnType<typeof loadLoyaltySettings>> | null = null;
+    if (customerPhone && !isGiftOrder) {
+      try {
+        loyaltySettings = await loadLoyaltySettings(loyaltyType, loyaltyBusinessId);
+        const status = await loyaltyStatus(loyaltyType, loyaltyBusinessId, customerPhone, loyaltySettings);
+        if (status?.rewardReady) {
+          loyaltyDiscount = rewardAmount(loyaltySettings, computedSubtotal - computedDiscount);
+          computedDiscount = Math.round((computedDiscount + loyaltyDiscount) * 100) / 100;
+        }
+      } catch (loyaltyError) {
+        // البرنامج إضافة — تعطّله لا يُسقط الطلب
+        console.error('loyalty lookup failed:', loyaltyError);
+        loyaltyDiscount = 0;
+      }
     }
 
     // ==================== أجرة المحافظة ====================
@@ -687,6 +717,7 @@ export const createOrder = async (req: AuthRequest, res: Response): Promise<void
       subtotal: computedSubtotal,
       discountAmount: computedDiscount,
       couponCode: coupon ? coupon.code : null,
+      loyaltyDiscount: loyaltyDiscount > 0 ? loyaltyDiscount : null,
       total: Math.round((finalTotal + finalDeliveryFee) * 100) / 100,
       notes: notes || null,
       paymentMethod,
@@ -901,10 +932,18 @@ export const createOrder = async (req: AuthRequest, res: Response): Promise<void
       itemCount: orderItemsToCreate.length
     });
 
+    // حال البطاقة بعد الطلب — تعرضها صفحة التأكيد («بقي لك 3 طلبات»)
+    let loyalty: any = null;
+    if (loyaltySettings?.enabled && customerPhone) {
+      const after = await loyaltyStatus(loyaltyType, loyaltyBusinessId, customerPhone, loyaltySettings).catch(() => null);
+      if (after) loyalty = { ...after, rewardApplied: loyaltyDiscount };
+    }
+
     res.status(201).json({
       success: true,
       message: 'تم إنشاء الطلب بنجاح',
-      data: completedOrder
+      data: completedOrder,
+      loyalty
     });
   } catch (error) {
     console.error('❌ Error in createOrder:', error);

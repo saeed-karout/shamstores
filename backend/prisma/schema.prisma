@@ -464,6 +464,10 @@ model Plan {
 }
 
 model Restaurant {
+  /// حجز الطاولات — services/reservation.service.ts
+  reservationSettings Json? @map("reservation_settings")
+  /// بطاقة الأختام — services/loyalty.service.ts
+  loyaltySettings Json? @map("loyalty_settings")
   id                       String  @id @default(cuid())
   planId                   String
   name                     String
@@ -621,6 +625,8 @@ model Restaurant {
 }
 
 model Store {
+  /// بطاقة الأختام — services/loyalty.service.ts
+  loyaltySettings Json? @map("loyalty_settings")
   id                      String  @id @default(cuid())
   planId                  String
   name                    String
@@ -932,6 +938,9 @@ model Product {
   /// قطعة. `null` = بلا عربون. المبلغ يحسبه الخادم عند الطلب لا الواجهة.
   depositType   String?  @db.VarChar(10)
   depositValue  Float?
+  /// سعر الجملة للقطعة حين يبلغ السطر `wholesaleMinQty` — services/wholesale.service.ts
+  wholesalePrice  Float? @map("wholesale_price")
+  wholesaleMinQty Int?   @map("wholesale_min_qty")
   unit          String   @default("piece")
   sortOrder     Int      @default(0)
   /// يرفعه التاجر يدوياً — تناظراً مع MenuItem
@@ -1130,6 +1139,8 @@ model Order {
   depositAmount          Float?
   depositPaidAt          DateTime?
   remainingAmount        Float?
+  /// خصم مكافأة الولاء المُطبَّق — داخلٌ في discountAmount، ويستهلك أختام الزبون
+  loyaltyDiscount        Float?             @map("loyalty_discount")
   createdAt              DateTime           @default(now())
   updatedAt              DateTime           @updatedAt
 
@@ -2098,4 +2109,26 @@ model CodHandover {
 
   @@index([businessId, businessType, courierKey])
   @@map("cod_handovers")
+}
+
+/// حجز طاولة من واجهة المطعم — services/reservation.service.ts
+/// بلا علاقة مفاتيح أجنبية عمداً: جدولٌ جديد يُضاف بـ`db push` دون لمس الجداول القائمة.
+model Reservation {
+  id            String   @id @default(cuid())
+  restaurantId  String   @map("restaurant_id")
+  tableId       String?  @map("table_id")
+  customerName  String   @map("customer_name")
+  customerPhone String   @map("customer_phone")
+  partySize     Int      @map("party_size")
+  reservedAt    DateTime @map("reserved_at")
+  notes         String?  @db.Text
+  /// pending | confirmed | declined | cancelled | seated | no_show
+  status        String   @default("pending")
+  merchantNote  String?  @map("merchant_note") @db.Text
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@index([restaurantId, reservedAt])
+  @@index([restaurantId, status])
+  @@map("reservations")
 }

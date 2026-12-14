@@ -12,6 +12,7 @@ import PalettePicker from '@/components/settings/PalettePicker';
 import { DEFAULT_DESIGN, resolveDesign, type StorefrontDesign } from '@/utils/storefrontDesign';
 import ShamCashSettingsTab, { PaymentSettingsValue } from '@/components/settings/ShamCashSettingsTab';
 import CheckoutOptionsSettings from '@/components/settings/CheckoutOptionsSettings';
+import LoyaltySettings from '@/components/settings/LoyaltySettings';
 import CurrencyDisplaySettings from '@/components/settings/CurrencyDisplaySettings';
 import UsdPricingSettings from '@/components/settings/UsdPricingSettings';
 import LanguageDisplaySettings from '@/components/settings/LanguageDisplaySettings';
@@ -1401,6 +1402,7 @@ export const SettingsPage: React.FC = () => {
         />
         {/* واتساب بعد الطلب، المعاينة، هدايا المغتربين — يحفظ نفسه بنفسه */}
         <CheckoutOptionsSettings colors={C} />
+        <LoyaltySettings colors={C} />
         </>
       )}
 
