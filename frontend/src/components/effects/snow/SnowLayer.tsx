@@ -8,7 +8,7 @@
 
 import { useEffect } from 'react';
 import { useSaveData } from '@/utils/saveData';
-import { snowAvailable, useSnowOff } from './preference';
+import { snowAvailable, snowEnabledByPlatform } from './preference';
 
 interface Props {
   /** محدِّد CSS للعناصر التي يستقرّ عليها الثلج — نصٌّ ثابت */
@@ -28,18 +28,19 @@ const whenIdle = (fn: () => void): (() => void) => {
 };
 
 const SnowLayer = ({ surfaces, texts, maxDepth }: Props): null => {
-  const off = useSnowOff();
   // «وضع توفير البيانات» يعد الزبون بواجهةٍ بلا حركة
   const saveData = useSaveData();
 
   useEffect(() => {
-    if (off || saveData || !snowAvailable()) return undefined;
+    if (saveData || !snowAvailable()) return undefined;
     let engine: { start(): void; stop(): void } | null = null;
     let alive = true;
     const cancel = whenIdle(() => {
-      import('./engine')
-        .then(({ SnowEngine }) => {
-          if (!alive) return;
+      snowEnabledByPlatform()
+        .then((enabled) => (enabled && alive ? import('./engine') : null))
+        .then((module) => {
+          if (!module || !alive) return;
+          const { SnowEngine } = module;
           engine = new SnowEngine({ surfaces, texts, maxDepth });
           engine.start();
         })
@@ -51,7 +52,7 @@ const SnowLayer = ({ surfaces, texts, maxDepth }: Props): null => {
       cancel();
       engine?.stop();
     };
-  }, [off, saveData, surfaces, texts, maxDepth]);
+  }, [saveData, surfaces, texts, maxDepth]);
 
   return null;
 };

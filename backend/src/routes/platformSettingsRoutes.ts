@@ -18,12 +18,14 @@ import {
   getExchangeRate,
   updateExchangeRate
 } from '../controllers/platformSettingController';
+import { getPlatformEffects, updatePlatformEffects } from '../controllers/platformEffectsController';
 
 const router = Router();
 
 // ==================== مسارات عامة (بدون مصادقة) ====================
 router.get('/public', getPublicPlatformSettings);
 router.get('/maintenance-mode', getMaintenanceMode);
+router.get('/effects', getPlatformEffects);
 
 // ==================== جميع المسارات بعد هذا الخط تحتاج مصادقة ====================
 router.use(authenticate);
@@ -34,6 +36,9 @@ router.use(authorize(['super_admin']));
 // سعر صرف الدولار — يسري على المنصة كلها
 router.get('/exchange-rate', getExchangeRate);
 router.put('/exchange-rate', updateExchangeRate);
+
+// ثلج الشتاء — قبل `/:key` وإلا ابتلعه
+router.put('/effects', updatePlatformEffects);
 
 // وضع الصيانة (للسوبر أدمن)
 router.post('/maintenance-mode/toggle', toggleMaintenanceMode);

@@ -1,51 +1,19 @@
 // frontend/src/components/effects/snow/preference.ts
 //
-// متى يهطل الثلج؟ في الشتاء وحده، ولمن لم يوقفه.
+// متى يهطل الثلج؟ حين يفعّله صاحب المنصّة، وفي الشتاء وحده.
 //
-// **الموسم تلقائي** (كانون الأول – شباط): ثلجٌ في تموز خطأٌ لا زينة، ولا
-// ينبغي أن يحتاج إطفاؤه نشراً جديداً. و`?snow=1` يُظهره للمعاينة خارج موسمه.
+// **القرار لصاحب المنصّة حصراً** من «إعدادات المنصة»: لا مفتاح للتاجر ولا
+// للزائر. ويبقى ما يطلبه الجهاز نفسه محترَماً: تقليل الحركة والشبكة الضعيفة.
+//
+// **الموسم تلقائي** (كانون الأول – شباط). و`?snow=1` يُظهره للمعاينة خارج
+// موسمه — ولا يتجاوز إيقاف صاحب المنصّة.
 
-import { useSyncExternalStore } from 'react';
+import { getApiBaseUrl } from '@/services/api';
 import { isSlowNetwork } from '@/utils/saveData';
 
-const KEY = 'ss-snow-off';
 const WINTER_MONTHS = [11, 0, 1];
 
-const listeners = new Set<() => void>();
-let off: boolean | null = null;
-
-const isOff = (): boolean => {
-  if (off === null) {
-    try {
-      off = localStorage.getItem(KEY) === '1';
-    } catch {
-      off = false;
-    }
-  }
-  return off;
-};
-
-export const setSnowOff = (value: boolean): void => {
-  off = value;
-  try {
-    if (value) localStorage.setItem(KEY, '1');
-    else localStorage.removeItem(KEY);
-  } catch {
-    // تصفّحٌ خاصّ: يسري الاختيار حتى إغلاق الصفحة
-  }
-  listeners.forEach((fn) => fn());
-};
-
-const subscribe = (fn: () => void) => {
-  listeners.add(fn);
-  return () => {
-    listeners.delete(fn);
-  };
-};
-
-export const useSnowOff = (): boolean => useSyncExternalStore(subscribe, isOff, () => true);
-
-/** هل الثلج ممكنٌ أصلاً لهذا الزائر الآن؟ — بصرف النظر عن اختياره */
+/** هل الثلج ممكنٌ على هذا الجهاز الآن؟ — بلا سؤال الخادم */
 export const snowAvailable = (): boolean => {
   if (typeof window === 'undefined') return false;
   if (typeof IntersectionObserver === 'undefined' || typeof ResizeObserver === 'undefined') return false;
@@ -53,4 +21,21 @@ export const snowAvailable = (): boolean => {
   if (isSlowNetwork()) return false;
   if (new URLSearchParams(window.location.search).get('snow') === '1') return true;
   return WINTER_MONTHS.includes(new Date().getMonth());
+};
+
+/**
+ * هل فعّله صاحب المنصّة؟
+ *
+ * تعذّر الجواب يعني لا: ظهورُ ثلجٍ أوقفه صاحب المنصّة أسوأ من غيابه مرّة.
+ * و`fetch` لا `api`: زينةٌ لا يجوز أن تمرّ بمعترضات الجلسة ورسائل الخطأ.
+ */
+export const snowEnabledByPlatform = async (): Promise<boolean> => {
+  try {
+    const res = await fetch(`${getApiBaseUrl()}/platform-settings/effects`);
+    if (!res.ok) return false;
+    const body = await res.json();
+    return body?.data?.snow === true;
+  } catch {
+    return false;
+  }
 };

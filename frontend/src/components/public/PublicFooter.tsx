@@ -1,6 +1,5 @@
 // frontend/src/components/public/PublicFooter.tsx
 
-import SnowToggle from '@/components/effects/snow/SnowToggle';
 import React from 'react';
 import { 
   IoLogoFacebook, 
@@ -80,7 +79,7 @@ const PublicFooter: React.FC<PublicFooterProps> = ({
   showQuickLinks = true,
   year = new Date().getFullYear()
 }) => {
-  const { t, lang } = useT();
+  const { t } = useT();
   
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -445,7 +444,6 @@ const PublicFooter: React.FC<PublicFooterProps> = ({
           <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
             <Link to="/privacy" style={{ color: mutedColor, textDecoration: 'none' }}>{t('سياسة الخصوصية')}</Link>
             <Link to="/terms" style={{ color: mutedColor, textDecoration: 'none' }}>{t('الشروط والأحكام')}</Link>
-            <SnowToggle english={lang === 'en'} style={{ color: mutedColor }} />
           </div>
         </div>
       </div>

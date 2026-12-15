@@ -14,6 +14,7 @@ import {
 } from 'react-icons/io5';
 import toast from 'react-hot-toast';
 import ExchangeRateCard from '@/components/admin/ExchangeRateCard';
+import SnowEffectCard from '@/components/admin/SnowEffectCard';
 import SupportSettingsCard from '@/components/admin/SupportSettingsCard';
 
 const C = {
@@ -50,7 +51,7 @@ const AdminPlatformSettings: React.FC = () => {
       console.log('API Response:', response);
       
       // استخراج البيانات من الاستجابة
-      let settingsData = response;
+      let settingsData: any = response;
       if (response?.data) {
         settingsData = response.data;
       }
@@ -59,6 +60,13 @@ const AdminPlatformSettings: React.FC = () => {
       
       // التأكد من أن settingsData هو كائن
       if (settingsData && typeof settingsData === 'object') {
+        // الثلج له بطاقته: لو بقي في القائمة لأعاد الحفظ العامّ قيمته القديمة
+        if (Array.isArray(settingsData.general)) {
+          settingsData = {
+            ...settingsData,
+            general: settingsData.general.filter((s: Setting) => s.key_name !== 'snow_enabled')
+          };
+        }
         setSettings(settingsData);
         
         // تعيين أول مجموعة نشطة
@@ -304,6 +312,8 @@ const AdminPlatformSettings: React.FC = () => {
 
       {/* رقم واتساب الدعم ومقاطع مركز المساعدة — قائمةٌ لا تصلح حقلاً نصّياً */}
       <SupportSettingsCard colors={C} onSaved={fetchSettings} />
+
+      <SnowEffectCard colors={C} />
 
       {/* Maintenance Mode Toggle */}
       <div style={{ marginBottom: 24 }}>

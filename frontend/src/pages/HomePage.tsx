@@ -8,7 +8,6 @@
 // من الخادم بسعر الصرف الموحّد — لا نسخة مكتوبة هنا تتقادم.
 
 import SnowLayer from '@/components/effects/snow/SnowLayer';
-import SnowToggle from '@/components/effects/snow/SnowToggle';
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
@@ -576,7 +575,6 @@ const HomePage: React.FC = () => {
           </div>
           <div className="ss-footer-bottom">
             <span>© {new Date().getFullYear()} شام ستورز. جميع الحقوق محفوظة.</span>
-            <SnowToggle />
             <span className="latin">Sham Stores</span>
           </div>
         </div>
