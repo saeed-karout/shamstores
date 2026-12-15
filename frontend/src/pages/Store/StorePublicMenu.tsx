@@ -20,6 +20,7 @@
 //   • كانت صورة السلة تُقرأ من `product.imageUrl` وهو حقل لا وجود له،
 //     فتظهر السلة بلا صور دائماً.
 
+import SnowLayer from '@/components/effects/snow/SnowLayer';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -1163,6 +1164,8 @@ const StorePublicMenu: React.FC<StorePublicMenuProps> = ({
     // أيّ هيكلٍ اختاره التاجر
     <StorefrontDesignProvider value={(store as any)?.storefrontDesign}>
     <StorefrontI18nProvider lang={language.lang}>
+      {/* ثلج الشتاء على بطاقات الأصناف وحروف الاسم */}
+      <SnowLayer surfaces=".sf-lift" texts="h1" maxDepth={19} />
       <StorefrontSeo business={store} type="store" itemCount={products.length} />
 
       <ShopLayout

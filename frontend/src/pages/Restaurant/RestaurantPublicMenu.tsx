@@ -3,6 +3,7 @@
 // واجهة المطعم العامة — مبنية على مكونات storefront المشتركة.
 // المبادئ: الجوال أولاً، ألوان التاجر عبر متغيرات CSS، والطلب كضيف بلا تسجيل دخول.
 
+import SnowLayer from '@/components/effects/snow/SnowLayer';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useNavigate, Link, useLocation } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
@@ -756,6 +757,8 @@ const RestaurantPublicMenu: React.FC<RestaurantPublicMenuProps> = ({
     // أيّ هيكلٍ اختاره التاجر
     <StorefrontDesignProvider value={(restaurant as any)?.storefrontDesign}>
     <StorefrontI18nProvider lang={language.lang}>
+      {/* ثلج الشتاء على بطاقات الأصناف وحروف الاسم */}
+      <SnowLayer surfaces=".sf-lift" texts="h1" maxDepth={19} />
       <StorefrontSeo
         business={restaurant}
         type="restaurant"

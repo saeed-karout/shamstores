@@ -7,6 +7,8 @@
 // الأرقام داخل شاشات الأجهزة أمثلة عرضٍ لواجهةٍ حقيقية، والأسعار تُقرأ حيّةً
 // من الخادم بسعر الصرف الموحّد — لا نسخة مكتوبة هنا تتقادم.
 
+import SnowLayer from '@/components/effects/snow/SnowLayer';
+import SnowToggle from '@/components/effects/snow/SnowToggle';
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
@@ -127,6 +129,9 @@ const usePlans = () => {
 
 // ===== الصفحة =====
 
+/** ما يستقرّ عليه ثلج الشتاء: البطاقات وهاتفا البطل وزرّاه */
+const SNOW_SURFACES = '.ss-card, .ss-float, .ss-phone-a, .ss-phone-b, .ss-hero-actions .ss-btn';
+
 const HomePage: React.FC = () => {
   const { isAuthenticated, user, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -238,6 +243,8 @@ const HomePage: React.FC = () => {
           </div>
         </div>
       )}
+
+      <SnowLayer surfaces={SNOW_SURFACES} texts=".ss-hero .ss-h1" maxDepth={24} />
 
       <main id="main">
         {/* ===== البطل ===== */}
@@ -569,6 +576,7 @@ const HomePage: React.FC = () => {
           </div>
           <div className="ss-footer-bottom">
             <span>© {new Date().getFullYear()} شام ستورز. جميع الحقوق محفوظة.</span>
+            <SnowToggle />
             <span className="latin">Sham Stores</span>
           </div>
         </div>
