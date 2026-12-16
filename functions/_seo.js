@@ -112,6 +112,28 @@ export const resolveHost = async (host, waitUntil, env) => {
 };
 
 /**
+ * اسم الموقع الذي يعرضه جوجل فوق الرابط.
+ *
+ * بلا `WebSite` كان يعرض «shamstores.com» فوق نتيجة كل متجر. وجوجل يقرؤه من
+ * **جذر المضيف وحده**: لذلك لا يُكتب في `shamstores.com/<slug>` — ذاك نطاق
+ * المنصّة، واسمُ متجرٍ فيه يزاحم اسمها.
+ *
+ * والمضيف اسمٌ بديل: يختاره جوجل إن لم يثق بالاسم الأوّل، فيبقى باسم المتجر
+ * لا باسم المنصّة.
+ */
+export const buildWebSiteJsonLd = (data, pageUrl) => {
+  const url = new URL(pageUrl);
+  if (url.pathname !== '/' || !data.name) return null;
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: data.name,
+    alternateName: url.hostname,
+    url: `${url.origin}/`
+  };
+};
+
+/**
  * بيانات منظَّمة بصيغة schema.org.
  *
  * **هذه ما يجعل جوجل يعرض السعر والصورة في النتيجة** لا مجرّد رابط. وهي
@@ -156,10 +178,12 @@ export const buildJsonLd = (data, pageUrl) => {
   };
 
   const items = (data.products || []).filter((p) => p?.name);
-  if (items.length === 0) return [business];
+  const website = buildWebSiteJsonLd(data, pageUrl);
+  const entities = website ? [website, business] : [business];
+  if (items.length === 0) return entities;
 
   return [
-    business,
+    ...entities,
     {
       '@context': 'https://schema.org',
       '@type': 'ItemList',
