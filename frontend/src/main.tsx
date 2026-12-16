@@ -28,7 +28,11 @@ import './utils/installPrompt';
 const RELOAD_KEY = 'chunk-reload-at';
 const RELOAD_COOLDOWN_MS = 60_000;
 
-const reloadOnceForStaleChunk = () => {
+/** رابط الجزء الفاشل من نصّ الخطأ — يُجلب متجاوزاً المخزن قبل إعادة التحميل */
+const failedChunkUrl = (error: unknown): string | undefined =>
+  /https?:\/\/\S+\/assets\/[\w.-]+/.exec(String((error as Error)?.message || error || ''))?.[0];
+
+const reloadOnceForStaleChunk = async (error?: unknown) => {
   try {
     const last = Number(sessionStorage.getItem(RELOAD_KEY) || 0);
     if (Date.now() - last < RELOAD_COOLDOWN_MS) return;
@@ -37,19 +41,21 @@ const reloadOnceForStaleChunk = () => {
     // وضع التصفّح الخاص قد يمنع التخزين — إعادة تحميل بلا حارس أسوأ
     return;
   }
+  const url = failedChunkUrl(error);
+  if (url) await fetch(url, { cache: 'reload' }).catch(() => undefined);
   window.location.reload();
 };
 
 window.addEventListener('vite:preloadError', (event) => {
   event.preventDefault();
-  reloadOnceForStaleChunk();
+  void reloadOnceForStaleChunk((event as any).payload);
 });
 
 // React.lazy لا يمرّ دائماً بـ vite:preloadError — نلتقط الرفض مباشرةً
 window.addEventListener('unhandledrejection', (event) => {
   const message = String(event.reason?.message || event.reason || '');
   if (/dynamically imported module|Importing a module script failed|MIME type/i.test(message)) {
-    reloadOnceForStaleChunk();
+    void reloadOnceForStaleChunk(event.reason);
   }
 });
 

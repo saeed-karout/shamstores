@@ -101,72 +101,96 @@ const withStorefrontSeo = async (request, response, hostname, ctx, env) => {
   }
 };
 
+const route = async (request, env, ctx) => {
+  const url = new URL(request.url);
+  const { hostname, pathname } = url;
+
+  // نطاق الوسائط مربوط بـ R2 مباشرة — لا يمرّ من هنا إطلاقاً
+  if (hostname === CDN_HOST) {
+    return fetch(request);
+  }
+
+  // 1) الـ API و Socket.IO وفحوص الصحة → Heroku. قبل أي قاعدة أخرى.
+  //
+  //    /health لا يقلّ أهمية عن /api هنا: بدونه تذهب نقطة المراقبة إلى
+  //    الواجهة الثابتة فتُرجع index.html بحالة 200 — فيرى المنبّه أخضر
+  //    دائماً حتى لو سقط الخادم بالكامل. مراقبة تكذب أسوأ من غيابها.
+  //    و/sitemap.xml كذلك: تُبنى من قاعدة البيانات لأن واجهات التجّار
+  //    تتغيّر يومياً. الزواحف تطلبها من جذر النطاق ولا تبحث عنها في
+  //    مكان آخر، فلو تُركت للواجهة الثابتة لأعادت index.html بحالة 200
+  //    وقرأها الزاحف خريطةً فاسدة.
+  if (
+    pathname === '/api' ||
+    pathname.startsWith('/api/') ||
+    pathname.startsWith('/socket.io/') ||
+    pathname === '/health' ||
+    pathname.startsWith('/health/') ||
+    pathname === '/sitemap.xml'
+  ) {
+    // القراءات العامّة وحدها تُخدَم من الحافّة — القائمة في edge-cache.js
+    if (isCacheable(request, url)) {
+      return withEdgeCache(request, url, {
+        appDomain: APP_DOMAIN,
+        ctx,
+        cache: caches.default,
+        fetchOrigin: () => proxyTo(request, API_HOST)
+      });
+    }
+    return proxyTo(request, API_HOST);
+  }
+
+  // 2) النطاق الرئيسي و www: كل ما تبقّى إلى الأصل كما هو.
+  //
+  //    لا نعيد كتابة أي مسار هنا — أي طلب فرعي إلى shamstores.com من داخل
+  //    Worker يخدم shamstores.com نفسه هو طلب إلى الذات، ومصدر حلقات.
+  if (hostname === APP_DOMAIN || hostname === `www.${APP_DOMAIN}`) {
+    return fetch(request);
+  }
+
+  // 3) نطاق فرعي لتاجر أو نطاق مخصص → نفس المسار من النطاق الرئيسي.
+  //    يشمل /assets/ فتُخدم نسخة واحدة مخزّنة مؤقتاً بدل نسخة لكل نطاق.
+  //
+  //    المسار يُمرَّر كما هو ولا يُسبَق باسم النطاق الفرعي: عنوان المتصفح لا
+  //    يتغيّر بإعادة الكتابة، فـ React Router لا يرى البادئة أصلاً. الواجهة
+  //    تتعرّف على المتجر من المضيف عبر getCurrentSubdomain() في
+  //    components/PublicRouter.tsx. وهذا يصحّ للنطاقات المخصصة أيضاً، حيث
+  //    أول جزء من mystore.com ليس معرّف المتجر.
+  const favicon = request.method === 'GET' && pathname.match(FAVICON_PATH);
+  if (favicon) {
+    try {
+      const icon = await serveStoreFavicon(request, hostname, favicon, ctx, env);
+      if (icon) return icon;
+    } catch (error) {
+      console.error('Store favicon failed:', error);
+    }
+  }
+
+  const response = await proxyTo(request, APP_DOMAIN);
+  return withStorefrontSeo(request, response, hostname, ctx, env);
+};
+
+/**
+ * ملفّ بناءٍ غير موجود يردّه Pages بـ`index.html` وحالة 200 — وترويسة الملفّات
+ * «خزّنه سنةً ولا تراجعه». فمن زار في ثواني النشر، قبل أن يصل الملفّ الجديد
+ * إلى حافّته، خزّن متصفّحه HTML مكان الشيفرة وبقيت صفحته بيضاء إلى النشر التالي.
+ *
+ * والحافّة نفسها قد تخزّن ذلك الردّ، فيُسأل Pages مرّةً برابطٍ لا نسخة له
+ * عندها. وإن لم يكن الملفّ هناك فعلاً: 404 بلا تخزين، والمحاولة التالية تجده.
+ */
+const isHtml = (response) => (response.headers.get('content-type') || '').includes('text/html');
+
+const repairAsset = async (response, url) => {
+  if (!url.pathname.startsWith('/assets/') || !isHtml(response)) return response;
+  const retry = await fetch(`https://${APP_DOMAIN}${url.pathname}?retry=${Date.now()}`);
+  if (retry.ok && !isHtml(retry)) return retry;
+  return new Response('Not found', {
+    status: 404,
+    headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }
+  });
+};
+
 export default {
   async fetch(request, env, ctx) {
-    const url = new URL(request.url);
-    const { hostname, pathname } = url;
-
-    // نطاق الوسائط مربوط بـ R2 مباشرة — لا يمرّ من هنا إطلاقاً
-    if (hostname === CDN_HOST) {
-      return fetch(request);
-    }
-
-    // 1) الـ API و Socket.IO وفحوص الصحة → Heroku. قبل أي قاعدة أخرى.
-    //
-    //    /health لا يقلّ أهمية عن /api هنا: بدونه تذهب نقطة المراقبة إلى
-    //    الواجهة الثابتة فتُرجع index.html بحالة 200 — فيرى المنبّه أخضر
-    //    دائماً حتى لو سقط الخادم بالكامل. مراقبة تكذب أسوأ من غيابها.
-    //    و/sitemap.xml كذلك: تُبنى من قاعدة البيانات لأن واجهات التجّار
-    //    تتغيّر يومياً. الزواحف تطلبها من جذر النطاق ولا تبحث عنها في
-    //    مكان آخر، فلو تُركت للواجهة الثابتة لأعادت index.html بحالة 200
-    //    وقرأها الزاحف خريطةً فاسدة.
-    if (
-      pathname === '/api' ||
-      pathname.startsWith('/api/') ||
-      pathname.startsWith('/socket.io/') ||
-      pathname === '/health' ||
-      pathname.startsWith('/health/') ||
-      pathname === '/sitemap.xml'
-    ) {
-      // القراءات العامّة وحدها تُخدَم من الحافّة — القائمة في edge-cache.js
-      if (isCacheable(request, url)) {
-        return withEdgeCache(request, url, {
-          appDomain: APP_DOMAIN,
-          ctx,
-          cache: caches.default,
-          fetchOrigin: () => proxyTo(request, API_HOST)
-        });
-      }
-      return proxyTo(request, API_HOST);
-    }
-
-    // 2) النطاق الرئيسي و www: كل ما تبقّى إلى الأصل كما هو.
-    //
-    //    لا نعيد كتابة أي مسار هنا — أي طلب فرعي إلى shamstores.com من داخل
-    //    Worker يخدم shamstores.com نفسه هو طلب إلى الذات، ومصدر حلقات.
-    if (hostname === APP_DOMAIN || hostname === `www.${APP_DOMAIN}`) {
-      return fetch(request);
-    }
-
-    // 3) نطاق فرعي لتاجر أو نطاق مخصص → نفس المسار من النطاق الرئيسي.
-    //    يشمل /assets/ فتُخدم نسخة واحدة مخزّنة مؤقتاً بدل نسخة لكل نطاق.
-    //
-    //    المسار يُمرَّر كما هو ولا يُسبَق باسم النطاق الفرعي: عنوان المتصفح لا
-    //    يتغيّر بإعادة الكتابة، فـ React Router لا يرى البادئة أصلاً. الواجهة
-    //    تتعرّف على المتجر من المضيف عبر getCurrentSubdomain() في
-    //    components/PublicRouter.tsx. وهذا يصحّ للنطاقات المخصصة أيضاً، حيث
-    //    أول جزء من mystore.com ليس معرّف المتجر.
-    const favicon = request.method === 'GET' && pathname.match(FAVICON_PATH);
-    if (favicon) {
-      try {
-        const icon = await serveStoreFavicon(request, hostname, favicon, ctx, env);
-        if (icon) return icon;
-      } catch (error) {
-        console.error('Store favicon failed:', error);
-      }
-    }
-
-    const response = await proxyTo(request, APP_DOMAIN);
-    return withStorefrontSeo(request, response, hostname, ctx, env);
+    return repairAsset(await route(request, env, ctx), new URL(request.url));
   }
 };

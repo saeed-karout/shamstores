@@ -116,6 +116,36 @@
       }
     </script>
 
+    <!-- ملفٌّ من البناء لم يصل (نشرٌ جارٍ، أو نسخةٌ تالفة في مخزن المتصفّح):
+         يُجلب من جديد متجاوزاً المخزن ثم تُعاد الصفحة. ثلاث مرّات على الأكثر
+         في الدقيقة كي لا تدور بلا نهاية. هنا لا في التطبيق: إن فشل ملفّه
+         الرئيسي فلا شيفرة تعمل لتصلحه. -->
+    <script>
+      (function () {
+        var KEY = 'asset-repair', busy = false;
+        window.__repairAssets = function (extra) {
+          if (busy) return;
+          try {
+            var log = JSON.parse(sessionStorage.getItem(KEY) || '[]').filter(function (t) { return Date.now() - t < 60000; });
+            if (log.length >= 3) return;
+            log.push(Date.now());
+            sessionStorage.setItem(KEY, JSON.stringify(log));
+          } catch (e) { return; }
+          busy = true;
+          var urls = [].map.call(document.querySelectorAll('script[src*="/assets/"],link[href*="/assets/"]'), function (n) { return n.src || n.href; });
+          if (extra) urls.push(extra);
+          setTimeout(function () {
+            Promise.all(urls.map(function (u) { return fetch(u, { cache: 'reload' }).catch(function () {}); }))
+              .then(function () { location.reload(); });
+          }, 1200);
+        };
+        window.addEventListener('error', function (e) {
+          var n = e.target;
+          if (n && n.tagName === 'SCRIPT' && /\/assets\//.test(n.src)) window.__repairAssets();
+        }, true);
+      })();
+    </script>
+
     <!-- نطاق التاجر: بيانات المتجر تُطلب الآن لا بعد تحميل التطبيق.
          المتجر معروفٌ من المضيف، فانتظار الحزمة كلّها قبل السؤال عنه كان
          يضيف رحلةً كاملة إلى أوّل منتجٍ يراه الزبون. يستلمها
