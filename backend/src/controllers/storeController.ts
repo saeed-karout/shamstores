@@ -1357,7 +1357,8 @@ export const getStoreOrders = async (req: AuthRequest, res: Response): Promise<v
         // الحدّ على الطلبات لا على أصناف الطلب الواحد.
         include: {
           items: { include: { product: { select: { name: true, imageUrl: true } } } },
-          creator: true
+          // الاسم والهاتف لا السجلّ كلّه: فيه كلمة مرور الزبون المشفّرة ورموز أجهزته
+          creator: { select: { id: true, name: true, phone: true } }
         },
         orderBy: { createdAt: 'desc' },
         take: Number(limit),
@@ -1446,8 +1447,8 @@ export const getStoreOrderById = async (req: AuthRequest, res: Response): Promis
       where: { id, storeId },
       include: {
         items: { include: { product: { select: { name: true, imageUrl: true } } } },
-        creator: true,
-        driver: true
+        creator: { select: { id: true, name: true, phone: true } },
+        driver: { select: { id: true, name: true, phone: true, avatarUrl: true } }
       }
     });
     if (!order) {

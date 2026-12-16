@@ -66,6 +66,7 @@ import verificationRoutes from './routes/verificationRoutes';
 import supportRoutes from './routes/supportRoutes';
 
 import { trustHerokuAndCloudflare } from './config/trustProxy';
+import { protectJsonResponses } from './config/privateFields';
 import advertisementRoutes from './routes/advertisementRoutes';
 import inventoryRoutes from './routes/inventoryRoutes';
 import itemCommentRoutes from './routes/itemCommentRoutes';
@@ -80,6 +81,7 @@ import { startSchedulers } from './schedulers';
 configureLogging();
 
 const app = express();
+protectJsonResponses(app);
 const PORT = env.PORT;
 const httpServer = http.createServer(app);
 
