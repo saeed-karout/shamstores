@@ -4,7 +4,7 @@
 
 import { Router, Request, Response } from 'express';
 import { AuthRequest } from '../types';
-import { authenticate, authorize } from '../middleware/auth';
+import { authenticate, authorize, authorizeOwner } from '../middleware/auth';
 import prisma from '../services/prisma';
 import shipping, { BusinessType } from '../services/shipping.service';
 import { GOVERNORATES, isGovernorate } from '../config/syria';
@@ -80,7 +80,8 @@ router.get('/zones', async (req: AuthRequest, res: Response) => {
   }
 });
 
-router.put('/zones', async (req: AuthRequest, res: Response) => {
+// أسعار التوصيل قرار المالك — الموظّف يقرؤها ولا يغيّرها
+router.put('/zones', authorizeOwner, async (req: AuthRequest, res: Response) => {
   try {
     const business = businessOf(req);
     if (!business) {
@@ -118,7 +119,7 @@ router.get('/zones/:governorate/areas', async (req: AuthRequest, res: Response) 
   }
 });
 
-router.put('/zones/:governorate/areas', async (req: AuthRequest, res: Response) => {
+router.put('/zones/:governorate/areas', authorizeOwner, async (req: AuthRequest, res: Response) => {
   try {
     const business = businessOf(req);
     const governorate = String(req.params.governorate || '');

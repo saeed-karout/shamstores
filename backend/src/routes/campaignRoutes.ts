@@ -10,7 +10,7 @@
 
 import { Router, Response } from 'express';
 import { AuthRequest } from '../types';
-import { authenticate, authorize } from '../middleware/auth';
+import { authenticate, authorizeOwner } from '../middleware/auth';
 import prisma from '../services/prisma';
 import telegram from '../services/telegram.service';
 import {
@@ -144,7 +144,8 @@ router.get('/subscription/:businessId', optionalAuthenticate, async (req: AuthRe
 // ==================== التاجر يرسل ====================
 
 router.use(authenticate);
-router.use(authorize(['owner', 'staff', 'super_admin']));
+// للمالك وحده — شاشةٌ لا تُفتح للموظّف في الواجهة، فلا يُترك بابها في الخادم
+router.use(authorizeOwner);
 
 router.get('/audience', previewAudience);
 router.get('/history', getHistory);

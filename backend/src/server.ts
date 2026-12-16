@@ -16,6 +16,7 @@ import { buildSitemap } from './services/sitemap.service';
 import {
   generalLimiter,
   authLimiter,
+  loginIpLimiter,
   registerLimiter,
   publicOrderLimiter,
   uploadLimiter,
@@ -64,7 +65,7 @@ import customDomainRoutes from './routes/customDomainRoutes';
 import verificationRoutes from './routes/verificationRoutes';
 import supportRoutes from './routes/supportRoutes';
 
-import { extractSubdomain } from './middleware/subdomain';
+import { trustHerokuAndCloudflare } from './config/trustProxy';
 import advertisementRoutes from './routes/advertisementRoutes';
 import inventoryRoutes from './routes/inventoryRoutes';
 import itemCommentRoutes from './routes/itemCommentRoutes';
@@ -82,9 +83,10 @@ const app = express();
 const PORT = env.PORT;
 const httpServer = http.createServer(app);
 
-// خلف موازن تحميل (Heroku) — ضروري ليعمل rate limiting بشكل صحيح
+// خلف Heroku وCloudflare — ضروري ليقيس rate limiting الزائر لا الوسيط
 if (env.TRUST_PROXY !== 'false') {
-  app.set('trust proxy', Number(env.TRUST_PROXY) || 1);
+  const hops = Number(env.TRUST_PROXY) || 1;
+  app.set('trust proxy', hops === 1 ? trustHerokuAndCloudflare : hops);
 }
 app.disable('x-powered-by');
 
@@ -236,9 +238,6 @@ app.get('/health/detail', authenticate, authorize(['super_admin']), async (_req,
   res.json({ success: true, data: await getFullHealth() });
 });
 
-// استخراج الـ subdomain / النطاق المخصص
-app.use(extractSubdomain);
-
 // ==============================================
 // وضع الصيانة — يجب أن يسبق المسارات وإلا لن يعمل إطلاقاً
 // ==============================================
@@ -259,6 +258,28 @@ let maintenanceCache: { value: boolean; message: string; expires: number } = {
   expires: 0
 };
 
+// قراءةٌ واحدة مهما تزامنت الطلبات: عند انتهاء المهلة كانت عشرة طلباتٍ معاً
+// تعني عشرين استعلاماً على قاعدةٍ سقفها عشرة اتصالات
+let maintenanceRefresh: Promise<void> | null = null;
+
+const refreshMaintenance = (): Promise<void> => {
+  maintenanceRefresh ??= (async () => {
+    const rows = await prisma.extendedPlatformSetting.findMany({
+      where: { keyName: { in: ['maintenance_mode', 'maintenance_message'] } },
+      select: { keyName: true, value: true }
+    });
+    const value = (key: string) => rows.find((row) => row.keyName === key)?.value;
+    maintenanceCache = {
+      value: value('maintenance_mode') === 'true',
+      message: value('maintenance_message') || 'المنصة في وضع الصيانة حالياً. نعتذر عن الإزعاج.',
+      expires: Date.now() + 30000
+    };
+  })().finally(() => {
+    maintenanceRefresh = null;
+  });
+  return maintenanceRefresh;
+};
+
 const maintenanceMiddleware = async (
   req: express.Request,
   res: express.Response,
@@ -270,16 +291,11 @@ const maintenanceMiddleware = async (
   }
 
   try {
-    if (maintenanceCache.expires < Date.now()) {
-      const [mode, message] = await Promise.all([
-        prisma.extendedPlatformSetting.findUnique({ where: { keyName: 'maintenance_mode' } }),
-        prisma.extendedPlatformSetting.findUnique({ where: { keyName: 'maintenance_message' } })
-      ]);
-      maintenanceCache = {
-        value: mode?.value === 'true',
-        message: message?.value || 'المنصة في وضع الصيانة حالياً. نعتذر عن الإزعاج.',
-        expires: Date.now() + 30000
-      };
+    if (maintenanceCache.expires === 0) {
+      await refreshMaintenance();
+    } else if (maintenanceCache.expires < Date.now()) {
+      // القيمة السابقة تكفي هذا الطلب، والجديدة تصل خلفه — لا زائر ينتظرها
+      refreshMaintenance().catch((error) => console.error('Error checking maintenance mode:', error));
     }
 
     if (maintenanceCache.value) {
@@ -303,8 +319,8 @@ app.use(maintenanceMiddleware);
 // حدود المعدل (Rate Limiting)
 // ==============================================
 app.use('/api/', generalLimiter);
-app.use('/api/auth/login', authLimiter);
-app.use('/api/delivery/login', authLimiter);
+app.use('/api/auth/login', loginIpLimiter, authLimiter);
+app.use('/api/delivery/login', loginIpLimiter, authLimiter);
 app.use('/api/auth/register', registerLimiter);
 app.use('/api/auth/register-store', registerLimiter);
 app.use('/api/auth/forgot-password', emailLimiter);

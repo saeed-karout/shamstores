@@ -16,7 +16,8 @@ test('new store SEO defaults derive title, description, share image, and favicon
     coverImage: 'https://images.example/cover.png'
   });
 
-  assert.equal(defaults.title, 'متجر الياسمين — متجر إلكتروني');
+  // العنوان لا يُحفظ عند الإنشاء: يُشتقّ عند العرض فيتبع التصنيف والمحافظة
+  assert.equal(defaults.title, '');
   assert.equal(defaults.description, 'ألبسة وإكسسوارات في دمشق');
   assert.equal(defaults.ogImage, 'https://images.example/cover.png');
   assert.equal(defaults.favicon, 'https://images.example/logo.png');
@@ -35,7 +36,7 @@ test('new store SEO defaults use a Syrian-market description and keep logo fallb
     name: 'متجر النور',
     slug: 'noor',
     seoSettings: defaults
-  }, 'store').title, defaults.title);
+  }, 'store').title, 'متجر النور — متجر إلكتروني');
 });
 
 test('product color options retain palette metadata and legacy labels', () => {

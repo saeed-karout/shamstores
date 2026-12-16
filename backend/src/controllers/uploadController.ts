@@ -86,6 +86,13 @@ export const uploadImage = async (
     
     tempFilePath = req.file.path;
     const { type = 'misc', id, subType = 'gallery' } = req.body;
+
+    // ⚠️ معرّفٌ من الطلب يجب أن يخصّ المستدعي — انظر entityBelongsToCaller
+    if (id && !(await entityBelongsToCaller(req, getValidEntity(String(type)), String(id)))) {
+      cleanupTempFile(tempFilePath);
+      res.status(403).json({ success: false, error: 'لا تملك صلاحية الرفع لهذا الكيان' });
+      return;
+    }
     
     console.log('📸 Uploading image to R2:', { type, id, subType, filename: req.file.originalname });
     
@@ -160,9 +167,15 @@ export const uploadMultipleImages = async (
 
     const uploadedImages: any[] = [];
     const { type = 'misc', id, subType = 'gallery' } = req.body;
+    files.forEach((file) => tempFiles.push(file.path));
+
+    if (id && !(await entityBelongsToCaller(req, getValidEntity(String(type)), String(id)))) {
+      tempFiles.forEach((file) => cleanupTempFile(file));
+      res.status(403).json({ success: false, error: 'لا تملك صلاحية الرفع لهذا الكيان' });
+      return;
+    }
 
     for (const file of files) {
-      tempFiles.push(file.path);
       
       // ✅ رفع إلى R2
       const uploadedImage = await r2ImagesService.uploadImage(file, {
@@ -367,9 +380,22 @@ const entityBelongsToCaller = async (
   const myBusinessId = req.user?.restaurantId || req.user?.storeId || null;
   const myUserId = req.user?.id || null;
 
-  if (entity === 'restaurants' || entity === 'stores') {
-    return !!myBusinessId && entityId === myBusinessId;
+  // مجلّده هو، في أيّ قسمٍ كان: معرض المنتج يُرفع قبل أن يُحفظ المنتج فلا
+  // معرّف له بعد، فترسل اللوحة معرّف المتجر نفسه مع `products`
+  if (myBusinessId && entityId === myBusinessId) return true;
+  if (myUserId && entityId === myUserId) return true;
+
+  // وفروعه: المالك يبدّل الفرع في اللوحة وحسابه مرتبطٌ بواحدٍ منها
+  if (req.user?.role === 'owner' && myUserId) {
+    const where = { id: entityId, userId: myUserId };
+    const select = { id: true } as const;
+    const branch =
+      (await prisma.store.findFirst({ where, select })) ||
+      (await prisma.restaurant.findFirst({ where, select }));
+    if (branch) return true;
   }
+
+  if (entity === 'restaurants' || entity === 'stores' || entity === 'users') return false;
 
   if (entity === 'products') {
     if (!myBusinessId) return false;
@@ -389,12 +415,11 @@ const entityBelongsToCaller = async (
     return !!found;
   }
 
-  if (entity === 'users') {
-    return !!myUserId && entityId === myUserId;
-  }
-
   return true;
 };
+
+/** الأقسام التي تُثبَت ملكيتها من قاعدة البيانات — ما عداها لا يكفي مساره دليلاً */
+const OWNABLE_ENTITIES = new Set(['restaurants', 'stores', 'products', 'menu-items', 'users']);
 
 const saveMediaRecord = async (
   req: AuthRequest,
@@ -501,6 +526,21 @@ export const completeVideoUpload = async (
 
     if (!key || typeof key !== 'string') {
       res.status(400).json({ success: false, error: 'مفتاح الملف مفقود' });
+      return;
+    }
+
+    // ⚠️ قبل أي قراءةٍ أو حذف: الملفّ المرفوض يُمسح أدناه، ومفتاحٌ من الطلب
+    // بلا هذا الفحص يعني أن أيّ حسابٍ يمسح صورة أيّ تاجرٍ بتمرير مفتاحها
+    const [keyEntity, keyEntityId] = key.split('/');
+    const owned =
+      (await canManageMediaKey(req, key)) ||
+      // فيديو منتجٍ رُفع للتوّ: مجلّده معرّف المنتج ولا سجلّ له بعد
+      (OWNABLE_ENTITIES.has(keyEntity) &&
+        !!keyEntityId &&
+        !(await prisma.image.findFirst({ where: { cloudflareImageId: key }, select: { id: true } })) &&
+        (await entityBelongsToCaller(req, keyEntity, keyEntityId)));
+    if (!owned) {
+      res.status(403).json({ success: false, error: 'لا تملك صلاحية هذا الملف' });
       return;
     }
 

@@ -385,8 +385,19 @@ export const rateOrder = async (
       status: 'delivered'
     };
 
-    if (!isOwner) {
+    // كلٌّ في طلباته: المالك في نشاطه، والمندوب فيما وصّله، والزبون فيما طلبه.
+    // كان الزبون يُطابَق كأنه المندوب فيعود تقييمه «غير موجود» دائماً.
+    if (isOwner) {
+      const scope = ownerBusinessScope(req);
+      if (!scope) {
+        res.status(403).json({ success: false, error: 'لا يوجد نشاط مرتبط بحسابك' });
+        return;
+      }
+      Object.assign(whereCondition, scope);
+    } else if (userRole === 'delivery_driver') {
       whereCondition.assignedDriverId = driverId;
+    } else {
+      whereCondition.createdBy = driverId;
     }
 
     const order = await prisma.order.findFirst({
@@ -469,8 +480,14 @@ export const assignDeliveryDriver = async (
 
     const driver = await prisma.user.findFirst({
       where: {
-        id: driverId,
-        role: 'delivery_driver'
+        id: String(driverId || ''),
+        role: 'delivery_driver',
+        // مندوب هذا النشاط أو مندوب المنصّة — لا مندوب نشاطٍ آخر
+        OR: [
+          { restaurantId: businessId },
+          { storeId: businessId },
+          { restaurantId: null, storeId: null }
+        ]
       }
     });
 

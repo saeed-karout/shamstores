@@ -45,8 +45,8 @@ router.get('/:identifier', getRestaurantById);
 
 
 // ==================== مسارات الفروع ====================
-router.post('/branches', authenticate, createRestaurantBranch);
-router.get('/branches/all-menu-items', authenticate, getAllBranchesMenuItems);
-router.patch('/branches/show-all-menu-items', authenticate, updateShowAllBranchesMenuItems);
+router.post('/branches', authenticate, authorizeOwner, createRestaurantBranch);
+router.get('/branches/all-menu-items', authenticate, authorizeOwner, getAllBranchesMenuItems);
+router.patch('/branches/show-all-menu-items', authenticate, authorizeOwner, updateShowAllBranchesMenuItems);
 
 export default router;

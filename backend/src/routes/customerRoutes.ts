@@ -5,7 +5,7 @@
 // النشاط يُشتقّ من الرمز في كل دالّة، فلا حاجة لتمريره ولا سبيل لتزويره.
 
 import { Router } from 'express';
-import { authenticate, authorize } from '../middleware/auth';
+import { authenticate, authorizeOwner, requireStaffPermission } from '../middleware/auth';
 import { getCustomers, getCustomerOrders,
   exportCustomers
 } from '../controllers/customerController';
@@ -15,19 +15,21 @@ import { importCustomers, customerTemplate } from '../controllers/customerCsvCon
 const router = Router();
 
 router.use(authenticate);
-router.use(authorize(['owner', 'staff', 'super_admin']));
+// موظّف الطلبات يحتاج اسم الزبون وطلباته؛ أمّا تصدير القائمة كلّها واستيرادها
+// فللمالك: ملفّ الزبائن أثمن ما في المتجر، وخروجه بنقرة موظّفٍ لا رجعة فيه
+router.use(requireStaffPermission('viewOrders'));
 
 router.get('/', getCustomers);
 
 /** `key` بصيغة `user:<id>` أو `guest:<هاتف>` — نفس ما تعيده القائمة */
 // قبل `/:key/orders`
-router.get('/export', exportCustomers);
-router.get('/template', customerTemplate);
-router.post('/import', importCustomers);
+router.get('/export', authorizeOwner, exportCustomers);
+router.get('/template', authorizeOwner, customerTemplate);
+router.post('/import', authorizeOwner, importCustomers);
 router.get('/:key/orders', getCustomerOrders);
 
 // ==================== إشراف التقييمات ====================
 router.get('/reviews/all', getStoreReviews);
-router.patch('/reviews/:reviewId/visibility', setReviewVisibility);
+router.patch('/reviews/:reviewId/visibility', authorizeOwner, setReviewVisibility);
 
 export default router;

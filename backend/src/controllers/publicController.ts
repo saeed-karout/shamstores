@@ -102,7 +102,25 @@ export const getBusinessBySlug = async (
         })
       ]);
       
-      const linkedBranches = await getLinkedBranches('restaurant', restaurant.userId, restaurant.id);
+      // بالتوازي لا واحداً بعد الآخر: سبعة استعلاماتٍ صغيرة لا يعتمد أحدها على
+      // الآخر، وانتظارُها بالتتابع كان يجمع أزمنتها كلّها على زائر الصفحة
+      const [
+        linkedBranches,
+        checkoutOptions,
+        languageSettings,
+        currencyContext,
+        currencySettings,
+        showPlatformBadge,
+        tracking
+      ] = await Promise.all([
+        getLinkedBranches('restaurant', restaurant.userId, restaurant.id),
+        publicCheckoutOptions(restaurant.id, 'restaurant', (restaurant as any).checkoutSettings),
+        resolveLanguageSettings(restaurant, 'restaurant'),
+        getCurrencyContext(restaurant.currency),
+        resolveCurrencySettings(restaurant),
+        shouldShowPlatformBadge(restaurant.id, 'restaurant'),
+        publicTracking(restaurant.id, 'restaurant', restaurant.trackingSettings)
+      ]);
 
       res.json({
         success: true,
@@ -150,28 +168,28 @@ export const getBusinessBySlug = async (
           // طرق الدفع المفعّلة فقط، وبلا رقم المحفظة ما لم تكن مُفعّلة
           paymentOptions: getPublicPaymentOptions(restaurant.paymentSettings),
           // خطوة واتساب والمعاينة والهدايا والعربون — المدفوع منها لمن يملك استحقاقه
-          checkoutOptions: await publicCheckoutOptions(restaurant.id, 'restaurant', (restaurant as any).checkoutSettings),
+          checkoutOptions,
           // بطاقة الأختام — شروطها فقط، بلا شيءٍ عن زبون
           loyalty: publicLoyalty((restaurant as any).loyaltySettings),
           // حجز الطاولات — الشروط فقط
           reservations: publicReservations((restaurant as any).reservationSettings),
-          languageSettings: await resolveLanguageSettings(restaurant, 'restaurant'),
-          currencyContext: await getCurrencyContext(restaurant.currency),
+          languageSettings,
+          currencyContext,
           // عملات العرض المفعّلة وسعر الصرف — بها تبدّل الواجهة بلا نداء
           // لكل سعر، وبها تعرف هل تُظهر زرّ التبديل أصلاً
-          currencySettings: await resolveCurrencySettings(restaurant),
+          currencySettings,
           isActive: restaurant.isActive,
           createdAt: restaurant.createdAt,
           updatedAt: restaurant.updatedAt,
           plan: restaurant.plan,
           // الشارة يحسمها الخادم: الواجهة لا ترى الميزات المشتراة مفردةً
-          showPlatformBadge: await shouldShowPlatformBadge(restaurant.id, 'restaurant'),
+          showPlatformBadge,
           // «تاجر موثّق» — منطقيّ فقط: تاريخ التوثيق وتفاصيله لا تخصّ الزائر
           verified: !!restaurant.verifiedAt,
           // العنوان والوصف وأيقونة التبويب لهذا المطعم — لا لشام ستورز
           seo: resolveBusinessSeo(restaurant, 'restaurant'),
           // البكسل لمن يستحقّه وحده — `null` يعني لا حقن
-          tracking: await publicTracking(restaurant.id, 'restaurant', restaurant.trackingSettings),
+          tracking,
           branchLabel: buildBranchSummary(restaurant).linkLabel,
           branchLinkType: buildBranchSummary(restaurant).linkType,
           linkedBranches,
@@ -208,7 +226,25 @@ export const getBusinessBySlug = async (
         })
       ]);
       
-      const linkedBranches = await getLinkedBranches('store', store.userId, store.id);
+      // بالتوازي لا واحداً بعد الآخر: سبعة استعلاماتٍ صغيرة لا يعتمد أحدها على
+      // الآخر، وانتظارُها بالتتابع كان يجمع أزمنتها كلّها على زائر الصفحة
+      const [
+        linkedBranches,
+        checkoutOptions,
+        languageSettings,
+        currencyContext,
+        currencySettings,
+        showPlatformBadge,
+        tracking
+      ] = await Promise.all([
+        getLinkedBranches('store', store.userId, store.id),
+        publicCheckoutOptions(store.id, 'store', (store as any).checkoutSettings, products.some((p: any) => !!p.depositType)),
+        resolveLanguageSettings(store, 'store'),
+        getCurrencyContext(store.currency),
+        resolveCurrencySettings(store),
+        shouldShowPlatformBadge(store.id, 'store'),
+        publicTracking(store.id, 'store', store.trackingSettings)
+      ]);
 
       res.json({
         success: true,
@@ -255,23 +291,22 @@ export const getBusinessBySlug = async (
           // لأي زائر، حتى وطريقة الدفع مطفأة. هذه البنية تكشف المسموح فقط.
           paymentOptions: getPublicPaymentOptions(store.paymentSettings),
           // خطوة واتساب والمعاينة والهدايا والعربون — المدفوع منها لمن يملك استحقاقه
-          checkoutOptions: await publicCheckoutOptions(store.id, 'store', (store as any).checkoutSettings, products.some((p: any) => !!p.depositType)),
+          checkoutOptions,
           loyalty: publicLoyalty((store as any).loyaltySettings),
-          notificationSettings: store.notificationSettings,
           timezone: store.timezone,
           currency: store.currency,
           language: store.language,
-          languageSettings: await resolveLanguageSettings(store, 'store'),
-          currencyContext: await getCurrencyContext(store.currency),
-          currencySettings: await resolveCurrencySettings(store),
+          languageSettings,
+          currencyContext,
+          currencySettings,
           isActive: store.isActive,
           createdAt: store.createdAt,
           updatedAt: store.updatedAt,
           plan: store.plan,
-          showPlatformBadge: await shouldShowPlatformBadge(store.id, 'store'),
+          showPlatformBadge,
           verified: !!store.verifiedAt,
           seo: resolveBusinessSeo(store, 'store'),
-          tracking: await publicTracking(store.id, 'store', store.trackingSettings),
+          tracking,
           branchLabel: buildBranchSummary(store).linkLabel,
           branchLinkType: buildBranchSummary(store).linkType,
           linkedBranches,

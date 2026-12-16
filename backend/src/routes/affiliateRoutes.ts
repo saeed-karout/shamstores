@@ -5,7 +5,7 @@
 
 import { Router } from 'express';
 import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
-import { authenticate, authorize } from '../middleware/auth';
+import { authenticate, authorizeOwner } from '../middleware/auth';
 import { checkPlanFeature } from '../middleware/checkPlan';
 import {
   listAffiliates,
@@ -42,7 +42,8 @@ const affiliateTrackLimiter = rateLimit({
 router.post('/track', affiliateTrackLimiter, trackVisit);
 
 router.use(authenticate);
-router.use(authorize(['owner', 'staff', 'super_admin']));
+// للمالك وحده — شاشةٌ لا تُفتح للموظّف في الواجهة، فلا يُترك بابها في الخادم
+router.use(authorizeOwner);
 router.use(checkPlanFeature('affiliate'));
 
 router.get('/', listAffiliates);

@@ -228,54 +228,51 @@ export const getProfile = async (
   }
 };
 
+/**
+ * هوية المطعم العامّة — بمعرّفه أو اسمه اللفظي.
+ *
+ * **حقولٌ مسمّاة لا الصفّ كاملاً:** المسار بلا مصادقة، وكان يُرجع `...restaurant`
+ * فيقرأ أيّ زائرٍ إعدادات الدفع الخام والتتبّع والأتمتة ورمز توثيق النطاق
+ * وبريد المالك — وحتى للمطاعم الموقوفة. والمالك يقرأ إعداداته من `/profile`.
+ */
 export const getRestaurantById = async (
   req: AuthRequest,
   res: Response
 ): Promise<void> => {
   try {
     const { identifier } = req.params;
-    
-    let restaurant = null;
-    
-    if (identifier) {
-      restaurant = await prisma.restaurant.findFirst({
-        where: {
-          OR: [
-            { slug: identifier },
-            { subdomain: identifier },
-            { id: identifier }
-          ]
-        }
-      });
-    }
+
+    const restaurant = await prisma.restaurant.findFirst({
+      where: {
+        OR: [{ slug: identifier }, { subdomain: identifier }, { id: identifier }],
+        isActive: true
+      },
+      select: {
+        id: true,
+        name: true,
+        nameEn: true,
+        slug: true,
+        subdomain: true,
+        logo: true,
+        coverImage: true,
+        description: true,
+        descriptionEn: true,
+        address: true,
+        phone: true,
+        whatsapp: true,
+        primaryColor: true,
+        secondaryColor: true,
+        currency: true,
+        isActive: true
+      }
+    });
 
     if (!restaurant) {
       res.status(404).json({ success: false, error: 'المطعم غير موجود' });
       return;
     }
 
-    // جلب الخطة بشكل منفصل
-    let plan = null;
-    if (restaurant.planId) {
-      plan = await prisma.plan.findUnique({
-        where: { id: restaurant.planId }
-      });
-    }
-
-    const linkedBranches = await getLinkedBranches('restaurant', restaurant.userId || req.user?.id, restaurant.id);
-
-    res.json({
-      success: true,
-      data: {
-        ...restaurant,
-        plan,
-        linkedBranches,
-        // سعر الصرف عام للمنصّة ولا يملكه التاجر — بدونه لا تعرف صفحة
-        // الإعدادات لماذا الدولار غير متاح، فتعرض خياراً يفشل عند الحفظ
-        currencySettings: await resolveCurrencySettings(restaurant),
-        ...buildBranchSummary(restaurant)
-      }
-    });
+    res.json({ success: true, data: restaurant });
   } catch (error) {
     console.error('خطأ في جلب المطعم:', error);
     res.status(500).json({ success: false, error: 'حدث خطأ في جلب البيانات' });

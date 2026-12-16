@@ -46,16 +46,8 @@ router.post('/maintenance-mode/toggle', toggleMaintenanceMode);
 // جلب جميع الإعدادات مجتمعة (من كلا الجدولين)
 router.get('/all', getAllPlatformSettingsCombined);
 
-// إعدادات المنصة
-router.get('/', getAllPlatformSettings);
-router.get('/group/:group', getPlatformSettingsByGroup);
-router.get('/:key', getPlatformSetting);
-router.post('/', createPlatformSetting);
-router.put('/:key', updatePlatformSetting);
-router.put('/', updateMultiplePlatformSettings);
-router.delete('/:key', deletePlatformSetting);
-router.post('/reset', resetPlatformSettings);
-
+// ⚠️ كلّ مسارٍ ثابت قبل `/:key` — كان `/auth` و`/simple` بعده فيبتلعهما،
+// ولا يُحفظ شيءٌ من شاشة إعدادات المصادقة
 // إعدادات بسيطة (PlatformSetting)
 router.get('/simple/:key', getPlatformSettingSimple);
 router.put('/simple', updatePlatformSettingsMain);
@@ -208,5 +200,15 @@ router.put('/auth', async (req: any, res: any) => {
     });
   }
 });
+
+// إعدادات المنصة
+router.get('/', getAllPlatformSettings);
+router.get('/group/:group', getPlatformSettingsByGroup);
+router.get('/:key', getPlatformSetting);
+router.post('/', createPlatformSetting);
+router.put('/:key', updatePlatformSetting);
+router.put('/', updateMultiplePlatformSettings);
+router.delete('/:key', deletePlatformSetting);
+router.post('/reset', resetPlatformSettings);
 
 export default router;

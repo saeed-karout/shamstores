@@ -1289,7 +1289,12 @@ export const assignDeliveryDriver = async (req: AuthRequest, res: Response): Pro
     }
 
     const driver = await prisma.user.findFirst({
-      where: { id: driverId, role: 'delivery_driver' }
+      where: {
+        id: String(driverId || ''),
+        role: 'delivery_driver',
+        // مندوب هذا المطعم أو مندوب المنصّة — لا مندوب نشاطٍ آخر
+        OR: [{ restaurantId: business.id }, { restaurantId: null, storeId: null }]
+      }
     });
 
     if (!driver) {
@@ -1342,7 +1347,17 @@ export const updateDeliveryOrderStatus = async (req: AuthRequest, res: Response)
     const isOwner = userRole === 'owner' || userRole === 'super_admin';
 
     const where: any = { id: orderId, orderType: 'delivery' };
-    if (!isOwner && driverId) where.assignedDriverId = driverId;
+    if (!isOwner) {
+      where.assignedDriverId = driverId;
+    } else if (userRole === 'owner') {
+      // المالك في طلبات نشاطه وحده — بلا هذا القيد كان يغيّر حالة طلب أيّ نشاط
+      if (req.user?.restaurantId) where.restaurantId = req.user.restaurantId;
+      else if (req.user?.storeId) where.storeId = req.user.storeId;
+      else {
+        res.status(403).json({ success: false, error: 'لا يوجد نشاط مرتبط بحسابك' });
+        return;
+      }
+    }
 
     const order = await prisma.order.findFirst({ where });
     if (!order) {

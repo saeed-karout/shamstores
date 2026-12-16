@@ -327,9 +327,25 @@ router.get('/notifications/diagnostics',
       const driver = targetId
         ? await prisma.user.findUnique({
             where: { id: targetId },
-            select: { id: true, name: true, role: true, isOnline: true, isActive: true, fcmToken: true }
+            select: {
+              id: true, name: true, role: true, isOnline: true, isActive: true, fcmToken: true,
+              restaurantId: true, storeId: true
+            }
           })
         : null;
+
+      // نفسه، أو مندوب نشاط المالك — والسوبر أدمن للجميع. بلا هذا كان أيّ
+      // مندوبٍ يقرأ اسم أيّ مستخدمٍ وحاله بتمرير معرّفه.
+      const isSelf = targetId === req.user?.id;
+      const ownsDriver =
+        req.user?.role === 'owner' &&
+        driver?.role === 'delivery_driver' &&
+        ((!!req.user.restaurantId && driver.restaurantId === req.user.restaurantId) ||
+          (!!req.user.storeId && driver.storeId === req.user.storeId));
+      if (!isSelf && !ownsDriver && req.user?.role !== 'super_admin') {
+        res.status(403).json({ success: false, error: 'لا تملك صلاحية الوصول' });
+        return;
+      }
 
       res.json({
         success: true,

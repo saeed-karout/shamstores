@@ -679,13 +679,11 @@ export const getMenuItemByShare = async (
       });
     }
 
-    // زيادة عدد المشاهدات
-    await prisma.menuItem.update({
-      where: { id: item.id },
-      data: { ordersCount: (item.ordersCount || 0) + 1 }
-    });
-
-    res.json({ success: true, data: { ...item, restaurant, category } });
+    // لا يُمسّ `ordersCount` هنا: هو عدّاد **الطلبات** وعليه يُرتَّب «الأكثر
+    // طلباً». كان كلّ فتحٍ للرابط يزيده، فيرفع أيّ زائرٍ صنفاً بتحديث الصفحة.
+    // والمشاهدات تُحصى في `/public/events`.
+    const { cost: _cost, ...visible } = item as typeof item & { cost?: unknown };
+    res.json({ success: true, data: { ...visible, restaurant, category } });
   } catch (error) {
     console.error('❌ Error in getMenuItemByShare:', error);
     res.status(500).json({ success: false, error: 'حدث خطأ في جلب البيانات' });

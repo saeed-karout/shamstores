@@ -46,6 +46,21 @@ export const authLimiter = rateLimit({
 } as Options);
 
 /**
+ * المحاولات **الفاشلة** من العنوان نفسه مهما تبدّل البريد.
+ *
+ * `authLimiter` مفتاحه العنوان والبريد معاً، فمن يجرّب كلمةً واحدة على ألف
+ * بريد لا يصطدم به أبداً. والنجاح لا يُحسب: مقهىً كامل خلف عنوانٍ واحد يدخل
+ * بلا أن يُقفَل.
+ */
+export const loginIpLimiter = rateLimit({
+  ...baseOptions,
+  windowMs: 15 * 60 * 1000,
+  limit: 60,
+  skipSuccessfulRequests: true,
+  handler: jsonLimitHandler('محاولات دخول كثيرة جداً. يرجى المحاولة بعد 15 دقيقة.')
+} as Options);
+
+/**
  * حد لإنشاء الحسابات — يمنع إنشاء حسابات آلية بالجملة.
  */
 export const registerLimiter = rateLimit({

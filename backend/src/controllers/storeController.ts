@@ -2268,7 +2268,15 @@ export const getPublicStore = async (req: Request, res: Response) => {
     if (!store) {
       return res.status(404).json({ success: false, error: 'المتجر غير موجود' });
     }
-    
+
+    const [checkoutOptions, languageSettings, currencySettings, showPlatformBadge, tracking] = await Promise.all([
+      publicCheckoutOptions(store.id, 'store', (store as any).checkoutSettings, store.products.some((p: any) => !!p.depositType)),
+      resolveLanguageSettings(store, 'store'),
+      resolveCurrencySettings(store),
+      shouldShowPlatformBadge(store.id, 'store'),
+      publicTracking(store.id, 'store', store.trackingSettings)
+    ]);
+
     res.json({ 
       success: true, 
       data: {
@@ -2307,18 +2315,17 @@ export const getPublicStore = async (req: Request, res: Response) => {
         // المسار (وهو ما تستعمله صفحة المنتج) على الحال القديمة.
         paymentOptions: getPublicPaymentOptions(store.paymentSettings),
         // خطوة واتساب والمعاينة والهدايا والعربون — المدفوع منها لمن يملك استحقاقه
-        checkoutOptions: await publicCheckoutOptions(store.id, 'store', (store as any).checkoutSettings, store.products.some((p: any) => !!p.depositType)),
-        notificationSettings: store.notificationSettings,
+        checkoutOptions,
         timezone: store.timezone,
         currency: store.currency,
         language: store.language,
         // إعدادات اللغة وشكل الواجهة — كانتا تغيبان عن هذا المسار وحده،
         // فتُعرض صفحة المنتج بالعربية دائماً وبالقالب الافتراضي دائماً
         // مهما اختار التاجر والزبون
-        languageSettings: await resolveLanguageSettings(store, 'store'),
+        languageSettings,
         // عملات العرض وسعر الصرف — صفحة المنتج تعرض السعر بالعملة التي
         // اختارها الزبون في واجهة المتجر، لا بالليرة حكماً
-        currencySettings: await resolveCurrencySettings(store),
+        currencySettings,
         storefrontDesign: store.storefrontDesign,
         nameEn: store.nameEn,
         descriptionEn: store.descriptionEn,
@@ -2330,10 +2337,10 @@ export const getPublicStore = async (req: Request, res: Response) => {
         plan: store.plan,
         // صفحة المنتج تكتب عنوانها ووصفها وأيقونة تبويبها من هنا
         seo: resolveBusinessSeo(store, 'store'),
-        showPlatformBadge: await shouldShowPlatformBadge(store.id, 'store'),
+        showPlatformBadge,
         // «تاجر موثّق» — صفحة المنتج تقرأ المتجر من هنا لا من /public
         verified: !!store.verifiedAt,
-        tracking: await publicTracking(store.id, 'store', store.trackingSettings)
+        tracking
       }
     });
   } catch (error) {
@@ -2345,7 +2352,10 @@ export const getPublicStore = async (req: Request, res: Response) => {
 export const getPublicProduct = async (req: Request, res: Response) => {
   try {
     const { slug, productId } = req.params;
-    const store = await prisma.store.findFirst({ where: { OR: [{ slug }, { subdomain: slug }], isActive: true } });
+    const store = await prisma.store.findFirst({
+      where: { OR: [{ slug }, { subdomain: slug }], isActive: true },
+      select: { id: true }
+    });
     if (!store) return res.status(404).json({ success: false, error: 'المتجر غير موجود' });
     // بلا شرط التوفّر في الاستعلام: «غير موجود» و«غير متاح» حالتان
     // مختلفتان، ودمجهما يقول لزبون فتح رابطاً صحيحاً إن الرابط خطأ.
@@ -2412,7 +2422,10 @@ export const getPublicCategories = async (req: Request, res: Response) => {
 export const getPublicRelatedProducts = async (req: Request, res: Response) => {
   try {
     const { slug, productId } = req.params;
-    const store = await prisma.store.findFirst({ where: { OR: [{ slug }, { subdomain: slug }], isActive: true } });
+    const store = await prisma.store.findFirst({
+      where: { OR: [{ slug }, { subdomain: slug }], isActive: true },
+      select: { id: true }
+    });
     if (!store) return res.status(404).json({ success: false, error: 'المتجر غير موجود' });
     const currentProduct = await prisma.product.findFirst({ where: { id: productId, storeId: store.id } });
     const relatedProducts = await prisma.product.findMany({

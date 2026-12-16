@@ -7,7 +7,7 @@
 //   - التقاط السلّة   : عامّ — الضيوف هم من نستهدفهم أصلاً
 
 import { Router } from 'express';
-import { authenticate, authorize } from '../middleware/auth';
+import { authenticate, authorizeOwner } from '../middleware/auth';
 import { optionalAuthenticate } from '../middleware/optionalAuth';
 import {
   getAutomations,
@@ -26,7 +26,8 @@ router.post('/cart-snapshot', optionalAuthenticate, snapshotCart);
 // ==================== التاجر ====================
 
 router.use(authenticate);
-router.use(authorize(['owner', 'staff', 'super_admin']));
+// للمالك وحده — شاشةٌ لا تُفتح للموظّف في الواجهة، فلا يُترك بابها في الخادم
+router.use(authorizeOwner);
 
 router.get('/', getAutomations);
 router.put('/', updateAutomations);

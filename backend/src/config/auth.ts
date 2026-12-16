@@ -26,7 +26,7 @@ export const generateToken = (payload: UserPayload): string => {
 
 export const verifyToken = (token: string): UserPayload | null => {
   try {
-    const decoded = jwt.verify(token, env.JWT_SECRET) as UserPayload;
+    const decoded = jwt.verify(token, env.JWT_SECRET, { algorithms: ['HS256'] }) as UserPayload;
 
     if (!decoded.role) {
       decoded.role = 'user';
