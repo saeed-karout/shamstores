@@ -6,6 +6,7 @@ import { Response } from 'express';
 import deliveryAreas, { AddressQuote } from '../services/deliveryArea.service';
 import { AuthRequest } from '../types';
 import prisma from '../services/prisma';
+import { getPeriodOrderStats, isStatsPeriod } from '../services/orderStats.service';
 import { isPaymentMethodAllowed } from '../services/payment.service';
 import { verifyToken } from '../config/auth';
 import { emitOrderRealtimeEvent, RealtimeOrderPayload } from '../realtime/socket';
@@ -1131,53 +1132,9 @@ export const getOrderStats = async (req: AuthRequest, res: Response): Promise<vo
       return;
     }
 
-    const { period = 'week' } = req.query;
-    let startDate: Date;
-
-    if (period === 'today') {
-      startDate = new Date();
-      startDate.setHours(0, 0, 0, 0);
-    } else if (period === 'week') {
-      startDate = new Date();
-      startDate.setDate(startDate.getDate() - 7);
-    } else if (period === 'month') {
-      startDate = new Date();
-      startDate.setMonth(startDate.getMonth() - 1);
-    } else {
-      startDate = new Date();
-      startDate.setDate(startDate.getDate() - 30);
-    }
-
-    const where: any = { createdAt: { gte: startDate }, status: { not: 'cancelled' } };
-    if (business.type === 'restaurant') where.restaurantId = business.id;
-    else where.storeId = business.id;
-
-    const orders = await prisma.order.findMany({ where });
-
-    const totalOrders = orders.length;
-    const totalSales = orders.reduce((sum, o) => sum + Number(o.total), 0);
-    const averageOrder = totalOrders > 0 ? totalSales / totalOrders : 0;
-
-    const dailyStats: { [key: string]: { orders: number; sales: number } } = {};
-    orders.forEach(order => {
-      const date = order.createdAt.toISOString().split('T')[0];
-      if (!dailyStats[date]) {
-        dailyStats[date] = { orders: 0, sales: 0 };
-      }
-      dailyStats[date].orders++;
-      dailyStats[date].sales += Number(order.total);
-    });
-
-    res.json({
-      success: true,
-      data: {
-        period,
-        totalOrders,
-        totalSales,
-        averageOrder,
-        dailyStats: Object.entries(dailyStats).map(([date, stats]) => ({ date, ...stats }))
-      }
-    });
+    const period = isStatsPeriod(req.query.period) ? req.query.period : 'week';
+    const scope = business.type === 'restaurant' ? { restaurantId: business.id } : { storeId: business.id };
+    res.json({ success: true, data: await getPeriodOrderStats(scope, period) });
   } catch (error) {
     console.error('Error getting order stats:', error);
     res.status(500).json({ success: false, error: 'حدث خطأ في جلب الإحصائيات' });

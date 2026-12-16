@@ -5,6 +5,7 @@ import { Request, Response } from 'express';
 import { AuthRequest } from '../types';
 import { UserService } from '../services/user.service';
 import prisma from '../services/prisma';
+import { damascusDayStart, getPeriodOrderStats, isStatsPeriod, periodStart } from '../services/orderStats.service';
 import { emitOrderRealtimeEvent } from '../realtime/socket';
 import { notifyDriversOfOrder } from '../services/driverPush.service';
 import { syncReferralStatus } from '../services/affiliate.service';
@@ -1388,10 +1389,14 @@ export const getStoreOrderStats = async (req: AuthRequest, res: Response): Promi
       return;
     }
     
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const weekAgo = new Date(today);
-    weekAgo.setDate(weekAgo.getDate() - 7);
+    if (isStatsPeriod(req.query.period)) {
+      res.json({ success: true, data: await getPeriodOrderStats({ storeId }, req.query.period) });
+      return;
+    }
+
+    // بلا فترة: مجاميع العمر كلّه (لوحة التوصيل)
+    const today = damascusDayStart();
+    const weekAgo = damascusDayStart(7);
     
     const [totalOrders, todayOrders, pendingOrders, preparingOrders, weeklyOrders] = await Promise.all([
       prisma.order.count({ where: { storeId } }),
@@ -1539,12 +1544,20 @@ export const getTopProducts = async (req: AuthRequest, res: Response): Promise<v
       return;
     }
     
+    const period = req.query.period;
+    const soldItems: Prisma.OrderItemWhereInput = {
+      product: { storeId },
+      order: {
+        status: { not: 'cancelled' },
+        ...(isStatsPeriod(period) ? { createdAt: { gte: periodStart(period) } } : {})
+      }
+    };
     const orderItems = await prisma.orderItem.groupBy({
       by: ['productId'],
-      where: { product: { storeId } },
+      where: soldItems,
       _sum: { quantity: true },
       orderBy: { _sum: { quantity: 'desc' } },
-      take: 5
+      take: Math.min(Math.max(Number(req.query.limit) || 5, 1), 20)
     });
     
     const productIds = orderItems.filter(item => item.productId).map(item => item.productId!);
@@ -1552,11 +1565,21 @@ export const getTopProducts = async (req: AuthRequest, res: Response): Promise<v
       where: { id: { in: productIds }, storeId },
       include: { category: true }
     });
-    
-    const topProducts = products.map(product => ({
-      ...product,
-      totalSold: orderItems.find(item => item.productId === product.id)?._sum.quantity || 0
-    })).sort((a, b) => b.totalSold - a.totalSold);
+    // السعر للوحدة، فالمجموع يُضرب بالكمية — ولا تفعله `_sum`
+    const lines = await prisma.orderItem.findMany({
+      where: { ...soldItems, productId: { in: productIds } },
+      select: { productId: true, quantity: true, price: true }
+    });
+    const revenue = new Map<string, number>();
+    lines.forEach(line =>
+      revenue.set(line.productId!, (revenue.get(line.productId!) || 0) + line.quantity * line.price)
+    );
+
+    const topProducts = products.map(product => {
+      const totalSold = orderItems.find(item => item.productId === product.id)?._sum.quantity || 0;
+      // `count` و`total` هما ما تقرؤه صفحة الإحصائيات
+      return { ...product, totalSold, count: totalSold, total: revenue.get(product.id) || 0 };
+    }).sort((a, b) => b.totalSold - a.totalSold);
     
     res.json({ success: true, data: topProducts });
   } catch (error) {
