@@ -20,7 +20,7 @@ import api from '@/services/api';
 import { useAuth } from '@/hooks/useAuth';
 import Modal from '@/components/common/Modal';
 import { planLabel } from '@/utils/planLabels';
-import { planPriceText } from '@/utils/planPrice';
+import { planDueText, planPriceText } from '@/utils/planPrice';
 import PlanComparison, { PlanPrice } from './PlanComparison';
 import PlanAddons, { usePublicAddons, scrollToAddons } from './PlanAddons';
 import { sortPlans, audienceTag, planHeadlines, planUsd, planIncludes, moreFeatures, type ComparablePlan, type RowCtx } from './planRows';
@@ -47,20 +47,6 @@ const calculatePrice = (price: number, months: number): number => {
   const discount = monthsOptions.find((m) => m.value === months)?.discount || 0;
   const total = price * months;
   return total - (total * discount) / 100;
-};
-
-/** تقريبٌ كالخادم: لأقرب ألف تحت المئة ألف، ولأقرب خمسة آلاف فوقها */
-const roundSyp = (amount: number) => Math.round(amount / (amount >= 100_000 ? 5_000 : 1_000)) * (amount >= 100_000 ? 5_000 : 1_000);
-
-const withSypPricing = (plan: ComparablePlan, ref: ComparablePlan[]): ComparablePlan => {
-  if (plan.pricing) return plan;
-  const usd = plan.price || 0;
-  const sample = ref.find((p) => p.pricing?.amountSyp && p.pricing.amountUsd);
-  const rate = sample ? (sample.pricing!.amountSyp as number) / sample.pricing!.amountUsd : 0;
-  return {
-    ...plan,
-    pricing: { amountUsd: usd, amountSyp: rate && usd > 0 ? roundSyp(usd * rate) : null, isFree: usd <= 0 }
-  };
 };
 
 /** ترتيب الخطة: الموضع الذي يضبطه الأدمن، وإلا السعر */
@@ -110,12 +96,12 @@ const MerchantPlansView: React.FC<Props> = ({ kind }) => {
     [addons, addonsFailed]
   );
 
-  // `/plans/current/me` يعيد الخطة بلا `pricing` — نأخذ نسختها من القائمة إن
-  // وُجدت، وإلا (خطة مخفيّة) نحسب سعرها بالليرة بسعر الصرف نفسه
+  // نسخة القائمة إن وُجدت، وإلا (خطة مخفيّة) ما يعيده `/plans/current/me`
+  // بسعره بالليرة محسوباً في الخادم
   const current = useMemo(() => {
     const listed = currentPlan && plans?.find((p) => p.id === currentPlan.id);
     if (listed) return listed;
-    if (currentPlan) return withSypPricing(currentPlan, plans || []);
+    if (currentPlan) return currentPlan;
     return plans?.find((p) => p.name === 'free' || p.slug === 'free') || null;
   }, [currentPlan, plans]);
 
@@ -362,7 +348,7 @@ const MerchantPlansView: React.FC<Props> = ({ kind }) => {
               <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: 8, borderTop: `1px solid ${C.border}` }}>
                 <span style={{ color: C.text, fontWeight: 700 }}>الإجمالي</span>
                 <span style={{ color: C.accent, fontWeight: 700, fontSize: 18 }}>
-                  {planPriceText(selectedPlan as any, calculatePrice(selectedPlan.price, selectedMonths))}
+                  {planDueText(selectedPlan as any, selectedMonths, monthsOptions.find((m) => m.value === selectedMonths)?.discount || 0)}
                 </span>
               </div>
             </div>

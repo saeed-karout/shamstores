@@ -315,7 +315,10 @@ export const getCurrentPlan = async (req: AuthRequest, res: Response): Promise<v
       });
     }
     
-    res.json({ success: true, data: plan });
+    // الخطة المخفيّة لا تظهر في `GET /plans`، فسعرها بالليرة يُحسب هنا لا
+    // في الواجهة — قاعدة تقريبٍ واحدة لا نسختان تفترقان
+    const [priced] = plan ? await withDisplayPrices([plan]) : [null];
+    res.json({ success: true, data: priced });
   } catch (error) {
     console.error('Error getting current plan:', error);
     res.status(500).json({ success: false, error: 'حدث خطأ في جلب الخطة' });
