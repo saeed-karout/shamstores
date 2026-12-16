@@ -83,6 +83,9 @@ interface Props {
  * يقارن منتجين. فالمفاتيح تُفحص أوّلاً ويُترك المتصفّح يتصرّف.
  */
 const openInPlace = (event: React.MouseEvent, handler?: () => void): void => {
+  // الاسم داخل بطاقةٍ قابلة للنقر: بلا هذا تصل النقرة إلى الاثنين فتُفتح الصفحة
+  // مرّتين، ويعيد «رجوع» المنتجَ نفسه بدل المتجر
+  event.stopPropagation();
   if (!handler) return;
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   if (event.button !== 0) return;
