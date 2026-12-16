@@ -1,9 +1,9 @@
-import React, { lazy, Suspense, useEffect, useState } from 'react';
+import React, { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate, useParams } from 'react-router-dom';
-import { getCurrentSubdomain, isCustomDomain, getCurrentHost } from '../utils/subdomain';
+import { getCurrentSubdomain, isCustomDomain } from '../utils/subdomain';
 import Loader from './common/Loader';
 import PublicMenu from '../pages/PublicMenu';
-import api from '../services/api';
+import { useStorefrontBusiness } from '../services/storefrontData';
 
 /**
  * صفحاتٌ ليست واجهة المتجر — مؤجَّلة.
@@ -24,110 +24,20 @@ const PublicProduct = lazy(() => import('@/pages/PublicProduct'));
 const ProfilePage = lazy(() => import('@/pages/ProfilePage'));
 const PublicShoppingPage = lazy(() => import('@/pages/PublicShoppingPage'));
 
-// مكون داخلي لجلب البيانات
+/**
+ * بيانات النشاط لكل صفحات نطاق التاجر — **كاملةً كما وصلت**.
+ *
+ * كانت تُنسخ حقلاً حقلاً فتسقط منها إعدادات اللغة والعملة والقالب وساعات
+ * الدوام، وتفتح صفحة المنتج على نطاق التاجر بلا أيٍّ منها.
+ */
 const BusinessLoader: React.FC<{ children: (data: any) => React.ReactNode }> = ({ children }) => {
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [businessData, setBusinessData] = useState<any>(null);
-
-  const subdomain = getCurrentSubdomain();
   const { slug } = useParams<{ slug: string }>();
-
-  // ترتيب الأولوية: slug في الرابط، ثم النطاق الفرعي، ثم النطاق المخصص
-  const directIdentifier = slug || subdomain;
-
-  useEffect(() => {
-    let cancelled = false;
-
-    const resolveIdentifier = async (): Promise<string | null> => {
-      if (directIdentifier) return directIdentifier;
-
-      // نطاق مخصص: لا يوجد معرّف في الرابط، نسأل الخادم عن صاحب هذا المضيف
-      if (isCustomDomain()) {
-        const response: any = await api.get('/public/resolve-host', { host: getCurrentHost() });
-        const payload = response?.data ?? response;
-        return payload?.identifier || payload?.slug || null;
-      }
-
-      return null;
-    };
-
-    const load = async () => {
-      try {
-        setLoading(true);
-        setError(null);
-
-        const identifier = await resolveIdentifier();
-
-        if (!identifier) {
-          if (!cancelled) {
-            setError('لا يوجد معرف للنشاط التجاري');
-            setLoading(false);
-          }
-          return;
-        }
-
-        const response: any = await api.get(`/public/${encodeURIComponent(identifier)}`);
-        const data = response?.data || response;
-
-        if (!data || !data.id) {
-          throw new Error('تعذر تحميل بيانات المتجر');
-        }
-
-        if (cancelled) return;
-
-        setBusinessData({
-          id: data.id,
-          name: data.name,
-          slug: data.slug,
-          subdomain: data.subdomain,
-          customDomain: data.customDomain,
-          type: data.type,
-          logo: data.logo,
-          coverImage: data.coverImage,
-          description: data.description,
-          phone: data.phone,
-          whatsapp: data.whatsapp,
-          address: data.address,
-          email: data.email,
-          currency: data.currency,
-          // ألوان التاجر كاملة — تستهلكها طبقة الثيم
-          primaryColor: data.primaryColor,
-          secondaryColor: data.secondaryColor,
-          backgroundColor: data.backgroundColor,
-          cardColor: data.cardColor,
-          surfaceColor: data.surfaceColor,
-          textColor: data.textColor,
-          mutedColor: data.mutedColor,
-          accentColor: data.accentColor,
-          fontFamily: data.fontFamily,
-          isActive: data.isActive,
-          plan: data.plan,
-          linkedBranches: data.linkedBranches || [],
-          categories: data.categories || [],
-          menuItems: data.menuItems || [],
-          products: data.products || []
-        });
-      } catch (err: any) {
-        if (cancelled) return;
-        const status = err?.response?.status;
-        setError(
-          status === 404
-            ? 'هذا المتجر غير موجود أو تم إيقافه'
-            : err?.response?.data?.error || err?.message || 'فشل تحميل بيانات المتجر'
-        );
-        setBusinessData(null);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    };
-
-    load();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [directIdentifier]);
+  const { business: businessData, loading, error: failure } = useStorefrontBusiness(slug);
+  const error = failure
+    ? failure?.response?.status === 404
+      ? 'هذا المتجر غير موجود أو تم إيقافه'
+      : failure?.response?.data?.error || failure?.message || 'فشل تحميل بيانات المتجر'
+    : null;
 
   if (loading) {
     return <Loader fullScreen variant="storefront" />;

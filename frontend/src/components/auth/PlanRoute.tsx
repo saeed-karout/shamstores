@@ -61,6 +61,8 @@ const PlanRoute: React.FC<PlanRouteProps> = ({ feature, redirectTo, children }) 
   };
 
   if (!featureAllowed()) {
+    // خطّةٌ محفوظة تسمح ولا تمنع: من رُقّيت خطّته للتوّ لا يُعاد إلى صفحة الأسعار
+    if (!permissions.confirmed) return <Loader fullScreen variant="dashboard" />;
     return <Navigate to={fallbackRedirect} replace />;
   }
 

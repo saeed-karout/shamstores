@@ -1,15 +1,23 @@
 // frontend/src/pages/PublicProduct.tsx
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { useParams, Link } from 'react-router-dom';
+import { useLocation, useNavigate, useParams, Link } from 'react-router-dom';
 import {
   IoCart, IoShare, IoHeart, IoHeartOutline, IoCheckmark,
   IoClose, IoArrowForward, IoStar, IoStarHalf, IoStarOutline,
   IoLocation, IoCall, IoLogoWhatsapp, IoTime, IoWallet,
   IoChevronForward, IoChevronBack
 } from 'react-icons/io5';
-import api from '../services/api';
+import {
+  businessUrl,
+  peek,
+  peekProduct,
+  productUrl,
+  readThenRefresh,
+  relatedUrl
+} from '../services/storefrontData';
+import { getStorefrontPath } from '@/utils/storefrontPaths';
 import { ProductSkeleton } from '@/components/storefront/StorefrontSkeleton';
 import toast from 'react-hot-toast';
 import { getImageUrl, sizedImage } from '@/utils/imageHelpers';
@@ -128,6 +136,8 @@ interface PublicProductProps {
 
 const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData, productIdParam }) => {
   const { slug, productId: paramProductId } = useParams<{ slug: string; productId: string }>();
+  const navigate = useNavigate();
+  const location = useLocation();
   const [product, setProduct] = useState<Product | null>(null);
   const [store, setStore] = useState<Store | null>(propStoreData || null);
   const [relatedProducts, setRelatedProducts] = useState<RelatedProduct[]>([]);
@@ -209,7 +219,7 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
    * يعيد تهيئة اختياره حين تتغيّر: اختيار «أحمر» يقلب صورة الصفحة، فتُصيَّر
    * من جديد، فيعود المقاس المختار إلى أوّل قيمة.
    */
-  const productOptions = useMemo(() => parseProductOptions((product as any)?.options), [product]);
+  const productOptions = useMemo(() => parseProductOptions((product as any)?.options), [(product as any)?.options]);
   /** العيّنة التي ضغطها الزبون فوق الصورة لكل مجموعة — تُحمَل إلى اللوح */
   const [swatchPicks, setSwatchPicks] = useState<Record<string, string>>({});
   const [optionSelection, setOptionSelection] = useState<OptionSelection>({});
@@ -279,29 +289,129 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
   }, [store, product, language.pick]);
 
   const actualProductId = productIdParam || paramProductId;
-  const actualSlug = slug || store?.slug;
+  const actualSlug = slug || propStoreData?.slug || '';
+  const [reloadKey, setReloadKey] = useState(0);
 
-  useEffect(() => {
+  // نطاق التاجر: المتجر يصل جاهزاً من الموجّه، ويتجدّد معه
+  useLayoutEffect(() => {
+    if (propStoreData) setStore(propStoreData);
+  }, [propStoreData]);
+
+  /**
+   * المتجر والمنتج و«قد تعجبك» — **معاً لا واحداً بعد الآخر**.
+   *
+   * كانت ثلاثة نداءاتٍ متتابعة، أي ثلاث ثوانٍ من هيكل الانتظار لمنتجٍ كانت
+   * بياناته كلّها في قائمة المتجر التي ضغط منها الزبون. فالآن تُرسم الصفحة
+   * من القائمة فوراً، ثم يحلّ ردّها الكامل محلّها إن اختلف.
+   */
+  useLayoutEffect(() => {
     setUnavailable(null);
     setLoadError(false);
-    setProduct(null);
-    if (actualProductId) {
-      if (propStoreData) {
-        setStore(propStoreData);
-        fetchProductWithStore(propStoreData, actualProductId);
-      } else if (actualSlug) {
-        fetchProductData();
-      } else {
-        setLoading(false);
-        setLoadError(true);
-        toast.error(t('لا يمكن تحميل بيانات المنتج'));
-      }
-    } else {
+    setCurrentImageIndex(0);
+    setQuantity(1);
+
+    if (!actualProductId || !actualSlug) {
+      setProduct(null);
       setLoading(false);
+      setLoadError(!!actualProductId);
+      return;
     }
 
-    window.scrollTo(0, 0);
-  }, [actualSlug, actualProductId, propStoreData]);
+    const seed = peekProduct(actualSlug, actualProductId);
+    setProduct(seed || null);
+    setRelatedProducts(peek(relatedUrl(actualSlug, actualProductId)) || []);
+
+    let storeReady = !!propStoreData;
+    let productReady = !!seed;
+    let failed = false;
+    const settle = () => setLoading(!failed && !(storeReady && productReady));
+
+    const fail = (error: any) => {
+      failed = true;
+      console.error('Error fetching product:', error);
+      if (error?.response?.status !== 404) setLoadError(true);
+      settle();
+    };
+
+    const stops: Array<() => void> = [];
+
+    if (!propStoreData) {
+      const readStore = (url: string) =>
+        readThenRefresh(url, {
+          onData: (data) => {
+            if (data?.type && data.type !== 'store') {
+              // مطعمٌ يحمل الاسم نفسه — مسار المتاجر وحده يحسم
+              stops.push(readStore(`/store/public/${encodeURIComponent(actualSlug)}`));
+              return;
+            }
+            setStore(data);
+            storeReady = true;
+            settle();
+          },
+          onError: (error, hadCached) => {
+            if (!hadCached) fail(error);
+          }
+        });
+      stops.push(readStore(businessUrl(actualSlug)));
+    }
+
+    stops.push(
+      readThenRefresh(productUrl(actualSlug, actualProductId), {
+        onData: (data) => {
+          // الخيارات بمرجعها إن لم تتغيّر: مرجعٌ جديد يعيد تهيئة اللوح فيضيع
+          // مقاسٌ اختاره الزبون بين العرض الفوريّ ووصول الردّ
+          setProduct((previous) =>
+            previous?.id === data?.id &&
+            JSON.stringify((previous as any)?.options) === JSON.stringify(data?.options)
+              ? { ...data, options: (previous as any)?.options }
+              : data
+          );
+          productReady = true;
+          settle();
+        },
+        onError: (error) => {
+          const status = error?.response?.status;
+          // 410 = موجود لكن موقوف. رسالة «غير موجود» هنا تقول لزبون فتح
+          // رابطاً صحيحاً إن الرابط خطأ، فيغادر بدل أن يسأل أو ينتظر.
+          if (status === 410) {
+            setUnavailable({ name: error.response?.data?.productName });
+            productReady = true;
+            settle();
+            return;
+          }
+          // انقطاعٌ عابر والمنتج معروض: يبقى. أمّا المحذوف فلا
+          if (productReady && status !== 404) return;
+          setProduct(null);
+          toast.error(t('حدث خطأ في تحميل بيانات المنتج'));
+          fail(error);
+        }
+      }),
+      readThenRefresh(relatedUrl(actualSlug, actualProductId), {
+        freshFor: 60_000,
+        onData: (data) => setRelatedProducts(Array.isArray(data) ? data : [])
+      })
+    );
+
+    settle();
+    return () => stops.forEach((stop) => stop());
+    // `propStoreData` يتجدّد في الخلفية — لا يُعاد فتح المنتج لأجله
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [actualSlug, actualProductId, reloadKey]);
+
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+  }, [actualProductId]);
+
+  /**
+   * «العودة إلى المتجر» خطوةٌ إلى الوراء لمن جاء منه: يعود إلى منتجه في
+   * القائمة لا إلى أوّلها. ومن هبط من رابطٍ خارجيّ يُفتح له المتجر.
+   */
+  const backToStore = (event: React.MouseEvent) => {
+    if (!(location.state as { fromStore?: boolean } | null)?.fromStore) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+    event.preventDefault();
+    navigate(-1);
+  };
 
   // دالة مساعدة لتحويل السعر إلى رقم
   const parsePrice = (price: number | string | undefined): number => {
@@ -322,119 +432,6 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
       });
     }
   }, [product]);
-
-  const fetchProductWithStore = async (storeData: Store, productId: string) => {
-    setLoading(true);
-    setLoadError(false);
-    try {
-      const productData = await api.get(`/store/public/${storeData.slug}/product/${productId}`);
-      let productResult = productData;
-      if (productData?.data?.data) {
-        productResult = productData.data.data;
-      } else if (productData?.data) {
-        productResult = productData.data;
-      }
-      setProduct(productResult);
-
-      try {
-        const related = await api.get(`/store/public/${storeData.slug}/related-products/${productId}?limit=4`);
-        let relatedResult = related;
-        if (related?.data?.data) {
-          relatedResult = related.data.data;
-        } else if (related?.data) {
-          relatedResult = related.data;
-        }
-        setRelatedProducts(relatedResult || []);
-      } catch (err) {
-        setRelatedProducts([]);
-      }
-    } catch (error: any) {
-      // 410 = موجود لكن موقوف. رسالة «غير موجود» هنا تقول لزبون فتح
-      // رابطاً صحيحاً إن الرابط خطأ، فيغادر بدل أن يسأل أو ينتظر.
-      if (error?.response?.status === 410) {
-        setUnavailable({ name: error.response?.data?.productName });
-        return;
-      }
-      console.error('Error fetching product:', error);
-      if (error?.response?.status !== 404) setLoadError(true);
-      toast.error(t('حدث خطأ في تحميل بيانات المنتج'));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchProductData = async () => {
-    setLoading(true);
-    setLoadError(false);
-    try {
-      if (!store) {
-        const storeData = await api.get(`/store/public/${actualSlug}`);
-        let storeResult = storeData;
-        if (storeData?.data?.data) {
-          storeResult = storeData.data.data;
-        } else if (storeData?.data) {
-          storeResult = storeData.data;
-        }
-        setStore(storeResult);
-
-        const productData = await api.get(`/store/public/${actualSlug}/product/${actualProductId}`);
-        let productResult = productData;
-        if (productData?.data?.data) {
-          productResult = productData.data.data;
-        } else if (productData?.data) {
-          productResult = productData.data;
-        }
-        setProduct(productResult);
-
-        try {
-          const related = await api.get(`/store/public/${actualSlug}/related-products/${actualProductId}?limit=4`);
-          let relatedResult = related;
-          if (related?.data?.data) {
-            relatedResult = related.data.data;
-          } else if (related?.data) {
-            relatedResult = related.data;
-          }
-          setRelatedProducts(relatedResult || []);
-        } catch (err) {
-          setRelatedProducts([]);
-        }
-      } else {
-        const productData = await api.get(`/store/public/${actualSlug}/product/${actualProductId}`);
-        let productResult = productData;
-        if (productData?.data?.data) {
-          productResult = productData.data.data;
-        } else if (productData?.data) {
-          productResult = productData.data;
-        }
-        setProduct(productResult);
-
-        try {
-          const related = await api.get(`/store/public/${actualSlug}/related-products/${actualProductId}?limit=4`);
-          let relatedResult = related;
-          if (related?.data?.data) {
-            relatedResult = related.data.data;
-          } else if (related?.data) {
-            relatedResult = related.data;
-          }
-          setRelatedProducts(relatedResult || []);
-        } catch (err) {
-          setRelatedProducts([]);
-        }
-      }
-    } catch (error: any) {
-      // 410 = موجود لكن موقوف. رسالة «غير موجود» هنا تقول لزبون فتح
-      // رابطاً صحيحاً إن الرابط خطأ، فيغادر بدل أن يسأل أو ينتظر.
-      if (error?.response?.status === 410) {
-        setUnavailable({ name: error.response?.data?.productName });
-        return;
-      }
-      console.error('Error fetching product:', error);
-      if (error?.response?.status !== 404) setLoadError(true);
-      toast.error(t('حدث خطأ في تحميل بيانات المنتج'));
-    } finally {
-      setLoading(false);
-    }
-  };
 
   /**
    * الإضافة إلى السلة.
@@ -599,7 +596,7 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
           <p style={{ color: C.muted, marginBottom: 18, lineHeight: 1.9, fontSize: 13.5 }}>
             {t('أوقفه المتجر مؤقتاً. رابطك صحيح — تصفّح بقية المنتجات أو تواصل مع المتجر للسؤال عن عودته.')}
           </p>
-          <Link to={`/${store?.slug || ''}`} style={{ color: C.accent, textDecoration: 'none', fontWeight: 700 }}>
+          <Link to={getStorefrontPath(store?.slug || actualSlug)} style={{ color: C.accent, textDecoration: 'none', fontWeight: 700 }}>
             {t('تصفّح المتجر')}
           </Link>
         </div>
@@ -615,10 +612,7 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
           <p style={{ color: C.muted, marginBottom: 18 }}>{t('تحقّق من اتصالك ثم حاول مرة أخرى.')}</p>
           <button
             type="button"
-            onClick={() => {
-              if (store && actualProductId) void fetchProductWithStore(store, actualProductId);
-              else void fetchProductData();
-            }}
+            onClick={() => setReloadKey((key) => key + 1)}
             style={{ border: 0, borderRadius: 10, padding: '10px 18px', background: C.accent, color: '#fff', fontFamily: 'inherit', fontWeight: 700, cursor: 'pointer' }}
           >
             {t('إعادة المحاولة')}
@@ -634,7 +628,7 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
         <div style={{ textAlign: 'center' }}>
           <h1 style={{ fontSize: 24, fontWeight: 700, color: C.text, marginBottom: 8 }}>{t('المنتج غير موجود')}</h1>
           <p style={{ color: C.muted, marginBottom: 16 }}>{t('عذراً، المنتج الذي تبحث عنه غير موجود')}</p>
-          <Link to={`/${store?.slug || ''}`} style={{ color: C.accent, textDecoration: 'none' }}>
+          <Link to={getStorefrontPath(store?.slug || actualSlug)} style={{ color: C.accent, textDecoration: 'none' }}>
             {t('العودة إلى المتجر')}
           </Link>
         </div>
@@ -809,7 +803,8 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
       <div style={{ background: C.bg, borderBottom: `1px solid ${C.border}`, position: 'sticky', top: 0, zIndex: 20 }}>
         <div style={{ maxWidth: 1152, margin: '0 auto', padding: '12px 16px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-            <Link to={`/${store.slug}`} style={{ color: C.muted, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 4, fontSize: 15, flexShrink: 0 }}>
+            <Link to={getStorefrontPath(store.slug)}
+                onClick={backToStore} style={{ color: C.muted, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 4, fontSize: 15, flexShrink: 0 }}>
             {language.dir === 'rtl' ? <IoChevronForward size={18} /> : <IoChevronBack size={18} />}
               <span className="shop-only-wide">{t('العودة إلى المتجر')}</span>
             </Link>
@@ -817,7 +812,8 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
             {/* الشارة خارج الرابط لا داخله: زرٌّ داخل <a> يفتح المتجر بدل الشرح */}
             <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <Link
-                to={`/${store.slug}`}
+                to={getStorefrontPath(store.slug)}
+                onClick={backToStore}
                 style={{
                   fontSize: 18,
                   fontWeight: 700,
@@ -1257,7 +1253,7 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
                 return (
                   <Link
                     key={item.id}
-                    to={`/${store.slug}/product/${item.id}`}
+                    to={`${getStorefrontPath(store.slug).replace(/\/$/, '')}/product/${item.id}`}
                     style={{ background: C.card, borderRadius: 12, border: `1px solid ${C.border}`, overflow: 'hidden', textDecoration: 'none', display: 'block', transition: 'border-color 0.2s' }}
                   >
                     <div style={{ height: 160, overflow: 'hidden' }}>

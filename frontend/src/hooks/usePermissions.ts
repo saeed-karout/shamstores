@@ -1,6 +1,6 @@
 // frontend/src/hooks/usePermissions.ts
 import { useState, useEffect } from 'react';
-import api from '../services/api';
+import api, { getAccountChangedAt } from '../services/api';
 import { Plan } from '../services/types';
 import toast from 'react-hot-toast';
 import { useAuth } from './useAuth';
@@ -38,11 +38,36 @@ export interface StaffPermissions {
   onlineOrders: boolean;
 }
 
+// آخر خطّةٍ جاءت من الخادم لهذا الرمز — تُعرض فوراً وتُراجَع في الخلفية، فلا
+// تظهر شاشة تحميلٍ مع كل صفحةٍ مقيَّدة بالخطة
+let lastPlan: { token: string | null; at: number; plan: Plan | null } | null = null;
+const rememberedPlan = (): Plan | null =>
+  lastPlan && lastPlan.token === localStorage.getItem('token') && lastPlan.at > getAccountChangedAt()
+    ? lastPlan.plan
+    : null;
+
+const planFeatures = (plan: Plan | null): string[] => {
+  const available: string[] = [];
+  if (plan?.hasWhatsapp) available.push('whatsapp');
+  if (plan?.hasOnlineOrders) available.push('onlineOrders');
+  if (plan?.hasCustomDomain) available.push('customDomain');
+  if (plan?.hasAnalytics) available.push('analytics');
+  if (plan?.hasTableQr) available.push('tableQr');
+  if (plan?.hasMultiLanguage) available.push('multiLanguage');
+  if (plan?.hasPromotions) available.push('promotions');
+  if (plan?.hasCoupons) available.push('coupons');
+  if (plan?.hasMarketing) available.push('marketing');
+  if (plan?.hasInventory) available.push('inventory');
+  return available;
+};
+
 export const usePermissions = () => {
   const { user } = useAuth();
-  const [currentPlan, setCurrentPlan] = useState<Plan | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [features, setFeatures] = useState<string[]>([]);
+  const [currentPlan, setCurrentPlan] = useState<Plan | null>(rememberedPlan);
+  const [loading, setLoading] = useState(!currentPlan);
+  /** هل ردّ الخادم بعد تركيب هذه الصفحة؟ — لا يُرفض أحدٌ بخطّةٍ محفوظة */
+  const [confirmed, setConfirmed] = useState(false);
+  const features = planFeatures(currentPlan);
 
   useEffect(() => {
     fetchCurrentPlan();
@@ -50,28 +75,17 @@ export const usePermissions = () => {
 
   const fetchCurrentPlan = async () => {
     try {
+      const token = localStorage.getItem('token');
+      const at = Date.now();
       const plan = await api.get<Plan>('/plans/current/me');
       console.log('Current plan fetched:', plan);
       setCurrentPlan(plan);
-      
-      // تجميع المميزات المتاحة حسب الخطة
-      const availableFeatures: string[] = [];
-      if (plan?.hasWhatsapp) availableFeatures.push('whatsapp');
-      if (plan?.hasOnlineOrders) availableFeatures.push('onlineOrders');
-      if (plan?.hasCustomDomain) availableFeatures.push('customDomain');
-      if (plan?.hasAnalytics) availableFeatures.push('analytics');
-      if (plan?.hasTableQr) availableFeatures.push('tableQr');
-      if (plan?.hasMultiLanguage) availableFeatures.push('multiLanguage');
-      if (plan?.hasPromotions) availableFeatures.push('promotions');
-      if (plan?.hasCoupons) availableFeatures.push('coupons');
-      if (plan?.hasMarketing) availableFeatures.push('marketing');
-      if (plan?.hasInventory) availableFeatures.push('inventory');
-      
-      setFeatures(availableFeatures);
+      lastPlan = { token, at, plan };
     } catch (error) {
       console.error('Error fetching current plan:', error);
     } finally {
       setLoading(false);
+      setConfirmed(true);
     }
   };
 
@@ -315,6 +329,7 @@ export const usePermissions = () => {
     // بيانات الخطة
     currentPlan,
     loading,
+    confirmed,
     features,
     isPro: isPro(),
     isFree: isFree(),

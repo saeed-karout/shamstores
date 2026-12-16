@@ -1,12 +1,11 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useCart } from '@/hooks/useCart';
 import { useFavorites } from '@/hooks/useFavorites';
 import type { CartItem } from '@/services/types';
-import api from '@/services/api';
+import { useStorefrontBusiness } from '@/services/storefrontData';
 import { formatPrice } from '@/utils/currency';
 import { getImageUrl } from '@/utils/imageHelpers';
-import { isCustomDomain, getCurrentHost, getCurrentSubdomain } from '@/utils/subdomain';
 import { applyStorefrontTheme, sf } from '@/utils/storefrontTheme';
 import { getStorefrontPath } from '@/utils/storefrontPaths';
 import StorefrontSeo from '@/components/storefront/StorefrontSeo';
@@ -15,41 +14,11 @@ type ShoppingSection = 'cart' | 'favorites';
 
 const PublicShoppingPage: React.FC<{ section?: ShoppingSection }> = ({ section }) => {
   const { slug } = useParams<{ slug: string }>();
-  const [business, setBusiness] = useState<any>(null);
-  const [error, setError] = useState('');
-  const [loadingBusiness, setLoadingBusiness] = useState(true);
+  const { business, loading: loadingBusiness, error: failure } = useStorefrontBusiness(slug);
+  const error: string = failure ? failure?.message || 'تعذر تحميل بيانات المتجر' : '';
   const { cart, updateQuantity, removeFromCart, clearCart, getCartTotal, isInitialized, addToCart } = useCart(business?.id);
   const { loading: loadingFavorites, getAllFavorites, removeFromFavorites } = useFavorites();
   const activeSection = section || (window.location.pathname.endsWith('/favorites') ? 'favorites' : 'cart');
-
-  useEffect(() => {
-    let cancelled = false;
-    const load = async () => {
-      try {
-        setLoadingBusiness(true);
-        setError('');
-        let identifier = slug || getCurrentSubdomain();
-        if (!identifier && isCustomDomain()) {
-          const response: any = await api.get('/public/resolve-host', { host: getCurrentHost() });
-          const payload = response?.data ?? response;
-          identifier = payload?.identifier || payload?.slug || '';
-        }
-        if (!identifier) throw new Error('تعذر تحديد المتجر');
-        const response: any = await api.get(`/public/${encodeURIComponent(identifier)}`);
-        const data = response?.data || response;
-        if (!data?.id) throw new Error('تعذر تحميل بيانات المتجر');
-        if (!cancelled) setBusiness(data);
-      } catch (loadError: any) {
-        if (!cancelled) setError(loadError?.message || 'تعذر تحميل بيانات المتجر');
-      } finally {
-        if (!cancelled) setLoadingBusiness(false);
-      }
-    };
-    load();
-    return () => {
-      cancelled = true;
-    };
-  }, [slug]);
 
   useEffect(() => {
     if (!business) return;

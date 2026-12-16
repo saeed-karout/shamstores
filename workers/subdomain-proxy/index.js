@@ -7,6 +7,7 @@
 // النشر:  npx wrangler deploy --cwd workers/subdomain-proxy
 
 import { fetchSeo, resolveHost, injectSeo, tag } from '../../functions/_seo.js';
+import { isCacheable, withEdgeCache } from './edge-cache.js';
 
 const APP_DOMAIN = 'shamstores.com';
 const CDN_HOST = `cdn.${APP_DOMAIN}`;
@@ -127,6 +128,15 @@ export default {
       pathname.startsWith('/health/') ||
       pathname === '/sitemap.xml'
     ) {
+      // القراءات العامّة وحدها تُخدَم من الحافّة — القائمة في edge-cache.js
+      if (isCacheable(request, url)) {
+        return withEdgeCache(request, url, {
+          appDomain: APP_DOMAIN,
+          ctx,
+          cache: caches.default,
+          fetchOrigin: () => proxyTo(request, API_HOST)
+        });
+      }
       return proxyTo(request, API_HOST);
     }
 

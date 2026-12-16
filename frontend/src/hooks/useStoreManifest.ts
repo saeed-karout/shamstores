@@ -11,7 +11,7 @@
 // أيضاً — وإلا ظهر المتجر على شاشة الآيفون باسم المنصّة وشعارها.
 
 import { useEffect, useState } from 'react';
-import api from '@/services/api';
+import { readOnce } from '@/services/storefrontData';
 
 export interface StoreTheme {
   primary: string;
@@ -128,7 +128,7 @@ export const useStoreManifest = (slug?: string | null): PwaStatus => {
     (async () => {
       let data: PwaStatus | null = null;
       try {
-        data = (await api.get(`/public/${encodeURIComponent(slug)}/pwa-status`)) as PwaStatus;
+        data = await readOnce<PwaStatus>(`/public/${encodeURIComponent(slug)}/pwa-status`, 5 * 60_000);
       } catch (error) {
         // خادمٌ متعذّر: يبقى بيان المنصّة معطّلاً — لا تثبيت خيرٌ من تثبيتٍ
         // باسمٍ خاطئ

@@ -21,7 +21,7 @@
 //     فتظهر السلة بلا صور دائماً.
 
 import SnowLayer from '@/components/effects/snow/SnowLayer';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import toast from 'react-hot-toast';
@@ -69,6 +69,8 @@ import { useFavorites } from '@/hooks/useFavorites';
 import { track, setTrackScope } from '../../services/track';
 import { useTheme } from '@/context/ThemeContext';
 import api, { getCurrentSubdomain } from '@/services/api';
+import { businessUrl, peek, readThenRefresh, warmStorefrontPages } from '@/services/storefrontData';
+import { useRememberedUi, useRememberedView } from '@/hooks/useRememberedView';
 import { applyStorefrontTheme, sf } from '@/utils/storefrontTheme';
 import { getStorefrontPath } from '@/utils/storefrontPaths';
 import { sd } from '@/utils/storefrontDesign';
@@ -156,12 +158,19 @@ const StorePublicMenu: React.FC<StorePublicMenuProps> = ({
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  const [searchQuery, setSearchQuery] = useState('');
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [sortBy, setSortBy] = useState<SortKey>('featured');
+  // ما كان مختاراً حين غادر الزبون إلى منتجٍ ثم رجع
+  const remembered = useRememberedUi<{
+    searchQuery: string;
+    sortBy: SortKey;
+    activeCategory: string;
+    onlyDiscounted: boolean;
+  }>();
+  const [searchQuery, setSearchQuery] = useState(remembered?.searchQuery ?? '');
+  const [searchOpen, setSearchOpen] = useState(!!remembered?.searchQuery);
+  const [sortBy, setSortBy] = useState<SortKey>(remembered?.sortBy ?? 'featured');
   const [sortSheetOpen, setSortSheetOpen] = useState(false);
-  const [activeCategory, setActiveCategory] = useState<string>('all');
-  const [onlyDiscounted, setOnlyDiscounted] = useState(false);
+  const [activeCategory, setActiveCategory] = useState<string>(remembered?.activeCategory ?? 'all');
+  const [onlyDiscounted, setOnlyDiscounted] = useState(remembered?.onlyDiscounted ?? false);
   const [activeTag, setActiveTag] = useState<string | null>(null);
 
 
@@ -275,26 +284,27 @@ const StorePublicMenu: React.FC<StorePublicMenuProps> = ({
   }, [(store as any)?.id]);
 
   // ---------- تحميل البيانات ----------
-  useEffect(() => {
-    let cancelled = false;
+  // المحفوظ يُرسم فوراً (العودة من صفحة منتج)، والجديد يحلّ محلّه إن اختلف.
+  // `useLayoutEffect` كي لا يظهر هيكل الانتظار لإطارٍ قبل المحفوظ.
+  useLayoutEffect(() => {
+    const idToUse = identifier || currentSlug;
+    if (!idToUse) {
+      setLoading(false);
+      setLoadError('لا يوجد معرّف للمتجر');
+      return;
+    }
 
-    const load = async () => {
-      const idToUse = identifier || currentSlug;
-      if (!idToUse) {
-        setLoading(false);
-        setLoadError('لا يوجد معرّف للمتجر');
-        return;
-      }
+    let visited = false;
+    if (!peek(businessUrl(idToUse))) setLoading(true);
+    setLoadError(null);
 
-      try {
-        setLoading(true);
-        setLoadError(null);
-
-        const response: any = await api.get(`/public/${encodeURIComponent(idToUse)}`);
-        const business = response?.data || response;
-
-        if (cancelled) return;
-        if (!business?.id) throw new Error('بيانات غير صالحة');
+    return readThenRefresh(businessUrl(idToUse), {
+      onData: (business: any) => {
+        if (!business?.id) {
+          setLoadError('تعذّر تحميل بيانات المتجر');
+          setLoading(false);
+          return;
+        }
         setCartScope(business.id);
 
         const merged = {
@@ -313,7 +323,8 @@ const StorePublicMenu: React.FC<StorePublicMenuProps> = ({
         setTrackScope('store', merged.id);
         // البكسل قبل الحدث الأوّل كي تصل «PageView» إلى حساب التاجر الإعلاني
         activatePixels(merged.tracking);
-        track('view_store');
+        if (!visited) track('view_store');
+        visited = true;
         applyStorefrontTheme(merged, 'store');
         // ThemeContext يخدم بقية الصفحات — يبقى متزامناً مع متغيرات المتجر
         setThemeColors({
@@ -337,23 +348,16 @@ const StorePublicMenu: React.FC<StorePublicMenuProps> = ({
         if (business.deliverySettings?.enableDelivery === false) {
           setOrderType('takeaway');
         }
-      } catch (error: any) {
-        if (cancelled) return;
+        setLoading(false);
+      },
+      onError: (error, hadCached) => {
         console.error('Error fetching store data:', error);
-        setLoadError(
-          error?.response?.status === 404
-            ? 'هذا المتجر غير موجود أو تم إيقافه'
-            : 'تعذّر تحميل بيانات المتجر'
-        );
-      } finally {
-        if (!cancelled) setLoading(false);
+        const missing = error?.response?.status === 404;
+        if (hadCached && !missing) return;
+        setLoadError(missing ? 'هذا المتجر غير موجود أو تم إيقافه' : 'تعذّر تحميل بيانات المتجر');
+        setLoading(false);
       }
-    };
-
-    load();
-    return () => {
-      cancelled = true;
-    };
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentSlug]);
 
@@ -388,7 +392,7 @@ const StorePublicMenu: React.FC<StorePublicMenuProps> = ({
 
   // لغة عرض المحتوى — من إعدادات المتجر التي يحسبها الخادم بحسب استحقاق
   // `multi_language`، فلا يظهر الزرّ لمن لم يشترِ الميزة
-  const language = useStorefrontLanguage(urlSlug, (store as any)?.languageSettings);
+  const language = useStorefrontLanguage(urlSlug || propBusinessSlug, (store as any)?.languageSettings);
 
   // المعرّف اللفظي للروابط — من الكائن إن حُمّل، وإلا من المسار
   const storeSlug = (store as any)?.slug || urlSlug || '';
@@ -835,7 +839,7 @@ const StorePublicMenu: React.FC<StorePublicMenuProps> = ({
         quantityInCart={quantityByProductId.get(product.id) || 0}
         onAdd={handleAdd}
         onQuantityChange={handleQuantityChange}
-        onOpen={(p) => navigate(productPath(p.id))}
+        onOpen={(p) => navigate(productPath(p.id), { state: { fromStore: true } })}
         isFavorite={favorites.has(product.id)}
         onToggleFavorite={(p) =>
           toggleFavorite({
@@ -1124,6 +1128,13 @@ const StorePublicMenu: React.FC<StorePublicMenuProps> = ({
     orderType,
     onOrderTypeChange: setOrderType
   });
+
+  useRememberedView(!loading, { searchQuery, sortBy, activeCategory, onlyDiscounted });
+
+  // صفحة المنتج تُجهَّز بعد ظهور المتجر — النقرة لا تنتظر شيفرتها
+  useEffect(() => {
+    if (!loading && store) warmStorefrontPages();
+  }, [loading, store]);
 
   // ---------- شاشات الحالة ----------
   if (loading) return <StorefrontSkeleton />;

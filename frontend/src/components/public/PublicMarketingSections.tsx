@@ -9,11 +9,11 @@
 // **والبانرات شرائح لا بطاقات.** البانر صورةٌ عريضة تُقلَّب بالإصبع؛ ثلاث
 // بطاقات متجاورة بعنوان «بانرات» كانت تبدو قائمةً لا إعلاناً.
 
-import React, { useEffect, useState } from 'react';
+import React, { useLayoutEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { IoMegaphoneOutline, IoPricetagOutline, IoArrowBack } from 'react-icons/io5';
 import { getImageUrl } from '@/utils/imageHelpers';
-import api from '@/services/api';
+import { readThenRefresh } from '@/services/storefrontData';
 import BannerCarousel from '@/components/storefront/BannerCarousel';
 import { sf } from '@/utils/storefrontTheme';
 import { sd } from '@/utils/storefrontDesign';
@@ -58,34 +58,6 @@ interface PublicMarketingSectionsProps {
   only?: SectionType[];
 }
 
-/**
- * طلبٌ واحد لكل نشاط ولو رُكّب المكوّن مرّتين في الصفحة (أعلى وأسفل).
- * الوعد يُحفظ لا النتيجة، فالطلبان المتزامنان يتشاركان الاتصال نفسه.
- */
-const cache = new Map<string, Promise<MarketingData | null>>();
-
-const fetchMarketing = (businessType: string, businessId: string): Promise<MarketingData | null> => {
-  const key = `${businessType}:${businessId}`;
-  const hit = cache.get(key);
-  if (hit) return hit;
-  const request = api
-    .get(`/marketing/public?businessType=${businessType}&businessId=${businessId}`)
-    .then((response: any) => {
-      if (response?.sections) return response as MarketingData;
-      if (response?.data?.sections) return response.data as MarketingData;
-      return null;
-    })
-    .catch((err) => {
-      console.error('Error fetching marketing data:', err);
-      cache.delete(key); // فشلٌ عابر لا يُحفظ — الزيارة التالية تعيد المحاولة
-      return null;
-    });
-  cache.set(key, request);
-  // بياناتٌ تتغيّر من اللوحة — لا تبقى محفوظةً طوال الجلسة
-  window.setTimeout(() => cache.delete(key), 60_000);
-  return request;
-};
-
 /** رابطٌ داخليّ يفتح في الصفحة نفسها، والخارجيّ في تبويب جديد */
 const isInternal = (url: string) => url.startsWith('/');
 
@@ -100,21 +72,23 @@ const PublicMarketingSections: React.FC<PublicMarketingSectionsProps> = ({
   const [marketing, setMarketing] = useState<MarketingData | null>(null);
   const [loading, setLoading] = useState(!!(businessId && businessType));
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!businessId || !businessType) {
       setLoading(false);
       return;
     }
-    let alive = true;
-    setLoading(true);
-    fetchMarketing(businessType, businessId).then((data) => {
-      if (!alive) return;
-      setMarketing(data);
-      setLoading(false);
+    // طلبٌ واحد ولو رُكّب المكوّن مرّتين (أعلى وأسفل)، ومحفوظٌ دقيقة
+    return readThenRefresh(`/marketing/public?businessType=${businessType}&businessId=${businessId}`, {
+      freshFor: 60_000,
+      onData: (data) => {
+        setMarketing(data?.sections ? (data as MarketingData) : null);
+        setLoading(false);
+      },
+      onError: (err) => {
+        console.error('Error fetching marketing data:', err);
+        setLoading(false);
+      }
     });
-    return () => {
-      alive = false;
-    };
   }, [businessId, businessType]);
 
   const pick = (section: MarketingSection, field: 'title' | 'description') =>

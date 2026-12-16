@@ -116,6 +116,23 @@
       }
     </script>
 
+    <!-- نطاق التاجر: بيانات المتجر تُطلب الآن لا بعد تحميل التطبيق.
+         المتجر معروفٌ من المضيف، فانتظار الحزمة كلّها قبل السؤال عنه كان
+         يضيف رحلةً كاملة إلى أوّل منتجٍ يراه الزبون. يستلمها
+         `services/storefrontData.ts`، وإن فشلت جلبها بنفسه. -->
+    <script>
+      (function () {
+        var m = /^([a-z0-9-]+)\.shamstores\.com$/.exec(location.hostname.toLowerCase());
+        if (!m || m[1] === 'www' || !window.fetch) return;
+        if (!/^\/($|product\/|table\/|cart$|favorites$)/.test(location.pathname)) return;
+        var path = '/public/' + encodeURIComponent(m[1]);
+        window.__storefrontBoot = {
+          url: path,
+          promise: fetch('/api' + path, { headers: { Accept: 'application/json' } }).catch(function () { return null; })
+        };
+      })();
+    </script>
+
     <!-- Preconnect for performance -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

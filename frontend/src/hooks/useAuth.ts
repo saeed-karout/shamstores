@@ -9,9 +9,10 @@ import axios from 'axios';
 import settingsService from '../services/settingsService';
 
 export const useAuth = () => {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [initialized, setInitialized] = useState(false);
+  // مستخدمٌ أُكِّد قبل لحظة في هذا التبويب يُعرض فوراً ويُراجَع في الخلفية
+  const [user, setUser] = useState<User | null>(() => authService.sessionUser());
+  const [loading, setLoading] = useState(!user);
+  const [initialized, setInitialized] = useState(!!user);
   const [maintenanceMode, setMaintenanceMode] = useState(false);
   const [settingsLoaded, setSettingsLoaded] = useState(false);
   const navigate = useNavigate();
@@ -80,6 +81,7 @@ export const useAuth = () => {
         console.log('🔍 Token exists, user already loaded');
         setLoading(false);
         setInitialized(true);
+        if (authService.sessionAge() > 5_000) void revalidateUser();
       }
     } else {
       console.log('🔍 No token, setting loading false');
@@ -88,6 +90,16 @@ export const useAuth = () => {
       setInitialized(true);
     }
   }, [location.pathname, maintenanceMode, settingsLoaded]);
+
+  // دورٌ تبدّل أو حسابٌ أُوقف منذ آخر صفحة — يسري بلا شاشة تحميل
+  const revalidateUser = async () => {
+    const fresh = await authService.getCurrentUser().catch(() => null);
+    if (fresh) {
+      setUser((previous) => (JSON.stringify(previous) === JSON.stringify(fresh) ? previous : fresh));
+    } else if (!authService.getToken()) {
+      setUser(null);
+    }
+  };
 
   const loadUser = async () => {
     try {

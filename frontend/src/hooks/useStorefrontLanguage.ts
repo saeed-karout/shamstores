@@ -95,7 +95,11 @@ export const useStorefrontLanguage = (
 
   const fallback: LangCode = options.includes('ar') ? 'ar' : options[0] || 'ar';
 
-  const [lang, setLangState] = useState<LangCode>(fallback);
+  // المحفوظ من أوّل رسمة — وإلا ومضت الصفحة بالعربية لمن اختار الإنجليزية
+  const [lang, setLangState] = useState<LangCode>(() => {
+    const stored = slug ? readStored(slug) : null;
+    return stored && options.includes(stored) ? stored : fallback;
+  });
 
   useEffect(() => {
     // اختيار الزبون يغلب افتراضيّ التاجر، لكن **لا يغلب قائمة المتاح**:

@@ -4,7 +4,7 @@
 // المبادئ: الجوال أولاً، ألوان التاجر عبر متغيرات CSS، والطلب كضيف بلا تسجيل دخول.
 
 import SnowLayer from '@/components/effects/snow/SnowLayer';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useNavigate, Link, useLocation } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -42,6 +42,8 @@ import { useAuth } from '@/hooks/useAuth';
 import { useCart } from '@/hooks/useCart';
 import { useFavorites } from '@/hooks/useFavorites';
 import api, { getCurrentSubdomain } from '@/services/api';
+import { businessUrl, peek, readThenRefresh, warmStorefrontPages } from '@/services/storefrontData';
+import { useRememberedView } from '@/hooks/useRememberedView';
 import { getImageUrl } from '@/utils/imageHelpers';
 import { applyStorefrontTheme, sf } from '@/utils/storefrontTheme';
 import { StorefrontDesignProvider } from '@/utils/storefrontDesignContext';
@@ -121,7 +123,7 @@ const RestaurantPublicMenu: React.FC<RestaurantPublicMenuProps> = ({
   //
   // المعرّف من المسار لا من الكائن: الكائن يُصرَّح بعد هذا السطر، والمسار
   // هو ما وصل به الزبون أصلاً فيكفي.
-  const storePwa = useStoreManifest(urlSlug);
+  const storePwa = useStoreManifest(urlSlug || propBusinessSlug);
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -141,7 +143,7 @@ const RestaurantPublicMenu: React.FC<RestaurantPublicMenuProps> = ({
 
   // لغة عرض المحتوى — من إعدادات المطعم التي يحسبها الخادم بحسب استحقاق
   // `multi_language`، فلا يظهر الزرّ لمن لم يشترِ الميزة
-  const language = useStorefrontLanguage(urlSlug, (restaurant as any)?.languageSettings);
+  const language = useStorefrontLanguage(urlSlug || propBusinessSlug, (restaurant as any)?.languageSettings);
 
   // المعرّف اللفظي للروابط — من الكائن إن حُمّل، وإلا من المسار
   const menuSlug = (restaurant as any)?.slug || urlSlug || '';
@@ -282,27 +284,25 @@ const RestaurantPublicMenu: React.FC<RestaurantPublicMenuProps> = ({
   }, [(restaurant as any)?.id]);
 
   // ---------- تحميل البيانات ----------
-  useEffect(() => {
-    let cancelled = false;
+  // المحفوظ يُرسم فوراً، والجديد يحلّ محلّه إن اختلف — انظر storefrontData
+  useLayoutEffect(() => {
+    const idToUse = identifier || currentSlug;
+    if (!idToUse) {
+      setLoading(false);
+      setLoadError('لا يوجد معرّف للمطعم');
+      return;
+    }
 
-    const load = async () => {
-      const idToUse = identifier || currentSlug;
-      if (!idToUse) {
-        setLoading(false);
-        setLoadError('لا يوجد معرّف للمطعم');
-        return;
-      }
+    if (!peek(businessUrl(idToUse))) setLoading(true);
+    setLoadError(null);
 
-      try {
-        setLoading(true);
-        setLoadError(null);
-
-        const response: any = await api.get(`/public/${encodeURIComponent(idToUse)}`);
-        const business = response?.data || response;
-
-        if (cancelled) return;
-
-        if (!business?.id) throw new Error('بيانات غير صالحة');
+    return readThenRefresh(businessUrl(idToUse), {
+      onData: (business: any) => {
+        if (!business?.id) {
+          setLoadError('تعذّر تحميل بيانات المطعم');
+          setLoading(false);
+          return;
+        }
 
         setCartScope(business.id);
         setRestaurant({
@@ -335,23 +335,16 @@ const RestaurantPublicMenu: React.FC<RestaurantPublicMenuProps> = ({
         setCategories(grouped.filter((c) => (c.menuItems?.length || 0) > 0));
         setBranches(business.linkedBranches || []);
         setIdentifier(business.slug || business.subdomain || idToUse);
-      } catch (error: any) {
-        if (cancelled) return;
+        setLoading(false);
+      },
+      onError: (error, hadCached) => {
         console.error('Error fetching restaurant data:', error);
-        setLoadError(
-          error?.response?.status === 404
-            ? 'هذا المطعم غير موجود أو تم إيقافه'
-            : 'تعذّر تحميل بيانات المطعم'
-        );
-      } finally {
-        if (!cancelled) setLoading(false);
+        const missing = error?.response?.status === 404;
+        if (hadCached && !missing) return;
+        setLoadError(missing ? 'هذا المطعم غير موجود أو تم إيقافه' : 'تعذّر تحميل بيانات المطعم');
+        setLoading(false);
       }
-    };
-
-    load();
-    return () => {
-      cancelled = true;
-    };
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [identifier]);
 
@@ -688,6 +681,11 @@ const RestaurantPublicMenu: React.FC<RestaurantPublicMenuProps> = ({
     orderType,
     onOrderTypeChange: setOrderType
   });
+
+  useRememberedView(!loading);
+  useEffect(() => {
+    if (!loading && restaurant) warmStorefrontPages();
+  }, [loading, restaurant]);
 
   // ---------- شاشات الحالة ----------
   if (loading) return <StorefrontSkeleton />;

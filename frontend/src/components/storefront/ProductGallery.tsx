@@ -181,7 +181,12 @@ const ProductGallery: React.FC<ProductGalleryProps> = ({
                   objectFit: 'cover',
                   display: 'block',
                   cursor: 'zoom-in',
-                  filter: imageFilter
+                  filter: imageFilter,
+                  // صورة البطاقة في مخزن المتصفّح أصلاً — تملأ الإطار فوراً
+                  // حتى تصل الكبيرة فوقها، بدل فراغٍ أبيض
+                  ...(i === 0 && count > 0
+                    ? { background: `center / cover no-repeat url("${getImageUrl(sizedImage(src, 'sm'))}")` }
+                    : null)
                 }}
               />
             </div>

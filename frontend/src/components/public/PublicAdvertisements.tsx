@@ -1,9 +1,9 @@
 // frontend/src/components/public/PublicAdvertisements.tsx
 
-import React, { useEffect, useState } from 'react';
+import React, { useLayoutEffect, useState } from 'react';
 import { getImageUrl } from '@/utils/imageHelpers';
 import BannerCarousel from '@/components/storefront/BannerCarousel';
-import api from '@/services/api';
+import { readThenRefresh } from '@/services/storefrontData';
 import { PRO_TIER_PLANS } from '@/utils/planLabels';
 import { SkeletonScope, SkeletonBlock } from '../common/Skeleton';
 
@@ -61,57 +61,22 @@ const PublicAdvertisements: React.FC<PublicAdvertisementsProps> = ({
     return isPaidPlan;
   };
 
-  // frontend/src/components/public/PublicAdvertisements.tsx
-
-const fetchAdvertisements = async () => {
-  try {
-    setLoading(true);
-    setError(null);
-    
-    console.log('📢 Fetching advertisements...');
-    const response = await api.get('/advertisements/public');
-    
-    console.log('📢 Full response:', response);
-    console.log('📢 Response type:', typeof response);
-    
-    // ✅ التعامل مع التنسيقات المختلفة
-    let adsData = [];
-    
-    // إذا كان الـ response مصفوفة مباشرة
-    if (Array.isArray(response)) {
-      adsData = response;
-    }
-    // إذا كان الـ response يحتوي على success و data
-    else if (response && response.success && Array.isArray(response.data)) {
-      adsData = response.data;
-    }
-    // إذا كان الـ response يحتوي على data فقط
-    else if (response && response.data && Array.isArray(response.data)) {
-      adsData = response.data;
-    }
-    
-    console.log('📢 Extracted ads count:', adsData.length);
-    
-    if (adsData.length > 0) {
-      // ✅ لا تقم بتصفية حسب position للاختبار
-      // فقط عرض جميع الإعلانات
-      console.log(`📢 Displaying all ${adsData.length} advertisements`);
-      setAdvertisements(adsData.slice(0, limit));
-    } else {
-      console.log('📢 No advertisements found');
-      setAdvertisements([]);
-    }
-  } catch (err) {
-    console.error('Error fetching advertisements:', err);
-    setAdvertisements([]);
-  } finally {
-    setLoading(false);
-  }
-};
-
-  useEffect(() => {
-    fetchAdvertisements();
-  }, [businessId, businessType, limit, position]);
+  // محفوظةٌ دقيقة: العودة من صفحة منتجٍ ترسم البانر فوراً فلا تقفز القائمة تحته
+  useLayoutEffect(
+    () =>
+      readThenRefresh('/advertisements/public', {
+        freshFor: 60_000,
+        onData: (ads) => {
+          setAdvertisements(Array.isArray(ads) ? ads.slice(0, limit) : []);
+          setLoading(false);
+        },
+        onError: (err) => {
+          console.error('Error fetching advertisements:', err);
+          setLoading(false);
+        }
+      }),
+    [limit]
+  );
 
   // ✅ إذا كان يجب إخفاء الإعلانات، لا نعرض شيئاً
   if (shouldHideAds()) {

@@ -33,6 +33,20 @@ export const getApiBaseUrl = (): string => {
   return API_URL;
 };
 
+/**
+ * كتاباتٌ لا تمسّ بيانات الحساب: أصنافٌ وطلباتٌ وإشعارات وما شابهها.
+ *
+ * **قائمة سماح:** كل كتابةٍ سواها (متجرٌ جديد، خطّة، فريق، إعدادات…) تُعدّ
+ * تغييراً في الحساب، فتُطرح نسخته المحفوظة ويُسأل الخادم قبل رسم الصفحة
+ * التالية. فمسارٌ يُضاف غداً يكون أبطأ بلحظة لا خاطئاً.
+ */
+const ACCOUNT_NEUTRAL_WRITES =
+  /^\/(?:store\/(?:products|categories|orders|inventory|public)|menu|orders|notifications|upload|customers|public|comments|coupons|inventory|pos|cod|colors|tables|ai|pricing|loyalty|reservations|support|marketing|advertisements)(?:[/?]|$)/;
+
+let accountChangedAt = 0;
+/** آخر لحظةٍ كُتب فيها ما قد يغيّر المستخدم أو متجره أو خطّته */
+export const getAccountChangedAt = (): number => accountChangedAt;
+
 class ApiService {
   private api: AxiosInstance;
   private isRefreshing = false;
@@ -49,6 +63,7 @@ class ApiService {
     '/orders/track',
     '/delivery/login',
     '/public',      // للمسار العام
+    '/store/public',
   ];
 
   private protectedPaths = [
@@ -138,6 +153,10 @@ class ApiService {
     this.api.interceptors.response.use(
       (response) => {
         console.log('✅ Response received:', response.config.url);
+        const method = (response.config.method || 'get').toLowerCase();
+        if (method !== 'get' && !ACCOUNT_NEUTRAL_WRITES.test(response.config.url || '')) {
+          accountChangedAt = Date.now();
+        }
         return response;
       },
       (error: AxiosError<ApiResponse>) => {
