@@ -116,16 +116,18 @@ const productHref = (p: ProductCard): string => {
 };
 
 /**
- * «أضف إلى السلّة» من السوق: صفحة المنتج في **متجر التاجر نفسه** مع
- * `add=1`، فتضيفه هناك إلى سلّته (pages/PublicProduct.tsx).
+ * «أضف إلى السلّة» من السوق — الإضافة تتمّ **على نطاق التاجر نفسه**:
+ * - المنتج: صفحته في المتجر مع `add=1` (pages/PublicProduct.tsx).
+ * - طبق المطعم: قائمة المطعم مع `add=<المعرّف>`
+ *   (pages/Restaurant/RestaurantPublicMenu.tsx). لا صفحة الصنف المستقلّة:
+ *   تلك على نطاق المنصّة، والإضافة منها لا تبلغ سلّة المطعم.
  *
- * لماذا لا سلّة في السوق نفسه: السلّة محفوظة لكل نطاق، والمتجر على نطاقه
- * الفرعي أو الخاص — ما يُضاف هنا لا يراه المتجر. ولماذا للمنتجات وحدها:
- * صفحة الصنف المستقلّة للمطاعم على نطاق المنصّة لا المطعم، فالإضافة منها
- * لا تبلغ سلّة الطلب.
+ * لماذا لا سلّة في السوق نفسه: السلّة محفوظة لكل نطاق، والنشاط على نطاقه
+ * الفرعي أو الخاص — ما يُضاف هنا لا يراه.
  */
-const canAddFromSouq = (p: ProductCard) => p.kind === 'product' && !p.soldOut && !p.comingSoon;
-const addHref = (p: ProductCard) => `${productHref(p)}&add=1`;
+const canAddFromSouq = (p: ProductCard) => !p.soldOut && !p.comingSoon;
+const addHref = (p: ProductCard) =>
+  p.kind === 'product' ? `${productHref(p)}&add=1` : `${businessHref(p.business)}&add=${encodeURIComponent(p.id)}`;
 
 const img = (url?: string | null) => (url ? getImageUrl(sizedImage(url, 'md')) : '');
 const discount = (p: ProductCard) =>

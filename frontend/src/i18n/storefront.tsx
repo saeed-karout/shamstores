@@ -326,6 +326,7 @@ const EN: Record<string, string> = {
   'أرسل التقييم': 'Send review',
   'قيّم ما اشتريت': 'Rate what you bought',
   'تعذّر حفظ التقييم': 'Could not save your rating',
+  'هذا الصنف غير متاح الآن': 'This item is not available right now',
   'رأيك يظهر لمن يفكّر بشراء نفس المنتج. يُحفظ فور اختيارك.':
     'Your review is shown to anyone considering the same product. It saves as soon as you pick.',
   'شكراً — سجّلنا تقييمك لهذا الطلب.': 'Thank you — your review for this order is recorded.',

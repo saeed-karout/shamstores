@@ -558,6 +558,34 @@ const RestaurantPublicMenu: React.FC<RestaurantPublicMenuProps> = ({
     });
   };
 
+  /**
+   * «للسلّة» من السوق: `?add=<معرّف الصنف>` يضيف الصنف فور تحميل القائمة —
+   * أو يفتح لوح خياراته إن كان له مقاسات أو إضافات (`handleAdd` نفسه).
+   *
+   * السوق لا يضيف بنفسه لأن السلّة محفوظة لكل نطاق، والمطعم على نطاقه
+   * الفرعي أو الخاص. فالرابط يأتي إلى هنا ومعه `ref=souq` لنسبة الطلب.
+   */
+  const souqAddDone = useRef(false);
+  useEffect(() => {
+    if (souqAddDone.current || !allItems.length) return;
+    const params = new URLSearchParams(window.location.search);
+    const id = params.get('add');
+    if (!id) return;
+    souqAddDone.current = true;
+    params.delete('add');
+    const query = params.toString();
+    window.history.replaceState({}, '', window.location.pathname + (query ? `?${query}` : '') + window.location.hash);
+    const item = allItems.find((it) => it.id === id);
+    if (!item) return;
+    const soldOut = (item as any).soldOut === true || ((item as any).trackStock === true && ((item as any).stock ?? 0) <= 0);
+    if (item.isAvailable === false || soldOut) {
+      toast.error(t('هذا الصنف غير متاح الآن'));
+      return;
+    }
+    handleAdd(item);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [allItems]);
+
   const handleConfirmOptions = (item: StorefrontMenuItem, options: SelectedOptions) => {
     track('add_to_cart', item.id, { value: options.unitPrice * options.quantity, contentName: item.name });
     addToCart({
