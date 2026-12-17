@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { formatPrice } from '@/utils/currency';
 import api from '../../services/api';
-import { Coupon } from '../../services/types';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useAuth } from '../../hooks/useAuth';
 import Loader from '../../components/common/Loader';
@@ -22,8 +21,7 @@ import {
   IoGlobe
 } from 'react-icons/io5';
 import toast from 'react-hot-toast';
-import { format } from 'date-fns';
-import { ar } from 'date-fns/locale';
+import { CouponRecord, COUPON_STATUS_LABELS, CouponStatus, couponDate, couponPayload, couponStatus, couponToForm } from '@/utils/coupons';
 
 const C = {
   bg:     '#F4F7F4',
@@ -62,10 +60,10 @@ const labelStyle: React.CSSProperties = {
 };
 
 const CouponsPage: React.FC = () => {
-  const [coupons, setCoupons] = useState<Coupon[]>([]);
+  const [coupons, setCoupons] = useState<CouponRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
-  const [selectedCoupon, setSelectedCoupon] = useState<Coupon | null>(null);
+  const [selectedCoupon, setSelectedCoupon] = useState<CouponRecord | null>(null);
   const permissions = usePermissions();
   const { user, isSuperAdmin, isOwner, isStaff } = useAuth();
 
@@ -99,7 +97,7 @@ const CouponsPage: React.FC = () => {
 
   const fetchCoupons = async () => {
     try {
-      const data = await api.get<Coupon[]>('/coupons');
+      const data = await api.get<CouponRecord[]>('/coupons');
       setCoupons(data);
     } catch (error) {
       console.error('Error fetching coupons:', error);
@@ -123,19 +121,12 @@ const CouponsPage: React.FC = () => {
     setSelectedCoupon(null);
   };
 
-  const handleOpenModal = (coupon?: Coupon) => {
+  const handleOpenModal = (coupon?: CouponRecord) => {
     if (isSuperAdmin) {
       if (coupon) {
         setSelectedCoupon(coupon);
         setFormData({
-          code: coupon.code,
-          description: coupon.description || '',
-          discountType: coupon.discountType,
-          discountValue: coupon.discountValue.toString(),
-          minOrder: coupon.minOrder.toString(),
-          usageLimit: coupon.usageLimit.toString(),
-          startDate: coupon.startDate.split('T')[0],
-          endDate: coupon.endDate.split('T')[0],
+          ...couponToForm(coupon),
           isRestaurantOnly: coupon.isRestaurantOnly || false,
         });
       }
@@ -156,14 +147,7 @@ const CouponsPage: React.FC = () => {
     if (coupon) {
       setSelectedCoupon(coupon);
       setFormData({
-        code: coupon.code,
-        description: coupon.description || '',
-        discountType: coupon.discountType,
-        discountValue: coupon.discountValue.toString(),
-        minOrder: coupon.minOrder.toString(),
-        usageLimit: coupon.usageLimit.toString(),
-        startDate: coupon.startDate.split('T')[0],
-        endDate: coupon.endDate.split('T')[0],
+        ...couponToForm(coupon),
         isRestaurantOnly: coupon.isRestaurantOnly || false,
       });
     }
@@ -181,11 +165,15 @@ const CouponsPage: React.FC = () => {
 
   const handleSave = async () => {
     try {
+      // هذا المسار يسمّي التاريخين `validFrom` و`validUntil` عند الحفظ،
+      // ويعيدهما `startDate` و`endDate`
+      const { startDate, endDate, ...rest } = couponPayload(formData);
       const dataToSend = {
-        ...formData,
-        discountValue: parseFloat(formData.discountValue),
-        minOrder: parseFloat(formData.minOrder) || 0,
-        usageLimit: parseInt(formData.usageLimit) || 1,
+        ...rest,
+        validFrom: startDate,
+        validUntil: endDate,
+        description: formData.description,
+        isRestaurantOnly: formData.isRestaurantOnly
       };
       if (selectedCoupon) {
         await api.put(`/coupons/${selectedCoupon.id}`, dataToSend);
@@ -235,33 +223,13 @@ const CouponsPage: React.FC = () => {
     toast.success('تم نسخ الكود');
   };
 
-  const getStatus = (coupon: Coupon) => {
-    const now = new Date();
-    const start = new Date(coupon.startDate);
-    const end = new Date(coupon.endDate);
-    if (now < start) return 'upcoming';
-    if (now > end) return 'expired';
-    if (coupon.usedCount >= coupon.usageLimit) return 'exhausted';
-    return 'active';
-  };
-
-  const getStatusStyle = (status: string): React.CSSProperties => {
+  const getStatusStyle = (status: CouponStatus): React.CSSProperties => {
     switch (status) {
       case 'active':    return { background: 'rgba(8,72,53,0.15)', color: C.accent };
       case 'upcoming':  return { background: 'rgba(37,99,235,0.15)', color: C.blue };
       case 'expired':   return { background: 'rgba(214,69,69,0.15)', color: C.red };
       case 'exhausted': return { background: 'rgba(95,115,106,0.15)', color: C.muted };
       default:          return { background: 'rgba(95,115,106,0.15)', color: C.muted };
-    }
-  };
-
-  const getStatusText = (status: string) => {
-    switch (status) {
-      case 'active':    return 'نشط';
-      case 'upcoming':  return 'قادم';
-      case 'expired':   return 'منتهي';
-      case 'exhausted': return 'مستنفذ';
-      default:          return status;
     }
   };
 
@@ -341,7 +309,7 @@ const CouponsPage: React.FC = () => {
             <div>
               <p style={{ fontSize: 13, color: C.muted, margin: '0 0 6px' }}>كوبونات نشطة</p>
               <p style={{ fontSize: 28, fontWeight: 700, color: C.accent, margin: 0 }}>
-                {coupons.filter(c => getStatus(c) === 'active').length}
+                {coupons.filter(c => couponStatus(c) === 'active').length}
               </p>
             </div>
             <IoCheckmark style={{ color: C.accent, fontSize: 32 }} />
@@ -352,7 +320,7 @@ const CouponsPage: React.FC = () => {
             <div>
               <p style={{ fontSize: 13, color: C.muted, margin: '0 0 6px' }}>قادمة</p>
               <p style={{ fontSize: 28, fontWeight: 700, color: C.blue, margin: 0 }}>
-                {coupons.filter(c => getStatus(c) === 'upcoming').length}
+                {coupons.filter(c => couponStatus(c) === 'upcoming').length}
               </p>
             </div>
             <IoTime style={{ color: C.blue, fontSize: 32 }} />
@@ -363,7 +331,7 @@ const CouponsPage: React.FC = () => {
             <div>
               <p style={{ fontSize: 13, color: C.muted, margin: '0 0 6px' }}>منتهية</p>
               <p style={{ fontSize: 28, fontWeight: 700, color: C.red, margin: 0 }}>
-                {coupons.filter(c => getStatus(c) === 'expired' || getStatus(c) === 'exhausted').length}
+                {coupons.filter(c => couponStatus(c) === 'expired' || couponStatus(c) === 'exhausted').length}
               </p>
             </div>
             <IoWarning style={{ color: C.red, fontSize: 32 }} />
@@ -405,7 +373,7 @@ const CouponsPage: React.FC = () => {
             </thead>
             <tbody>
               {coupons.map(coupon => {
-                const status = getStatus(coupon);
+                const status = couponStatus(coupon);
                 return (
                   <tr
                     key={coupon.id}
@@ -449,21 +417,21 @@ const CouponsPage: React.FC = () => {
                       ) : (
                         <span style={{ fontWeight: 700, color: C.accent }}>{formatPrice(coupon.discountValue)}</span>
                       )}
-                      {coupon.minOrder > 0 && (
-                        <p style={{ fontSize: 12, color: C.muted, margin: '2px 0 0' }}>الحد الأدنى: {formatPrice(coupon.minOrder)}</p>
+                      {(coupon.minOrderAmount || 0) > 0 && (
+                        <p style={{ fontSize: 12, color: C.muted, margin: '2px 0 0' }}>الحد الأدنى: {formatPrice(coupon.minOrderAmount || 0)}</p>
                       )}
                     </td>
                     <td style={{ padding: '14px 16px', whiteSpace: 'nowrap', fontSize: 13, color: C.muted }}>
-                      <div>من: {format(new Date(coupon.startDate), 'dd/MM/yyyy')}</div>
-                      <div>إلى: {format(new Date(coupon.endDate), 'dd/MM/yyyy')}</div>
+                      <div>من: {couponDate(coupon.startDate)}</div>
+                      <div>{coupon.endDate ? `إلى: ${couponDate(coupon.endDate)}` : 'بلا تاريخ انتهاء'}</div>
                     </td>
                     <td style={{ padding: '14px 16px', whiteSpace: 'nowrap', textAlign: 'center' }}>
-                      <span style={{ fontWeight: 700, color: C.text }}>{coupon.usedCount}</span>
-                      <span style={{ color: C.muted }}> / {coupon.usageLimit}</span>
+                      <span style={{ fontWeight: 700, color: C.text }}>{coupon.usageCount}</span>
+                      <span style={{ color: C.muted }}> / {coupon.usageLimit || 'بلا حد'}</span>
                     </td>
                     <td style={{ padding: '14px 16px', whiteSpace: 'nowrap' }}>
                       <span style={{ ...getStatusStyle(status), padding: '3px 10px', borderRadius: 20, fontSize: 12, fontWeight: 600 }}>
-                        {getStatusText(status)}
+                        {COUPON_STATUS_LABELS[status]}
                       </span>
                     </td>
                     <td style={{ padding: '14px 16px', whiteSpace: 'nowrap' }}>
@@ -582,7 +550,7 @@ const CouponsPage: React.FC = () => {
                 value={formData.usageLimit}
                 onChange={(e) => setFormData({ ...formData, usageLimit: e.target.value })}
                 style={inputStyle}
-                placeholder="عدد مرات الاستخدام"
+                placeholder="فارغ = بلا حد"
               />
             </div>
           </div>
@@ -599,7 +567,7 @@ const CouponsPage: React.FC = () => {
               />
             </div>
             <div>
-              <label style={labelStyle}>تاريخ الانتهاء</label>
+              <label style={labelStyle}>تاريخ الانتهاء (اختياري)</label>
               <input
                 type="date"
                 value={formData.endDate}

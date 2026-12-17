@@ -18,6 +18,7 @@ const SITE = 'https://shamstores.com';
 /** صفحات المنصة الثابتة وأولويتها النسبية */
 const STATIC_PAGES: Array<{ path: string; priority: string; changefreq: string }> = [
   { path: '/', priority: '1.0', changefreq: 'weekly' },
+  { path: '/platform', priority: '0.9', changefreq: 'monthly' },
   { path: '/register', priority: '0.9', changefreq: 'monthly' },
   // «سوق شام ستورز» — الصفحة العامّة الوحيدة التي تتغيّر يومياً على نطاق المنصّة
   { path: '/souq', priority: '0.9', changefreq: 'daily' },

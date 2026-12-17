@@ -7,6 +7,7 @@
 // النشر:  npx wrangler deploy --cwd workers/subdomain-proxy
 
 import { fetchSeo, resolveHost, injectSeo, tag } from '../../functions/_seo.js';
+import { isPlatformPage, isLlmsPath, withPlatformSeo, serveLlms } from '../../functions/_platformSeo.js';
 import { isCacheable, withEdgeCache } from './edge-cache.js';
 
 const APP_DOMAIN = 'shamstores.com';
@@ -144,6 +145,16 @@ const route = async (request, env, ctx) => {
   //    لا نعيد كتابة أي مسار هنا — أي طلب فرعي إلى shamstores.com من داخل
   //    Worker يخدم shamstores.com نفسه هو طلب إلى الذات، ومصدر حلقات.
   if (hostname === APP_DOMAIN || hostname === `www.${APP_DOMAIN}`) {
+    if (request.method === 'GET' && isLlmsPath(pathname)) {
+      const llms = await serveLlms(env);
+      if (llms) return llms;
+      // الملفّ الثابت موجودٌ باسم llms.txt وحده
+      return fetch(`https://${APP_DOMAIN}/llms.txt`);
+    }
+    // صفحات المنصّة نفسها: نصٌّ مقروء وبياناتٌ منظَّمة لمن لا ينفّذ جافاسكربت
+    if (isPlatformPage(pathname)) {
+      return withPlatformSeo(request, await fetch(request), env);
+    }
     return fetch(request);
   }
 

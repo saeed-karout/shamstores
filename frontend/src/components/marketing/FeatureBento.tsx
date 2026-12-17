@@ -1,18 +1,18 @@
 // frontend/src/components/marketing/FeatureBento.tsx
 //
 // «أدوات تاجرٍ محترف، بلا تعقيد» — شبكة بنتو في ثلاث مجموعات (البيع، الإدارة،
-// النموّ). البطاقات العريضة تحمل مشهداً مصغّراً حيّاً من الواجهة نفسها،
+// النموّ). البطاقات العريضة تحمل لقطةً حقيقية من متاجر العرض ولوحتها،
 // والأيقونات من Phosphor (ثنائية اللون) بدل مربّعات التدرّج العامّة.
 //
 // المحتوى صادق: كل ميزة هنا موجودة في اللوحة اليوم، وما يتبع خطةً أعلى أو
 // إضافةً مدفوعة مُعلَّم — والتفصيل الكامل لكل خطة في جدول المقارنة بالأسعار.
 
 import React from 'react';
+import { Link } from 'react-router-dom';
 import {
   PiQrCodeDuotone, PiBellRingingDuotone, PiPackageDuotone, PiMopedDuotone, PiUsersThreeDuotone,
   PiTicketDuotone, PiMegaphoneDuotone, PiBarcodeDuotone, PiHandshakeDuotone, PiChartLineUpDuotone,
-  PiGlobeHemisphereEastDuotone, PiTranslateDuotone, PiLockKeyDuotone, PiShoppingBagDuotone,
-  PiStorefrontDuotone, PiTrendUpBold
+  PiGlobeHemisphereEastDuotone, PiTranslateDuotone
 } from 'react-icons/pi';
 import type { IconType } from 'react-icons';
 
@@ -140,135 +140,25 @@ const GROUPS: Group[] = [
   }
 ];
 
-// ===== المشاهد المصغّرة =====
+// ===== لقطات حقيقية من متاجر العرض ولوحتها =====
 
-// مخطّط باركود ثابت — عرض كل خطّ بالبكسل
-const BARS = [3, 1, 2, 1, 1, 3, 1, 2, 2, 1, 3, 1, 1, 2, 1, 3, 2, 1, 1, 2, 3, 1, 2, 1, 1, 3, 1, 1, 2, 2, 1, 3];
+const SHOTS: Record<Visual, { src: string; w: number; h: number; alt: string }> = {
+  orders: { src: 'crop-orders', w: 780, h: 900, alt: 'قائمة الطلبات في لوحة التاجر' },
+  pos: { src: 'crop-pos', w: 900, h: 657, alt: 'سلّة الكاشير مع المنتجات' },
+  stock: { src: 'crop-stock', w: 900, h: 354, alt: 'جدول المخزون مع تنبيه الكمية المنخفضة' },
+  domain: { src: 'desk-yasmin-boutique-800', w: 800, h: 500, alt: 'متجر «بوتيك ياسمين» على رابطه' },
+  coupon: { src: 'crop-offers', w: 750, h: 580, alt: 'قسم الحسومات في متجر «لمسة»' },
+  analytics: { src: 'crop-chart', w: 900, h: 600, alt: 'رسم المبيعات لآخر سبعة أيام' }
+};
 
 const VisualView: React.FC<{ kind: Visual }> = ({ kind }) => {
-  switch (kind) {
-    case 'orders':
-      return (
-        <div className="ss-bn-vis ss-bn-orders" aria-hidden="true">
-          {[
-            ['#1258', 'توصيل', '95,000'],
-            ['#1257', 'طاولة 4', '48,000'],
-            ['#1256', 'استلام', '185,000']
-          ].map(([id, type, amt], i) => (
-            <div key={id} className="ss-bn-toast" style={{ ['--i' as any]: i }}>
-              <span className="ss-bn-toast-dot"><PiBellRingingDuotone /></span>
-              <span className="ss-bn-toast-txt">
-                <b>طلب جديد <bdi className="latin">{id}</bdi></b>
-                <small>{type}</small>
-              </span>
-              <span className="ss-bn-toast-amt"><bdi className="latin">{amt}</bdi> ل.س</span>
-            </div>
-          ))}
-        </div>
-      );
-    case 'pos':
-      return (
-        <div className="ss-bn-vis ss-bn-pos" aria-hidden="true">
-          <div className="ss-bn-scan">
-            <div className="ss-bn-bars">
-              {BARS.map((w, i) => <i key={i} style={{ width: w * 2 }} />)}
-            </div>
-            <span className="ss-bn-beam" />
-            <small className="latin">6 291041 500213</small>
-          </div>
-          <div className="ss-bn-receipt">
-            <p><span>قهوة عربية × 2</span><bdi className="latin">24,000</bdi></p>
-            <p><span>كعكة بالتمر</span><bdi className="latin">18,000</bdi></p>
-            <p className="is-total"><span>المجموع</span><bdi className="latin">42,000 ل.س</bdi></p>
-          </div>
-        </div>
-      );
-    case 'stock':
-      return (
-        <div className="ss-bn-vis ss-bn-stock" aria-hidden="true">
-          {[
-            { name: 'قميص قطني — M', left: 48, pct: 80 },
-            { name: 'حذاء رياضي — 42', left: 21, pct: 45 },
-            { name: 'حقيبة جلد — بنّي', left: 3, pct: 8, low: true }
-          ].map((r, i) => (
-            <div key={r.name} className={`ss-bn-stock-row ${r.low ? 'is-low' : ''}`} style={{ ['--i' as any]: i, ['--w' as any]: `${r.pct}%` }}>
-              <span className="ss-bn-thumb"><PiShoppingBagDuotone /></span>
-              <span className="ss-bn-stock-name">
-                <b>{r.name}</b>
-                <span className="ss-bn-meter"><i /></span>
-              </span>
-              <span className="ss-bn-stock-left">
-                <bdi className="latin">{r.left}</bdi> {r.low ? 'متبقية' : 'قطعة'}
-              </span>
-            </div>
-          ))}
-        </div>
-      );
-    case 'domain':
-      return (
-        <div className="ss-bn-vis ss-bn-domain" aria-hidden="true">
-          <div className="ss-bn-urlbar">
-            <PiLockKeyDuotone />
-            <span className="ss-bn-urls latin">
-              <span>name.shamstores.com</span>
-              <span>www.mystore.com</span>
-            </span>
-            <em className="latin">SSL</em>
-          </div>
-          <div className="ss-bn-site">
-            <span className="ss-bn-site-logo"><PiStorefrontDuotone /></span>
-            <span className="ss-bn-site-lines"><i /><i /></span>
-            <span className="ss-bn-site-grid"><i /><i /><i /></span>
-          </div>
-        </div>
-      );
-    case 'coupon':
-      return (
-        <div className="ss-bn-vis ss-bn-coupon" aria-hidden="true">
-          <div className="ss-bn-ticket">
-            <div className="ss-bn-ticket-main">
-              <small>كود الخصم</small>
-              <b className="latin">SHAM20</b>
-              <span>ينتهي بعد 7 أيام · حتى 100 استخدام</span>
-            </div>
-            <div className="ss-bn-ticket-stub">
-              <b className="latin">-20%</b>
-              <small>على السلّة</small>
-            </div>
-          </div>
-          <div className="ss-bn-applied">
-            <span>تمّ تطبيق الخصم</span>
-            <bdi className="latin">−18,000 ل.س</bdi>
-          </div>
-        </div>
-      );
-    case 'analytics':
-      return (
-        <div className="ss-bn-vis ss-bn-analytics" aria-hidden="true">
-          <div className="ss-bn-funnel">
-            {[
-              ['زيارات', '100%'],
-              ['أضافوا للسلّة', '38%'],
-              ['أتمّوا الطلب', '12%']
-            ].map(([l, v], i) => (
-              <div key={l} style={{ ['--i' as any]: i, ['--w' as any]: v }}>
-                <span>{l}</span>
-                <i />
-                <b className="latin">{v}</b>
-              </div>
-            ))}
-          </div>
-          <div className="ss-bn-chart">
-            {[34, 48, 40, 62, 55, 74, 88].map((h, i) => (
-              <i key={i} style={{ ['--h' as any]: `${h}%`, ['--i' as any]: i }} />
-            ))}
-            <span className="ss-bn-chart-tag"><PiTrendUpBold /> <bdi className="latin">+18%</bdi></span>
-          </div>
-        </div>
-      );
-    default:
-      return null;
-  }
+  const s = SHOTS[kind];
+  return (
+    <div className="ss-bn-vis">
+      {kind === 'domain' && <span className="ss-bn-url latin">demo-yasmin-boutique.shamstores.com</span>}
+      <img src={`/images/showcase/${s.src}.webp`} alt={s.alt} width={s.w} height={s.h} loading="lazy" decoding="async" />
+    </div>
+  );
 };
 
 // ضوءٌ خفيف يتبع المؤشّر على البطاقة — متغيّران فقط، بلا إعادة رسم React
@@ -289,6 +179,7 @@ const FeatureBento: React.FC = () => (
           كلّ ميزة هنا موجودة في لوحتك اليوم. ما يتبع خطةً أعلى أو إضافةً مدفوعة مُعلَّمٌ بوضوح،
           والتفصيل الكامل في جدول الأسعار.
         </p>
+        <Link to="/platform" className="ss-btn ss-btn-ghost">كل ميزات المنصة</Link>
       </div>
 
       <div className="ss-bn-groups">

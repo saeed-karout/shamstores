@@ -20,6 +20,12 @@
 //
 //   node scripts/seed-demo-businesses.js --enrich          # معاينة الإثراء
 //   node scripts/seed-demo-businesses.js --enrich --apply  # تنفيذه
+//
+// وأنشطةٌ أُنشئت بأسعار الليرة القديمة تُصحَّح في مكانها (حذف صفرين)، بلا
+// مساس بما سُعّر صحيحاً، وآمنٌ للتكرار:
+//
+//   node scripts/seed-demo-businesses.js --reprice          # معاينة
+//   node scripts/seed-demo-businesses.js --reprice --apply  # تنفيذه
 
 const { prepareDatabaseUrl } = require('./db-env');
 
@@ -32,6 +38,7 @@ const prisma = new PrismaClient();
 const APPLY = process.argv.includes('--apply');
 const RESET = process.argv.includes('--reset');
 const ENRICH = process.argv.includes('--enrich');
+const REPRICE = process.argv.includes('--reprice');
 const { enrichBusiness, allImageUrls } = require('./demo-enrichment');
 
 /**
@@ -504,6 +511,99 @@ const CUSTOMERS = [
 const STATUS_MIX = ['pending', 'pending', 'preparing', 'ready', 'delivered', 'delivered', 'served', 'delivered', 'cancelled', 'delivered', 'served', 'preparing'];
 const pick = (arr, i) => arr[i % arr.length];
 
+// ===== العملة =====
+//
+// الأسعار أعلاه مكتوبة بالليرة القديمة، والمنصّة تبيع بالجديدة (حُذف صفران).
+// بلا هذا التحويل كان الفطور في متجر العرض بـ«45,000 ل.س» جديدة — أي 4.5
+// مليون قديمة — وهذا أوّل ما يلاحظه تاجرٌ سوريّ.
+const DIVISOR = 100;
+const toNew = (n) => Math.round(n) / DIVISOR;
+
+const scaleOptions = (options) =>
+  options?.map((g) => ({ ...g, values: g.values.map((v) => ({ ...v, priceDelta: toNew(v.priceDelta || 0) })) }));
+
+/** أسعار البذر القديمة لكل نشاط — بها تُعرف الصفوف التي لم تُصحَّح بعد */
+const OLD_PRICES = new Map();
+for (const b of BUSINESSES) {
+  const old = new Map();
+  for (const cat of b.categories) {
+    for (const item of cat.items) {
+      old.set(item[1], item[3]);
+      item[3] = toNew(item[3]);
+      if (item[5]) {
+        item[5] = { ...item[5] };
+        if (item[5].original) item[5].original = toNew(item[5].original);
+        if (item[5].options) item[5].options = scaleOptions(item[5].options);
+      }
+    }
+  }
+  OLD_PRICES.set(b.slug, old);
+}
+
+/** يصحّح أنشطة العرض الموجودة: ما زال سعره سعر البذر القديم وحده يُقسَم */
+async function runReprice() {
+  console.log(APPLY ? 'تصحيح أسعار العرض (تنفيذ):' : 'تصحيح أسعار العرض — معاينة (أضف --apply للتنفيذ):');
+  for (const b of BUSINESSES) {
+    const isRestaurant = b.type === 'restaurant';
+    const biz = isRestaurant
+      ? await prisma.restaurant.findUnique({ where: { slug: b.slug }, select: { id: true } })
+      : await prisma.store.findUnique({ where: { slug: b.slug }, select: { id: true } });
+    if (!biz) {
+      console.log(`• /${b.slug} — غير موجود`);
+      continue;
+    }
+    const key = isRestaurant ? 'restaurantId' : 'storeId';
+    const old = OLD_PRICES.get(b.slug);
+    const model = isRestaurant ? prisma.menuItem : prisma.product;
+    const rows = await model.findMany({
+      where: { [key]: biz.id },
+      select: { id: true, nameEn: true, price: true, originalPrice: true, options: true }
+    });
+    let items = 0;
+    for (const row of rows) {
+      if (!row.price || old.get(row.nameEn) !== row.price) continue;
+      items++;
+      if (!APPLY) continue;
+      await model.update({
+        where: { id: row.id },
+        data: {
+          price: toNew(row.price),
+          ...(row.originalPrice ? { originalPrice: toNew(row.originalPrice) } : {}),
+          ...(Array.isArray(row.options) ? { options: scaleOptions(row.options) } : {})
+        }
+      });
+    }
+
+    // سطر الطلب نسخةٌ من سعر الصنف، فيُعرف بالسعر القديم نفسه
+    const oldValues = new Set(old.values());
+    const orders = await prisma.order.findMany({
+      where: { [key]: biz.id },
+      select: {
+        id: true, subtotal: true, total: true, deliveryFee: true, discountAmount: true,
+        items: { select: { id: true, price: true } }
+      }
+    });
+    let fixedOrders = 0;
+    for (const order of orders) {
+      if (!order.items.length || !order.items.every((it) => oldValues.has(it.price))) continue;
+      fixedOrders++;
+      if (!APPLY) continue;
+      const subtotal = toNew(order.subtotal || 0);
+      // أجرة البذر القديمة 10,000؛ ما دون الألف مكتوبٌ بالجديدة أصلاً
+      const deliveryFee = (order.deliveryFee || 0) >= 1000 ? toNew(order.deliveryFee) : order.deliveryFee || 0;
+      const discountAmount = toNew(order.discountAmount || 0);
+      await prisma.$transaction([
+        ...order.items.map((it) => prisma.orderItem.update({ where: { id: it.id }, data: { price: toNew(it.price) } })),
+        prisma.order.update({
+          where: { id: order.id },
+          data: { subtotal, deliveryFee, discountAmount, total: subtotal - discountAmount + deliveryFee }
+        })
+      ]);
+    }
+    console.log(`${APPLY ? '✓' : '•'} «${b.name}» /${b.slug} — أصناف: ${items} من ${rows.length}، طلبات: ${fixedOrders} من ${orders.length}`);
+  }
+}
+
 const sku = (slug, i) => `${slug.replace('demo-', '').toUpperCase().replace(/-/g, '').slice(0, 6)}-${String(i + 1).padStart(3, '0')}`;
 
 async function createBusiness(b, planId, passwordHash) {
@@ -605,7 +705,7 @@ async function createBusiness(b, planId, passwordHash) {
     const [customerName, customerPhone] = pick(CUSTOMERS, o + b.slug.length);
     const lines = [pick(items, o * 3), pick(items, o * 5 + 1)].map((it, k) => ({ it, qty: k === 0 ? 1 + (o % 2) : 1 }));
     const subtotal = lines.reduce((s, l) => s + l.it.price * l.qty, 0);
-    const deliveryFee = isRestaurant && o % 3 !== 0 ? 0 : 10000;
+    const deliveryFee = isRestaurant && o % 3 !== 0 ? 0 : 100;
     const createdAt = new Date(now.getTime() - (o % 7) * 86400000 - (o * 97 % 600) * 60000);
     const status = pick(STATUS_MIX, o);
     const orderType = isRestaurant ? (o % 3 === 0 ? 'delivery' : 'dine_in') : 'delivery';
@@ -672,6 +772,10 @@ async function removeBusiness(b) {
 
 (async () => {
   try {
+    if (REPRICE) {
+      await runReprice();
+      return;
+    }
     if (ENRICH) {
       await runEnrich();
       return;

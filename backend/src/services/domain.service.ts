@@ -27,13 +27,13 @@ export const RESERVED_SUBDOMAINS = new Set([
   'help', 'support', 'status', 'docs', 'dev', 'staging', 'test', 'demo',
   'shop', 'store', 'my', 'account', 'billing', 'pay', 'checkout', 'secure',
   // «سوق شام ستورز» على /souq — متجرٌ بهذا الاسم كان سيحجب السوق أو يُحجَب به
-  'souq'
+  'souq', 'platform'
 ]);
 
 /** مسارات الواجهة التي يجب ألا تُفسَّر كمعرّف نشاط تجاري */
 export const RESERVED_PATHS = new Set([
   'terms', 'privacy', 'about', 'faq', 'contact',
-  'login', 'register', 'dashboard', 'admin', 'user', 'track', 'api', 'souq'
+  'login', 'register', 'dashboard', 'admin', 'user', 'track', 'api', 'souq', 'platform'
 ]);
 
 export const isReservedSubdomain = (subdomain: string): boolean =>

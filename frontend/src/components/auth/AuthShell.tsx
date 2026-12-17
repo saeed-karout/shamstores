@@ -15,8 +15,7 @@ import { IoArrowForward, IoCheckmarkCircle } from 'react-icons/io5';
 import '@/styles/brand.css';
 import '@/styles/auth.css';
 import { BrandLogo, BrandMark } from '@/components/marketing/Brand';
-import { PhoneFrame } from '@/components/marketing/Devices';
-import { RestaurantScreen, StoreScreen } from '@/components/marketing/MockScreens';
+import { PhoneShot } from '@/components/marketing/Shots';
 import type { HostBrand } from '@/hooks/useHostBrand';
 import { getImageUrl, sizedImage } from '@/utils/imageHelpers';
 import { isLightColor, readableOn } from '@/utils/storefrontTheme';
@@ -168,12 +167,8 @@ const AuthShell: React.FC<AuthShellProps> = ({
         </ul>
         {!brand && (
           <div className="ss-auth-panel-art">
-            <PhoneFrame width={230} style={{ transform: 'translateY(60px) rotate(-4deg)' }}>
-              <RestaurantScreen compact />
-            </PhoneFrame>
-            <PhoneFrame width={250} style={{ transform: 'translateY(30px) rotate(3deg)' }}>
-              <StoreScreen layout="classic" />
-            </PhoneFrame>
+            <PhoneShot shot="bayt-alsham" alt="" width={230} style={{ transform: 'translateY(60px) rotate(-4deg)' }} />
+            <PhoneShot shot="lamsa-beauty" alt="" width={250} style={{ transform: 'translateY(30px) rotate(3deg)' }} />
           </div>
         )}
       </aside>

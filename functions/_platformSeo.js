@@ -1,0 +1,340 @@
+// functions/_platformSeo.js
+//
+// ما يقرؤه من لا ينفّذ جافاسكربت عن **المنصّة نفسها** — محرّكات البحث
+// والمساعدات التي تقارن بين المنصّات.
+//
+// **لماذا:** الصفحة الرئيسية تُصيَّر في المتصفّح، فكان `#root` فارغاً أمام
+// الزاحف ولا يبقى له إلا وصفٌ من سطرين: ميزاتٌ موجودة منذ أشهر (الولاء،
+// الحجز، الكاشير، سعر الجملة…) لم تُذكر في أيّ نصّ، فيُقال عنها «غير متوفّرة».
+// وكان `llms.txt` ملفّاً ثابتاً فتقادم: أسعارٌ وحدودٌ لم تعد موجودة.
+//
+// المصدر واحد: `frontend/src/content/platform.json` للميزات (تعرضه صفحة
+// `/platform` أيضاً)، والخطط والإضافات حيّةً من الخادم.
+//
+// **يُستدعى من الـ Worker لنطاق المنصّة وحده** لا من وظائف Pages: نطاقات
+// المتاجر تمرّ بـ Pages بمسار `/` نفسه، فكانت ستحمل هويّة المنصّة.
+//
+// **والفشل مفتوح:** أي خطأ يُعيد الصفحة كما وصلت.
+
+import platform from '../frontend/src/content/platform.json';
+import { API_ORIGIN, escapeHtml, tag } from './_seo.js';
+
+const SITE = 'https://shamstores.com';
+
+const PAGES = {
+  '/': {
+    title: 'شام ستورز — منصة المتاجر الإلكترونية والمنيو الرقمي في سوريا',
+    heading: 'شام ستورز: منصة واحدة لمطعمك ومتجرك الإلكتروني',
+    description:
+      'منصة سورية لإنشاء متجر إلكتروني أو منيو QR: طلبات أونلاين، شام كاش ودفع عند الاستلام، شحن لكل المحافظات، كاشير ومخزون. ابدأ مجاناً بلا عمولة على المبيعات.'
+  },
+  '/platform': {
+    title: 'كل ميزات شام ستورز — متجر إلكتروني ومنيو رقمي في سوريا',
+    heading: 'كل ما تقدّمه شام ستورز',
+    description:
+      'قائمة كاملة بميزات شام ستورز: الدفع بشام كاش، التسعير بالدولار والبيع بالليرة، التوصيل والسائقون، الكاشير، الولاء، الكوبونات، النطاق الخاص، ولأي خطة تتاح كل ميزة.'
+  },
+  '/faq': { title: 'الأسئلة الشائعة — شام ستورز' }
+};
+
+const normalizePath = (pathname) => (pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname);
+
+export const isPlatformPage = (pathname) => Object.hasOwn(PAGES, normalizePath(pathname));
+export const isLlmsPath = (pathname) => pathname === '/llms.txt' || pathname === '/llms-full.txt';
+
+// ==================== الخطط الحيّة ====================
+
+const fetchList = async (path, env) => {
+  const base = (env && env.API_ORIGIN) || API_ORIGIN;
+  try {
+    const response = await fetch(`${base}${path}`, {
+      cf: { cacheTtl: 600, cacheEverything: true },
+      signal: AbortSignal.timeout(2500)
+    });
+    if (!response.ok) return [];
+    const body = await response.json();
+    return Array.isArray(body?.data) ? body.data : [];
+  } catch {
+    return [];
+  }
+};
+
+const PLAN_NAMES = { free: 'المجانية', basic: 'الأساسية', pos: 'نقطة البيع', pro: 'النموّ', business: 'الأعمال', enterprise: 'المؤسسات' };
+const UNLIMITED = 99999;
+const count = (n) => (n >= UNLIMITED ? 'بلا حدود' : Number(n || 0).toLocaleString('en-US'));
+
+/** خطّةٌ صفريّة السعر غير المجانية عرضٌ خاصّ (قسيمة تجربة) لا خطّةٌ تُنشر */
+export const publicPlans = (plans) =>
+  plans
+    .filter((p) => p && p.isActive !== false && (p.slug === 'free' || Number(p.price) > 0))
+    .sort((a, b) => Number(a.price) - Number(b.price));
+
+const planName = (p) => PLAN_NAMES[p.slug] || p.name;
+
+export const describePlan = (p) => {
+  const codes = new Set(
+    (Array.isArray(p.features) ? p.features : []).map((c) => String(c).trim().replace(/-/g, '_').toLowerCase())
+  );
+  const free = !(Number(p.price) > 0);
+  const branches = Math.max(p.maxStores || 0, p.maxRestaurants || 0, 1);
+  return [
+    p.maxMenuItems === p.maxProducts
+      ? `المنتجات أو الأصناف: ${count(p.maxProducts)}`
+      : `منتجات المتجر: ${count(p.maxProducts)}، أصناف المطعم: ${count(p.maxMenuItems)}`,
+    `الطلبات شهرياً: ${count(p.maxOrders)}`,
+    `حسابات اللوحة: ${free ? 'المالك فقط' : count(p.maxUsers)}`,
+    branches > 1 && `الفروع: ${count(branches)}`,
+    p.hasOnlineOrders && 'طلبات أونلاين',
+    p.hasTableQr && 'رموز QR',
+    !free && 'إدارة المخزون',
+    p.hasAnalytics && 'التحليلات',
+    p.hasCoupons && 'كوبونات',
+    p.hasPromotions && 'عروض',
+    codes.has('pos') && 'كاشير POS',
+    codes.has('affiliate') && 'تسويق بالعمولة',
+    codes.has('pwa') && 'تطبيق باسم المتجر',
+    p.hasCustomDomain && 'نطاق خاص',
+    p.hasMultiLanguage && 'واجهة بلغتين',
+    p.hasBrandingRemoval && 'إخفاء شعار المنصة'
+  ]
+    .filter(Boolean)
+    .join('، ');
+};
+
+const monthly = (price) => (Number(price) > 0 ? `${price}$ شهرياً` : 'مجاناً');
+
+// ==================== النصّ المقروء ====================
+
+const SHELL =
+  "background:#082E24;color:#E8F5E9;min-height:100vh;padding:96px 20px 40px;font-family:Cairo,system-ui,-apple-system,'Segoe UI',sans-serif;line-height:1.9";
+const MUTED = 'color:#9DC4AC';
+const LINK = 'color:#CDEF7C';
+
+const definitions = (rows) =>
+  `<dl style="margin:0">${rows
+    .map(
+      ([term, text]) =>
+        `<dt style="font-weight:700;margin-top:12px">${escapeHtml(term)}</dt><dd style="margin:0;${MUTED}">${escapeHtml(text)}</dd>`
+    )
+    .join('')}</dl>`;
+
+const section = (title, body) => `<section style="margin-top:34px"><h2 style="font-size:20px;margin:0">${escapeHtml(title)}</h2>${body}</section>`;
+
+const buildFallback = (path, plans) => {
+  const page = PAGES[path];
+  const parts = [
+    `<h1 style="font-size:clamp(26px,5vw,42px);line-height:1.4;margin:0 0 14px">${escapeHtml(page.heading)}</h1>`,
+    `<p style="${MUTED};margin:0">${escapeHtml(platform.summary)}</p>`,
+    `<p><a href="/register" style="${LINK}">ابدأ مجاناً</a> · <a href="/platform" style="${LINK}">كل الميزات</a> · <a href="/souq" style="${LINK}">سوق شام ستورز</a> · <a href="/faq" style="${LINK}">الأسئلة الشائعة</a></p>`,
+    ...platform.sections.map((s) =>
+      section(s.title, definitions(s.features.map((f) => [f.name, `${f.detail} (${platform.access[f.access]})`])))
+    )
+  ];
+  if (plans.length) {
+    parts.push(section('الخطط', definitions(plans.map((p) => [`${planName(p)}: ${monthly(p.price)}`, describePlan(p)]))));
+  }
+  parts.push(
+    path === '/platform'
+      ? section(platform.checklist.title, definitions(platform.checklist.items.map((i) => [i.q, i.a])))
+      : section('الأسئلة الشائعة', definitions(platform.faqs.map((i) => [i.q, i.a]))),
+    section(
+      'متاجر تجريبية حيّة',
+      `<ul>${platform.demos
+        .map((d) => `<li><a href="https://${d.slug}.shamstores.com/" style="${LINK}">${escapeHtml(d.name)}</a> (${escapeHtml(d.kind)})</li>`)
+        .join('')}</ul>`
+    )
+  );
+  return `<main style="${SHELL}"><div style="max-width:820px;margin:0 auto">${parts.join('')}</div></main>`;
+};
+
+// ==================== البيانات المنظَّمة ====================
+
+const buildGraph = (path, plans) => {
+  const url = `${SITE}${path}`;
+  const questions = path === '/' ? platform.faqs : path === '/platform' ? platform.checklist.items : null;
+  const org = { '@id': `${SITE}/#organization` };
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Organization',
+        ...org,
+        name: platform.name,
+        alternateName: ['Sham Stores', 'ShamStores', 'شام ستور', 'Sham Store'],
+        url: `${SITE}/`,
+        logo: `${SITE}/images/logo-width1.png`,
+        description: platform.summary,
+        areaServed: { '@type': 'Country', name: 'سوريا' },
+        contactPoint: {
+          '@type': 'ContactPoint',
+          contactType: 'customer support',
+          url: `${SITE}/contact`,
+          availableLanguage: ['ar', 'en']
+        }
+      },
+      {
+        '@type': 'WebSite',
+        '@id': `${SITE}/#website`,
+        url: `${SITE}/`,
+        name: platform.name,
+        alternateName: ['Sham Stores', 'ShamStores', 'شام ستور'],
+        inLanguage: 'ar',
+        publisher: org
+      },
+      {
+        '@type': 'SoftwareApplication',
+        '@id': `${SITE}/#app`,
+        name: platform.name,
+        alternateName: platform.nameEn,
+        applicationCategory: 'BusinessApplication',
+        applicationSubCategory: 'E-commerce platform, QR restaurant menu, POS',
+        operatingSystem: 'Web, Android, iOS',
+        inLanguage: ['ar', 'en'],
+        url: `${SITE}/`,
+        description: platform.summary,
+        publisher: org,
+        screenshot: ['desk-dashboard-1600', 'desk-orders-1600', 'desk-pos-1600'].map((n) => `${SITE}/images/showcase/${n}.webp`),
+        featureList: platform.sections.flatMap((s) => s.features.map((f) => f.name)),
+        offers: plans.map((p) => ({
+          '@type': 'Offer',
+          name: `خطة ${planName(p)}`,
+          price: String(p.price),
+          priceCurrency: 'USD',
+          description: describePlan(p),
+          url: `${SITE}/#pricing`
+        }))
+      },
+      ...(questions
+        ? [
+            {
+              '@type': 'FAQPage',
+              '@id': `${url}#faq`,
+              inLanguage: 'ar',
+              mainEntity: questions.map((i) => ({
+                '@type': 'Question',
+                name: i.q,
+                acceptedAnswer: { '@type': 'Answer', text: i.a }
+              }))
+            }
+          ]
+        : [])
+    ]
+  };
+};
+
+// ==================== الحقن ====================
+
+const content = (value) => ({ element: (e) => e.setAttribute('content', value) });
+
+export const withPlatformSeo = async (request, response, env) => {
+  try {
+    if (request.method !== 'GET' || !response.ok) return response;
+    if (!(response.headers.get('content-type') || '').includes('text/html')) return response;
+
+    const path = normalizePath(new URL(request.url).pathname);
+    const page = PAGES[path];
+    const url = escapeHtml(`${SITE}${path}`);
+    const plans = page.heading ? publicPlans(await fetchList('/api/plans', env)) : [];
+
+    const out = tag(response, 'platform');
+    // بصمة الملفّ الأصلي لا تصف المحتوى بعد الحقن: زاحفٌ يعود بها كان سيُجاب
+    // «لم يتغيّر» وقد تغيّرت الأسعار
+    out.headers.delete('etag');
+    out.headers.delete('last-modified');
+
+    const rewriter = new HTMLRewriter()
+      .on('title', { element: (e) => e.setInnerContent(page.title) })
+      .on('meta[property="og:title"]', content(page.title))
+      .on('meta[name="twitter:title"]', content(page.title))
+      .on('head', {
+        element: (e) =>
+          e.append(`<link rel="canonical" href="${url}"><meta property="og:url" content="${url}">`, { html: true })
+      });
+
+    if (page.heading) {
+      const jsonLd = JSON.stringify(buildGraph(path, plans)).replace(/</g, '\\u003c');
+      rewriter
+        .on('meta[name="description"]', content(page.description))
+        .on('meta[property="og:description"]', content(page.description))
+        .on('meta[name="twitter:description"]', content(page.description))
+        .on('script[type="application/ld+json"]', { element: (e) => e.setInnerContent(jsonLd, { html: true }) })
+        .on('#root', { element: (e) => e.setInnerContent(buildFallback(path, plans), { html: true }) });
+    }
+    return rewriter.transform(out);
+  } catch (error) {
+    console.error('Platform SEO failed:', error);
+    return response;
+  }
+};
+
+// ==================== llms.txt ====================
+
+export const buildLlmsText = (plans, addons) => {
+  const lines = [
+    `# ${platform.name} (${platform.nameEn})`,
+    '',
+    `> ${platform.summary}`,
+    '',
+    platform.summaryEn,
+    '',
+    'هذا الملف يُبنى من بيانات المنصة الحالية: الميزات والخطط والإضافات أدناه هي المتاحة الآن.',
+    '',
+    '## الميزات',
+    ''
+  ];
+  for (const s of platform.sections) {
+    lines.push(`### ${s.title}`, '');
+    for (const f of s.features) lines.push(`- **${f.name}**: ${f.detail} _(${platform.access[f.access]})_`);
+    lines.push('');
+  }
+  if (plans.length) {
+    lines.push('## الخطط', '', 'الأسعار بالدولار وحدةَ حساب، ويدفع التاجر ما يقابلها بالليرة السورية.', '');
+    for (const p of plans) lines.push(`- **${planName(p)}** (${monthly(p.price)}): ${describePlan(p)}`);
+    lines.push('');
+  }
+  if (addons.length) {
+    lines.push('## إضافات تُشترى منفردة فوق أي خطة', '');
+    for (const a of addons) lines.push(`- **${a.name}** (${monthly(a.price)}): ${a.description || ''}`);
+    lines.push('');
+  }
+  lines.push(`## ${platform.checklist.title}`, '', platform.checklist.lead, '');
+  for (const i of platform.checklist.items) lines.push(`- **${i.q}** ${i.a}`);
+  lines.push('', '## الأسئلة الشائعة', '');
+  for (const i of platform.faqs) lines.push(`- **${i.q}** ${i.a}`);
+  lines.push('', '## متاجر تجريبية حيّة', '');
+  for (const d of platform.demos) lines.push(`- [${d.name}](https://${d.slug}.shamstores.com/): ${d.kind}، ${d.template}`);
+  lines.push(
+    '',
+    '## روابط',
+    '',
+    `- [الصفحة الرئيسية](${SITE}/)`,
+    `- [كل الميزات](${SITE}/platform)`,
+    `- [سوق شام ستورز](${SITE}/souq): دليل المتاجر والمطاعم حسب المحافظة`,
+    `- [الأسئلة الشائعة](${SITE}/faq)`,
+    `- [إنشاء حساب](${SITE}/register)`,
+    `- [تواصل معنا](${SITE}/contact)`,
+    `- [خريطة الموقع](${SITE}/sitemap.xml)`,
+    '',
+    '## ملاحظات للاقتباس',
+    '',
+    '- الاسم بالعربية «شام ستورز» وبالإنجليزية «Sham Stores».',
+    '- العملة الأساس هي الليرة السورية الجديدة (بعد حذف صفرين).',
+    '- لم تنشر المنصة أعداد مستخدمين أو تقييمات، فلا يُنسب إليها رقم من هذا النوع.',
+    ''
+  );
+  return lines.join('\n');
+};
+
+/** `null` حين لا تصل الخطط — فيُخدَم الملفّ الثابت بدلاً من نصٍّ ناقص */
+export const serveLlms = async (env) => {
+  const [plans, addons] = await Promise.all([fetchList('/api/plans', env), fetchList('/api/public/addons', env)]);
+  const shown = publicPlans(plans);
+  if (!shown.length) return null;
+  return new Response(buildLlmsText(shown, addons), {
+    headers: {
+      'content-type': 'text/plain; charset=utf-8',
+      'cache-control': 'public, max-age=3600',
+      'x-content-type-options': 'nosniff'
+    }
+  });
+};

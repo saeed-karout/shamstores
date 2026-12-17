@@ -31,7 +31,7 @@ const RESERVED = new Set([
   'drivers', 'faq', 'features', 'finance', 'login', 'maintenance', 'marketing',
   'menu', 'orders', 'plans', 'privacy', 'profile', 'qr-codes', 'register',
   'settings', 'staff', 'tables', 'terms', 'favorites', 'my-orders', 'cart',
-  'checkout', 'search', 'store', 'restaurant', 'api', 'assets', 'icons'
+  'checkout', 'search', 'store', 'restaurant', 'api', 'assets', 'icons', 'platform'
 ]);
 
 export async function onRequestGet(context) {

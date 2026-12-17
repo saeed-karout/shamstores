@@ -4,28 +4,25 @@
 // البنفسجي #C07CDF، وليمونيّ علامة S، بخطّي Cairo وInter.
 //
 // قاعدة المحتوى باقية كما كانت: لا شهادات عملاء ولا أرقام إنجاز مخترعة.
-// الأرقام داخل شاشات الأجهزة أمثلة عرضٍ لواجهةٍ حقيقية، والأسعار تُقرأ حيّةً
-// من الخادم بسعر الصرف الموحّد — لا نسخة مكتوبة هنا تتقادم.
+// الشاشات لقطاتٌ من متاجر العرض المنشورة ولوحتها، والأسعار تُقرأ حيّةً من
+// الخادم بسعر الصرف الموحّد — لا نسخة مكتوبة هنا تتقادم.
 
 import SnowLayer from '@/components/effects/snow/SnowLayer';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import {
   IoMenu, IoClose, IoArrowBack, IoCheckmarkCircle, IoShieldCheckmark,
-  IoRestaurant, IoStorefront, IoArrowUp, IoWallet, IoChatbubbles, IoFlash,
-  IoNotificationsOutline, IoColorPaletteOutline, IoPhonePortraitOutline, IoAdd, IoGrid, IoLogOut,
-  IoRocketOutline, IoSparkles
+  IoRestaurant, IoStorefront, IoArrowUp, IoWallet, IoChatbubbles, IoFlash, IoAdd, IoGrid, IoLogOut,
+  IoOpenOutline
 } from 'react-icons/io5';
 import type { IconType } from 'react-icons';
 import { useAuth } from '@/hooks/useAuth';
 import api from '@/services/api';
 import '@/styles/brand.css';
 import { BrandLogo, BrandMark } from '@/components/marketing/Brand';
-import { PhoneFrame, LaptopFrame, useElementWidth } from '@/components/marketing/Devices';
-import {
-  RestaurantScreen, StoreScreen, DashboardScreen, TrackingScreen, StoreDesktopScreen, THEMES, StoreLayout
-} from '@/components/marketing/MockScreens';
+import { PhoneShot, LaptopShot, useElementWidth } from '@/components/marketing/Shots';
+import platform from '@/content/platform.json';
 import PlatformShowcase from '@/components/marketing/PlatformShowcase';
 import FeatureBento from '@/components/marketing/FeatureBento';
 // أسماء الخطط من `utils/planLabels` (عبر PricingSection) — الاسم نفسه في لوحة التاجر
@@ -72,23 +69,11 @@ const TRUST: Array<{ icon: IconType; title: string; desc: string }> = [
   { icon: IoShieldCheckmark, title: 'بياناتك ملكك', desc: 'صدّرها متى شئت، بلا احتجاز' }
 ];
 
-const RESTAURANT_THEMES: Array<{ key: keyof typeof THEMES; label: string }> = [
-  { key: 'forest', label: 'كلاسيكي' },
-  { key: 'noir', label: 'داكن' },
-  { key: 'citrus', label: 'عصري' },
-  { key: 'mono', label: 'مينيمال' },
-  { key: 'ocean', label: 'بحري' }
-];
+/** متاجر العرض التي لها لقطة حاسوب */
+const DESK_DEMOS = ['lamsa-beauty', 'yasmin-boutique', 'techzone', 'bayt-alsham'];
 
-// القوالب الأربعة الموجودة فعلاً في إعدادات المتجر (`storefrontDesign.shell`)
-const STORE_LAYOUTS: Array<{ key: StoreLayout; label: string; desc: string }> = [
-  { key: 'classic', label: 'كلاسيكي', desc: 'بانر عروض وشبكة منتجات' },
-  { key: 'boutique', label: 'بوتيك', desc: 'صورة كبيرة للمجموعات' },
-  { key: 'showcase', label: 'معرض', desc: 'داكن للإلكترونيات' },
-  { key: 'landing', label: 'صفحة أقسام', desc: 'لمتاجر متعددة الأقسام' }
-];
-
-const STORE_SWATCHES: Array<keyof typeof THEMES> = ['forest', 'tech', 'rose', 'royal', 'citrus', 'mono'];
+const demoName = (key: string) => platform.demos.find((d) => d.slug === `demo-${key}`)?.name || key;
+const demoUrl = (slug: string) => `https://${slug}.shamstores.com/`;
 
 const STEPS = [
   { title: 'أنشئ حسابك', desc: 'اختر مطعماً أو متجراً. خطة مجانية بلا بطاقة ائتمان.' },
@@ -96,14 +81,8 @@ const STEPS = [
   { title: 'شارك رابطك واستقبل الطلبات', desc: 'رابط باسمك ورموز QR للطاولات، والطلبات تصلك لحظياً.' }
 ];
 
-const FAQS = [
-  { q: 'كم تكلّفني المنصة؟', a: 'تبدأ بخطة مجانية بلا بطاقة ائتمان وبلا التزام. الأسعار أعلاه بالليرة السورية بسعر الصرف الموحّد، ويمكنك الترقية أو البقاء على المجانية ما شئت.' },
-  { q: 'هل يحتاج زبوني إلى تطبيق أو حساب؟', a: 'لا. يمسح رمز QR أو يفتح رابط متجرك فتظهر القائمة في المتصفح مباشرة. طلبات المطاعم تتمّ بلا تسجيل دخول.' },
-  { q: 'كيف يدفع الزبون؟', a: 'نقداً عند الاستلام، أو تحويلاً عبر شام كاش إلى محفظتك أنت — تُفعّلها وتضع رقمها من إعداداتك، فيظهر للزبون عند الدفع. التحويل يصلك مباشرة ولا نقتطع منه.' },
-  { q: 'هل الأسعار بالليرة السورية؟', a: 'نعم، الليرة هي الأساس. ويمكنك عرض متجرك بالدولار أيضاً بسعر صرف موحّد على المنصّة.' },
-  { q: 'ماذا لو أردت المغادرة؟', a: 'بياناتك ملكك: قوائمك وطلباتك وزبائنك. تصدّرها بملفّات CSV وتغادر متى شئت، بلا رسوم خروج.' },
-  { q: 'هل أحصل على نطاق باسمي؟', a: 'نعم. رابط فرعيّ مجانيّ فوراً مثل name.shamstores.com، وتربط نطاقك الخاص مع شهادة أمان تلقائية في الخطط التي تشمله، أو كإضافة منفردة على أي خطة — جدول المقارنة يبيّن أين.' }
-];
+// المصدر نفسه الذي تقرؤه محرّكات البحث — راجع `functions/_platformSeo.js`
+const FAQS = platform.faqs;
 
 // ===== الأسعار الحيّة =====
 
@@ -129,18 +108,16 @@ const usePlans = () => {
 // ===== الصفحة =====
 
 /** ما يستقرّ عليه ثلج الشتاء: البطاقات وهاتفا البطل وزرّاه */
-const SNOW_SURFACES = '.ss-card, .ss-float, .ss-phone-a, .ss-phone-b, .ss-hero-actions .ss-btn';
+const SNOW_SURFACES = '.ss-card, .ss-phone-a, .ss-phone-b, .ss-hero-actions .ss-btn';
 
 const HomePage: React.FC = () => {
   const { isAuthenticated, user, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [showTop, setShowTop] = useState(false);
-  const [galleryTab, setGalleryTab] = useState<'restaurant' | 'store'>('restaurant');
-  const [storeTheme, setStoreTheme] = useState<keyof typeof THEMES>('forest');
+  const [deskDemo, setDeskDemo] = useState(DESK_DEMOS[0]);
   const { plans, failed: plansFailed } = usePlans();
   const [stageRef, stageW] = useElementWidth<HTMLDivElement>(520);
-  const [laptopRef, laptopW] = useElementWidth<HTMLDivElement>(700);
 
   useReveal();
 
@@ -248,12 +225,11 @@ const HomePage: React.FC = () => {
       <main id="main">
         {/* ===== البطل ===== */}
         <header className="ss-hero">
-          <div className="ss-grid-bg" />
           <BrandMark className="ss-hero-watermark" color="#cdef7c" size={520} />
           <div className="ss-container">
             <div className="ss-hero-grid">
               <div className="ss-hero-copy">
-                <span className="ss-eyebrow"><IoSparkles /> منصة سورية — بالليرة ودفع عبر شام كاش</span>
+                <span className="ss-eyebrow">منصة سورية — بالليرة ودفع عبر شام كاش</span>
                 <h1 className="ss-h1">
                   منصة واحدة..
                   <br />
@@ -286,28 +262,12 @@ const HomePage: React.FC = () => {
                 </div>
               </div>
 
-              <div ref={stageRef} className="ss-stage" style={{ height: heroPhone * 2.02 + 40 }} aria-hidden="true">
+              <div ref={stageRef} className="ss-stage" style={{ height: heroPhone * 2.12 + 30 }}>
                 <div className="ss-phone-b">
-                  <PhoneFrame width={heroPhoneB}>
-                    <RestaurantScreen compact />
-                  </PhoneFrame>
+                  <PhoneShot shot="bayt-alsham" alt="قائمة مطعم «بيت الشام» على الهاتف" width={heroPhoneB} eager />
                 </div>
                 <div className="ss-phone-a">
-                  <PhoneFrame width={heroPhone}>
-                    <StoreScreen layout="classic" />
-                  </PhoneFrame>
-                </div>
-                <div className="ss-float" style={{ top: '12%', insetInlineStart: 0 }}>
-                  <span className="ss-float-icon" style={{ background: 'var(--ss-purple-soft)', color: 'var(--ss-purple-strong)' }}>
-                    <IoNotificationsOutline size={18} />
-                  </span>
-                  <span>طلب جديد <bdi className="latin">#1256</bdi><small>185,000 ل.س — توصيل</small></span>
-                </div>
-                <div className="ss-float" style={{ bottom: '14%', insetInlineEnd: 0, animationDelay: '-3s' }}>
-                  <span className="ss-float-icon" style={{ background: 'var(--ss-lime-soft)', color: 'var(--ss-forest-700)' }}>
-                    <IoWallet size={18} />
-                  </span>
-                  <span>دفع عبر شام كاش<small>يصل محفظتك مباشرة</small></span>
+                  <PhoneShot shot="lamsa-beauty" alt="متجر «لمسة للعطور والتجميل» على الهاتف" width={heroPhone} eager />
                 </div>
               </div>
             </div>
@@ -346,14 +306,16 @@ const HomePage: React.FC = () => {
                   title: 'قائمة رقمية للمطاعم',
                   sub: 'للمطاعم والمقاهي ومحلات الوجبات',
                   items: ['قائمة بالصور والأسعار تُحدَّث فوراً', 'رمز QR لكل طاولة والطلب برقمها', 'استلام وتوصيل وطلب داخل المطعم', 'مقاسات وإضافات لكل صنف', 'طلب بلا تسجيل دخول للزبون'],
-                  screen: <RestaurantScreen theme={THEMES.forest} compact />
+                  shot: 'bayt-alsham-menu',
+                  alt: 'قائمة الفطور في مطعم «بيت الشام»'
                 },
                 {
                   icon: IoStorefront,
                   title: 'متجر إلكتروني متكامل',
                   sub: 'للملابس والإلكترونيات والمنزل وغيرها',
                   items: ['أربعة قوالب وألوانك الخاصة', 'مخزون وخيارات مقاس ولون', 'شحن بين المحافظات بأجرة لكل محافظة', 'تقييمات من مشترين موثّقين', 'استيراد وتصدير المنتجات بملفّ CSV'],
-                  screen: <StoreScreen theme={THEMES.royal} layout="boutique" />
+                  shot: 'techzone-products',
+                  alt: 'منتجات متجر «تك زون»'
                 }
               ].map((s, idx) => (
                 <article key={s.title} className="ss-card ss-solution ss-reveal" style={{ transitionDelay: `${idx * 80}ms` }}>
@@ -375,7 +337,7 @@ const HomePage: React.FC = () => {
                     </Link>
                   </div>
                   <div className="ss-solution-art" style={{ background: idx ? 'linear-gradient(180deg, #f6eefb, #efe3f7)' : 'linear-gradient(180deg, #eef5ef, #e2ede4)' }}>
-                    <PhoneFrame width={220}>{s.screen}</PhoneFrame>
+                    <PhoneShot shot={s.shot} alt={s.alt} width={220} />
                   </div>
                 </article>
               ))}
@@ -387,66 +349,40 @@ const HomePage: React.FC = () => {
         <section id="templates" className="ss-section" style={{ background: 'var(--ss-white)' }}>
           <div className="ss-container">
             <div className="ss-section-head ss-reveal">
-              <span className="ss-eyebrow"><IoColorPaletteOutline /> قوالب قابلة للتخصيص</span>
-              <h2 className="ss-h2">واجهة تشبه علامتك التجارية</h2>
-              <p className="ss-lead">اختر القالب، وضع ألوانك وشعارك وخطّك — وشاهد النتيجة مباشرة قبل النشر.</p>
-              <div className="ss-tabs" role="tablist" aria-label="نوع الواجهة">
-                <button role="tab" className="ss-tab" aria-selected={galleryTab === 'restaurant'} onClick={() => setGalleryTab('restaurant')}>
-                  <IoRestaurant /> القائمة الرقمية
-                </button>
-                <button role="tab" className="ss-tab" aria-selected={galleryTab === 'store'} onClick={() => setGalleryTab('store')}>
-                  <IoStorefront /> المتجر الإلكتروني
-                </button>
-              </div>
+              <h2 className="ss-h2">متاجر تجريبية تفتحها الآن</h2>
+              <p className="ss-lead">
+                خمسة أنشطة مبنيّة على المنصة بقوالب وألوان مختلفة. افتح أيّها وتصفّحه كما يفعل زبونك.
+              </p>
             </div>
 
-            {galleryTab === 'restaurant' ? (
-              <div className="ss-gallery" role="tabpanel">
-                {RESTAURANT_THEMES.map((t) => (
-                  <figure key={t.key} className="ss-gallery-item">
-                    <PhoneFrame width={200} label={`قالب ${t.label}`}>
-                      <RestaurantScreen theme={THEMES[t.key]} />
-                    </PhoneFrame>
-                    <figcaption>
-                      <strong>{t.label}</strong>
-                      <span>ألوان {THEMES[t.key].name}</span>
-                    </figcaption>
-                  </figure>
+            <div className="ss-gallery">
+              {platform.demos.map((d) => (
+                <figure key={d.slug} className="ss-gallery-item">
+                  <a href={demoUrl(d.slug)} target="_blank" rel="noopener" tabIndex={-1} aria-hidden="true">
+                    <PhoneShot shot={d.image} alt="" width={206} />
+                  </a>
+                  <figcaption>
+                    <strong>{d.name}</strong>
+                    <span>{d.kind}، {d.template}</span>
+                    <a className="ss-demo-link" href={demoUrl(d.slug)} target="_blank" rel="noopener" aria-label={`افتح متجر ${d.name} التجريبي`}>
+                      افتح المتجر <IoOpenOutline />
+                    </a>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+
+            <div className="ss-reveal ss-desk-demo">
+              <h3 className="ss-h3">والمتجر نفسه على الحاسوب</h3>
+              <div className="ss-tabs" role="tablist" aria-label="متجر العرض على الحاسوب">
+                {DESK_DEMOS.map((k) => (
+                  <button key={k} role="tab" className="ss-tab" aria-selected={deskDemo === k} onClick={() => setDeskDemo(k)}>
+                    {demoName(k)}
+                  </button>
                 ))}
               </div>
-            ) : (
-              <div role="tabpanel">
-                <div className="ss-swatches" style={{ marginBottom: 8 }}>
-                  {STORE_SWATCHES.map((k) => (
-                    <button key={k} className="ss-swatch" aria-pressed={storeTheme === k} onClick={() => setStoreTheme(k)}>
-                      <i style={{ background: `linear-gradient(135deg, ${THEMES[k].hero[0]}, ${THEMES[k].primary})` }} />
-                      {THEMES[k].name}
-                    </button>
-                  ))}
-                </div>
-                <div className="ss-gallery">
-                  {STORE_LAYOUTS.map((l) => (
-                    <figure key={l.key} className="ss-gallery-item">
-                      <PhoneFrame width={210} label={`قالب ${l.label}`}>
-                        <StoreScreen layout={l.key} theme={THEMES[storeTheme]} />
-                      </PhoneFrame>
-                      <figcaption>
-                        <strong>{l.label}</strong>
-                        <span>{l.desc}</span>
-                      </figcaption>
-                    </figure>
-                  ))}
-                </div>
-                <div ref={laptopRef} className="ss-reveal" style={{ marginTop: 24 }}>
-                  <LaptopFrame width={Math.min(860, laptopW)} label="واجهة المتجر على سطح المكتب">
-                    <StoreDesktopScreen theme={THEMES[storeTheme]} />
-                  </LaptopFrame>
-                  <p style={{ textAlign: 'center', color: 'var(--ss-muted)', marginTop: 18, fontSize: 14.5 }}>
-                    <IoPhonePortraitOutline style={{ verticalAlign: 'middle' }} /> القالب نفسه يتكيّف مع الجوال والحاسوب تلقائياً
-                  </p>
-                </div>
-              </div>
-            )}
+              <LaptopShot key={deskDemo} shot={deskDemo} alt={`${demoName(deskDemo)} على الحاسوب`} maxWidth={860} />
+            </div>
           </div>
         </section>
 
@@ -458,9 +394,8 @@ const HomePage: React.FC = () => {
           <div className="ss-container">
             <div className="ss-split">
               <div className="ss-reveal" style={{ display: 'grid', gap: 20 }}>
-                <span className="ss-eyebrow" style={{ justifySelf: 'start' }}>لوحة التحكم</span>
-                <h2 className="ss-h2">تجربة أسهل.. إدارة أذكى.. نموّ أكبر</h2>
-                <p className="ss-lead">كل طلب يصلك لحظياً أينما كنت، وتتابعه حتى باب الزبون.</p>
+                <h2 className="ss-h2">من الطلب إلى باب الزبون</h2>
+                <p className="ss-lead">تصلك الطلبات على هاتفك، ويرى الزبون أين وصل طلبه من رابط واحد.</p>
                 <ul className="ss-checklist">
                   <li><IoCheckmarkCircle size={20} /> تنبيه صوتيّ وإشعار متصفّح ورسالة تيليغرام مع كل طلب</li>
                   <li><IoCheckmarkCircle size={20} /> موظّفون بصلاحيات تحدّدها أنت لكل شاشة</li>
@@ -468,8 +403,9 @@ const HomePage: React.FC = () => {
                   <li><IoCheckmarkCircle size={20} /> تحليلات الزيارات: من أين يأتي زبائنك وأين يتوقّفون</li>
                 </ul>
               </div>
-              <div className="ss-reveal" style={{ position: 'relative', paddingBottom: 30 }}>
-                <DashboardShowcase />
+              <div className="ss-reveal ss-phone-pair">
+                <PhoneShot shot="phone-orders" alt="طلبات مطعم «بيت الشام» على هاتف التاجر" width={236} />
+                <PhoneShot shot="phone-tracking" alt="صفحة تتبّع الطلب كما يراها الزبون" width={236} />
               </div>
             </div>
           </div>
@@ -479,7 +415,7 @@ const HomePage: React.FC = () => {
         <section className="ss-section">
           <div className="ss-container">
             <div className="ss-section-head ss-reveal">
-              <span className="ss-eyebrow"><IoRocketOutline /> ثلاث خطوات</span>
+              <span className="ss-eyebrow">ثلاث خطوات</span>
               <h2 className="ss-h2">من التسجيل إلى أول طلب</h2>
             </div>
             <div className="ss-steps">
@@ -552,6 +488,7 @@ const HomePage: React.FC = () => {
               <h4>المنتج</h4>
               <ul>
                 <li><button onClick={() => go('solutions')}>الحلول</button></li>
+                <li><Link to="/platform">كل الميزات</Link></li>
                 <li><button onClick={() => go('templates')}>القوالب</button></li>
                 <li><button onClick={() => go('pricing')}>الأسعار</button></li>
                 <li><Link to="/souq">سوق شام ستورز</Link></li>
@@ -585,34 +522,6 @@ const HomePage: React.FC = () => {
           <IoArrowUp size={22} />
         </button>
       )}
-    </div>
-  );
-};
-
-/** حاسوبٌ عليه لوحة التاجر وجوالٌ عليه تتبّع الطلب — يتكيّفان مع العرض. */
-const DashboardShowcase: React.FC = () => {
-  const ref = useRef<HTMLDivElement | null>(null);
-  const [w, setW] = useState(640);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver((e) => setW(Math.round(e[0].contentRect.width)));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  const phone = Math.round(Math.min(200, Math.max(120, w * 0.28)));
-  return (
-    <div ref={ref} style={{ position: 'relative' }}>
-      <div style={{ paddingInlineEnd: phone * 0.35 }}>
-        <LaptopFrame width={Math.max(280, w - phone * 0.35)} label="لوحة تحكم التاجر">
-          <DashboardScreen />
-        </LaptopFrame>
-      </div>
-      <div style={{ position: 'absolute', insetInlineEnd: 0, bottom: -20 }}>
-        <PhoneFrame width={phone} label="تتبّع الطلب للزبون">
-          <TrackingScreen />
-        </PhoneFrame>
-      </div>
     </div>
   );
 };

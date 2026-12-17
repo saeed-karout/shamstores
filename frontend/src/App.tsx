@@ -90,6 +90,7 @@ const HelpCenterPage = lazy(() => import('./pages/Owner/HelpCenterPage'));
 // الرئيسية ومعها framer-motion (١٢٨ ك.ب) — يحمّلها كلُّ زبونٍ يفتح متجراً
 // على نطاقه الخاصّ ولا يرى صفحتنا الرئيسية أصلاً.
 const HomePage = lazy(() => import('./pages/HomePage'));
+const PlatformPage = lazy(() => import('./pages/PlatformPage'));
 const PublicMenu = lazy(() => import('./pages/PublicMenu'));
 const PublicStorefrontRoute = lazy(() => import('./components/PublicStorefrontRoute'));
 const PublicShoppingPage = lazy(() => import('./pages/PublicShoppingPage'));
@@ -270,6 +271,7 @@ const MainApp: React.FC = () => {
         <Route path="/faq" element={<FaqPage />} />
         <Route path="/contact" element={<ContactPage />} />
         {/* قبل `/:slug` وإلا عُومل «souq» معرّفَ متجر — والاسم محجوز في الخادم */}
+        <Route path="/platform" element={<PlatformPage />} />
         <Route path="/souq" element={<SouqPage />} />
         <Route path="/souq/:gov" element={<SouqPage />} />
         <Route path="/delivery/login" element={<DeliveryLogin />} />
