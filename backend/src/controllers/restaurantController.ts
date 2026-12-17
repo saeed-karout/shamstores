@@ -2,6 +2,7 @@
 import { Response } from 'express';
 import { AuthRequest } from '../types';
 import prisma from '../services/prisma';
+import { auditChanges } from '../services/audit.service';
 import { sanitizeStaffPermissions } from '../config/staffPermissions';
 import { validatePaymentSettings } from '../services/payment.service';
 import { validateLanguageUpdate } from '../services/language.service';
@@ -502,6 +503,7 @@ export const updateProfile = async (
       where: { id: restaurant.id },
       data: updateData
     });
+    auditChanges(req, { businessType: 'restaurant', businessId: restaurant.id, action: 'payment_settings.update', entityType: 'restaurant', entityId: restaurant.id }, restaurant, updatedRestaurant, ['paymentSettings']);
 
     console.log('✅ Restaurant updated successfully:', restaurant.id);
 

@@ -4,6 +4,7 @@ import { NextFunction, Response } from 'express';
 import { ContactMessageStatus, Prisma } from '@prisma/client';
 import { AuthRequest } from '../types';
 import prisma from '../services/prisma';
+import { recordAudit, actorOf } from '../services/audit.service';
 import { notifyUser } from '../services/notification.service';
 import { DriverService } from '../services/driver.service';
 import bcrypt from 'bcrypt';
@@ -2515,6 +2516,21 @@ export const approveUpgrade = async (req: AuthRequest, res: Response): Promise<v
       title: 'تمت الموافقة على ترقيتك',
       message: `خطة ${plan.name} فعّالة حتى ${endDate.toLocaleDateString('ar')}.`,
       requestId: updatedRequest.id
+    });
+
+    recordAudit({
+      ...actorOf(req),
+      businessType: upgradeRequest.restaurantId ? 'restaurant' : 'store',
+      businessId: upgradeRequest.restaurantId || upgradeRequest.storeId,
+      action: 'plan.upgrade.approve',
+      entityType: 'upgrade_request',
+      entityId: requestId,
+      changes: {
+        planId: { from: null, to: plan.id },
+        months: { from: null, to: months },
+        paidAmount: { from: null, to: paidAmount },
+        paymentReference: { from: null, to: paymentReference }
+      }
     });
 
     res.json({ success: true, message: 'تمت الموافقة على الترقية بنجاح', data: updatedRequest });

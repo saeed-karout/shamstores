@@ -2138,3 +2138,24 @@ model Reservation {
   @@index([restaurantId, status])
   @@map("reservations")
 }
+
+/// سجلّ التدقيق — من غيّر ماذا ومتى (services/audit.service.ts).
+/// بلا علاقات عمداً: يبقى السجلّ بعد حذف ما يصفه.
+model AuditLog {
+  id           String   @id @default(cuid())
+  actorId      String?  @map("actor_id") @db.VarChar(64)
+  actorRole    String?  @map("actor_role") @db.VarChar(32)
+  businessType String?  @map("business_type") @db.VarChar(16)
+  businessId   String?  @map("business_id") @db.VarChar(64)
+  action       String   @db.VarChar(64)
+  entityType   String   @map("entity_type") @db.VarChar(32)
+  entityId     String?  @map("entity_id") @db.VarChar(64)
+  changes      Json?
+  ip           String?  @db.VarChar(64)
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@index([businessId, createdAt])
+  @@index([entityType, entityId])
+  @@index([action, createdAt])
+  @@map("audit_logs")
+}

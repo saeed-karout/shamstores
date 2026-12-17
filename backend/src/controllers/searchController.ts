@@ -50,6 +50,79 @@ export const patternsOf = (token: string): string[] => {
   return loose === likeEscape(clean) ? [exact] : [exact, `%${loose}%`];
 };
 
+/**
+ * مرادفات يكتبها الزبون السوري لما يسمّيه التاجر باسمٍ آخر — «موبايل» والمتجر
+ * كتب «هاتف»، و«فروج» والمطعم كتب «دجاج». كل مجموعة كلمةٌ واحدة للبحث.
+ *
+ * ⚠️ كلماتٌ مفردة فقط (البحث يقطّع على المسافات)، وثلاثة أحرف فأكثر: «بن»
+ * كانت ستطابق «بنطال» و«لبن». وأضِف بحذر: مجموعةٌ واسعة تُغرق النتائج.
+ */
+const SYNONYM_GROUPS: string[][] = [
+  ['موبايل', 'هاتف', 'جوال', 'تلفون', 'تليفون', 'mobile', 'phone'],
+  ['لابتوب', 'حاسوب', 'كمبيوتر', 'laptop', 'computer'],
+  ['تابلت', 'ايباد', 'tablet', 'ipad'],
+  ['سماعة', 'سماعات', 'headphones', 'earphones'],
+  ['شاحن', 'charger'],
+  ['ساعة', 'watch'],
+  ['نظارة', 'نظارات', 'glasses'],
+  ['تلفزيون', 'تلفاز', 'television'],
+  ['ثلاجة', 'براد', 'fridge'],
+  ['غسالة', 'washer'],
+  ['مكيف', 'كونديشن'],
+  ['كنباية', 'كنبة', 'اريكة', 'صوفا', 'sofa'],
+  ['جزدان', 'محفظة', 'wallet'],
+  ['شنتاية', 'شنطة', 'حقيبة', 'bag'],
+  ['حذاء', 'بوط', 'كندرة', 'جزمة', 'shoes'],
+  ['بنطال', 'بنطلون', 'pants'],
+  ['كنزة', 'بلوزة', 'سويتر'],
+  ['فستان', 'dress'],
+  ['عطر', 'برفان', 'perfume'],
+  ['فروج', 'دجاج', 'فراخ', 'chicken'],
+  ['لحمة', 'لحم', 'meat'],
+  ['شاورما', 'shawarma'],
+  ['بيتزا', 'pizza'],
+  ['برغر', 'برجر', 'burger'],
+  ['بوظة', 'ايسكريم', 'جيلاتو'],
+  ['قهوة', 'كافيه', 'coffee'],
+  ['عصير', 'juice'],
+  ['عسل', 'honey'],
+  ['حلويات', 'حلو', 'dessert']
+];
+
+/** «الساعة» و«بالساعة» و«والساعة» تبحث عن «ساعة» أيضاً — إن بقي بعدها ثلاثة أحرف */
+const ARTICLE_RE = /^(وال|بال|فال|كال|لل|ال)/;
+
+let synonymIndex: Map<string, string[]> | null = null;
+const synonymsOf = (normalized: string): string[] => {
+  if (!synonymIndex) {
+    synonymIndex = new Map();
+    for (const group of SYNONYM_GROUPS) {
+      for (const word of group) synonymIndex.set(lower(word), group);
+    }
+  }
+  return synonymIndex.get(normalized) || [];
+};
+
+/**
+ * صيغ الكلمة التي يُبحث بها: كما كُتبت، وبلا «ال» التعريف، ومرادفاتها.
+ * الأولى دائماً الكلمة نفسها.
+ */
+export const variantsOf = (token: string): string[] => {
+  const out = new Set<string>([token]);
+  const bases = [token];
+  const stripped = token.replace(ARTICLE_RE, '');
+  if (stripped !== token && stripped.length >= 3) {
+    out.add(stripped);
+    bases.push(stripped);
+  }
+  for (const base of bases) {
+    for (const synonym of synonymsOf(lower(base))) {
+      if (synonym.length >= 3) out.add(synonym);
+    }
+  }
+  return [...out].slice(0, 8);
+};
+
 export const tokenize = (raw: string): string[] =>
   raw
     .toLowerCase()
@@ -86,7 +159,7 @@ const findBusiness = async (identifier: string): Promise<Business | null> => {
  */
 export const tokenClause = (tokens: string[], columns: Prisma.Sql[]): Prisma.Sql => {
   const perToken = tokens.map((token) => {
-    const likes = patternsOf(token).flatMap((pattern) =>
+    const likes = variantsOf(token).flatMap(patternsOf).flatMap((pattern) =>
       columns.map((col) => Prisma.sql`${col} LIKE ${pattern}`)
     );
     return Prisma.sql`(${Prisma.join(likes, ' OR ')})`;
@@ -123,8 +196,8 @@ export const scoreOf = (row: any, tokens: string[], phrase: string, categoryName
     ['description', `${lower(row.description)} ${lower(row.descriptionEn)}`, 15]
   ];
   for (const token of tokens) {
-    const t = lower(token);
-    const hit = haystacks.find(([, text]) => text.includes(t));
+    const forms = variantsOf(token).map(lower);
+    const hit = haystacks.find(([, text]) => forms.some((form) => text.includes(form)));
     if (hit) {
       score += hit[2];
       if (score < 200 && matchedIn === 'name') matchedIn = hit[0];

@@ -71,6 +71,7 @@ import advertisementRoutes from './routes/advertisementRoutes';
 import inventoryRoutes from './routes/inventoryRoutes';
 import itemCommentRoutes from './routes/itemCommentRoutes';
 import souqRoutes from './routes/souqRoutes';
+import auditRoutes from './routes/auditRoutes';
 import checkoutRoutes from './routes/checkoutRoutes';
 import loyaltyRoutes from './routes/loyaltyRoutes';
 import reservationRoutes from './routes/reservationRoutes';
@@ -389,6 +390,7 @@ app.use('/api/comments', itemCommentRoutes);
 app.use('/api/custom-domain', customDomainRoutes);
 // «سوق شام ستورز» — دليلٌ عامّ للمتاجر والمطاعم وبحثٌ عبرها
 app.use('/api/souq', souqRoutes);
+app.use('/api/audit', auditRoutes);
 // «تاجر موثّق» — الوثائق خاصة وتُعرض للمشرف عبر الخادم فقط
 app.use('/api/verification', verificationRoutes);
 // الدعم البشري ومركز المساعدة في لوحة التاجر

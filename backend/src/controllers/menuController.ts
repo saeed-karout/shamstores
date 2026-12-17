@@ -2,6 +2,7 @@
 import { Request, Response } from 'express';
 import { AuthRequest } from '../types';
 import prisma from '../services/prisma';
+import { auditChanges } from '../services/audit.service';
 import crypto from 'crypto';
 import { applyUsdPriceInput } from '../services/usdPricing.service';
 
@@ -510,6 +511,7 @@ export const updateMenuItem = async (
         ...usdPricing
       }
     });
+    auditChanges(req, { businessType: 'restaurant', businessId: restaurantId, action: 'menu_item.update', entityType: 'menu_item', entityId: id }, item, updatedItem, ['price', 'originalPrice', 'isAvailable']);
 
     res.json({
       success: true,

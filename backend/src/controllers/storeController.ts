@@ -5,6 +5,7 @@ import { Request, Response } from 'express';
 import { AuthRequest } from '../types';
 import { UserService } from '../services/user.service';
 import prisma from '../services/prisma';
+import { auditChanges } from '../services/audit.service';
 import { damascusDayStart, getPeriodOrderStats, isStatsPeriod, periodStart } from '../services/orderStats.service';
 import { emitOrderRealtimeEvent } from '../realtime/socket';
 import { notifyDriversOfOrder } from '../services/driverPush.service';
@@ -683,7 +684,8 @@ export const updateProfile = async (req: AuthRequest, res: Response): Promise<vo
 
     const currentStore = await prisma.store.findUnique({
       where: { id: storeId },
-      select: { name: true, phone: true, address: true, description: true, slug: true }
+      // `paymentSettings` لسجلّ التدقيق: رقم المحفظة يُبدَّل من هنا أيضاً
+      select: { name: true, phone: true, address: true, description: true, slug: true, paymentSettings: true }
     });
     const setupName = String(updateData.name ?? currentStore?.name ?? '').trim();
     const setupPhone = String(updateData.phone ?? currentStore?.phone ?? '').trim();
@@ -697,6 +699,7 @@ export const updateProfile = async (req: AuthRequest, res: Response): Promise<vo
       data: updateData,
       include: { plan: true }
     });
+    auditChanges(req, { businessType: 'store', businessId: storeId, action: 'payment_settings.update', entityType: 'store', entityId: storeId }, currentStore, updatedStore, ['paymentSettings']);
 
     const linkedBranches = await getLinkedBranches('store', updatedStore.userId, updatedStore.id);
     
@@ -968,6 +971,7 @@ export const updateProduct = async (req: AuthRequest, res: Response): Promise<vo
       data: updateData,
       include: { category: true }
     });
+    auditChanges(req, { businessType: 'store', businessId: storeId, action: 'product.update', entityType: 'product', entityId: id }, product, updatedProduct, ['price', 'originalPrice', 'cost', 'priceUsd', 'originalPriceUsd', 'wholesalePrice', 'isAvailable']);
     
     // عاد المنتج (كميّةٌ جديدة أو انتهى «قريباً»)؟ يُبلَّغ من ينتظره — بلا
     // انتظار: الإشعار والبريد لا يؤخّران حفظ التاجر
@@ -1795,10 +1799,12 @@ export const updatePaymentSettings = async (req: AuthRequest, res: Response): Pr
       res.status(400).json({ success: false, error: result.error });
       return;
     }
+    const before = await prisma.store.findUnique({ where: { id: storeId }, select: { paymentSettings: true } });
     const updatedStore = await prisma.store.update({
       where: { id: storeId },
       data: { paymentSettings: result.value as any }
     });
+    auditChanges(req, { businessType: 'store', businessId: storeId, action: 'payment_settings.update', entityType: 'store', entityId: storeId }, before, updatedStore, ['paymentSettings']);
     res.json({ success: true, message: 'تم تحديث إعدادات الدفع', data: updatedStore.paymentSettings });
   } catch (error) {
     console.error('Error updating payment settings:', error);

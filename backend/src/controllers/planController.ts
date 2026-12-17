@@ -2,6 +2,7 @@
 import { Response } from 'express';
 import { AuthRequest } from '../types';
 import prisma from '../services/prisma';
+import { recordAudit, actorOf } from '../services/audit.service';
 import { withDisplayPrices } from '../services/planPricing.service';
 import { notifyAdmins } from '../services/notification.service';
 
@@ -510,6 +511,16 @@ export const approveUpgradeRequest = async (req: AuthRequest, res: Response): Pr
         reviewedAt: new Date(),
         reviewedBy: req.user?.id
       }
+    });
+
+    recordAudit({
+      ...actorOf(req),
+      businessType: upgradeRequest.restaurantId ? 'restaurant' : 'store',
+      businessId: upgradeRequest.restaurantId || upgradeRequest.storeId,
+      action: 'plan.upgrade.approve',
+      entityType: 'upgrade_request',
+      entityId: requestId,
+      changes: { planId: { from: null, to: upgradeRequest.requestedPlanId } }
     });
 
     res.json({ success: true, message: 'تمت الموافقة على طلب الترقية بنجاح', data: updatedRequest });

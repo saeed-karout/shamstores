@@ -6,6 +6,7 @@ import { Response } from 'express';
 import deliveryAreas, { AddressQuote } from '../services/deliveryArea.service';
 import { AuthRequest } from '../types';
 import prisma from '../services/prisma';
+import { auditChanges } from '../services/audit.service';
 import { getPeriodOrderStats, isStatsPeriod } from '../services/orderStats.service';
 import { isPaymentMethodAllowed } from '../services/payment.service';
 import { verifyToken } from '../config/auth';
@@ -999,6 +1000,7 @@ export const updateOrderStatus = async (req: AuthRequest, res: Response): Promis
       where: { id },
       data: { status }
     });
+    auditChanges(req, { businessType: business.type as any, businessId: business.id, action: 'order.status', entityType: 'order', entityId: id }, order, updated, ['status']);
 
     // حالةٌ لم تتغيّر لا تُشعِر أحداً: التاجر قد يضغط الزرّ نفسه مرّتين،
     // وتنبيهٌ يتكرّر بلا جديد يعلّم السائق تجاهل التنبيهات
@@ -1006,6 +1008,18 @@ export const updateOrderStatus = async (req: AuthRequest, res: Response): Promis
       void notifyDriversOfOrder(updated);
       // العمولة لا تُستحقّ قبل اكتمال الطلب وتسقط عند إلغائه
       void syncReferralStatus(updated.id, updated.status);
+
+      // طلب التقييم: الزبون المسجَّل يُدعى لتقييم ما استلمه. نافذة التقييم
+      // موجودة في «طلباتي» منذ زمن، لكن أحداً لم يكن يُخبره بها — فبقي عدد
+      // التقييمات صفراً. مسار السائق (updateDeliveryStatus) يُشعر الزبون
+      // بنفسه؛ هذا مسار التاجر حين يُغلق الطلب من لوحته.
+      if (updated.status === 'delivered' || updated.status === 'served') {
+        void notifyCustomerOfOrder(
+          updated,
+          'كيف كان طلبك؟',
+          `تم تسليم الطلب #${updated.orderNumber}. قيّمه من «طلباتي» — رأيك يساعد غيرك على الاختيار`
+        );
+      }
     }
 
     emitOrderRealtimeNotification(
@@ -1357,6 +1371,19 @@ export const updateDeliveryOrderStatus = async (req: AuthRequest, res: Response)
       where: { id: orderId },
       data: updateData
     });
+    auditChanges(
+      req,
+      {
+        businessType: updated.storeId ? 'store' : 'restaurant',
+        businessId: updated.storeId || updated.restaurantId,
+        action: 'order.status',
+        entityType: 'order',
+        entityId: orderId
+      },
+      order,
+      updated,
+      ['status']
+    );
 
     let successMessage = 'تم تحديث حالة الطلب بنجاح';
     if (status === 'delivering') successMessage = 'تم قبول الطلب وبدء التوصيل';
