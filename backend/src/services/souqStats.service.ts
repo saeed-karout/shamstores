@@ -10,7 +10,8 @@
 // هذه اللوحة تقيس الشرطين، فيُعرف موعد المرحلة بالأرقام لا بالتخمين.
 //
 // **الطلبات المعتبرة:** طلبات الويب غير الملغاة. طلبات الكاشير (`pos`) ليست
-// زبائن أونلاين فلا تدخل. والمتاجر التجريبية (`demo-*`) تُستبعد افتراضياً:
+// زبائن أونلاين فلا تدخل. والمتاجر التجريبية (`demo-*`) ومتجر الاختبار
+// الداخلي (`test`) تُستبعد افتراضياً:
 // طلبات الاختبار عليها تُضخّم كل رقم.
 
 import prisma from './prisma';
@@ -171,7 +172,10 @@ export const aggregateSouqStats = (
   };
 };
 
-export const isDemoSlug = (slug: string) => slug.startsWith('demo-');
+/** متاجر لا تُحتسب افتراضياً: التجريبية (`demo-*`) ومتجر الاختبار الداخلي */
+const INTERNAL_SLUGS = new Set(['test']);
+
+export const isDemoSlug = (slug: string) => slug.startsWith('demo-') || INTERNAL_SLUGS.has(slug);
 
 /** استعلامٌ واحد: سقف قاعدة الإنتاج عشرة اتصالات */
 export const loadSouqStats = async (opts: { windowDays: number; includeDemo: boolean; now?: Date }): Promise<SouqStats> => {

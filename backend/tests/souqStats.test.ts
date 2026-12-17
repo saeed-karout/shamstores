@@ -62,5 +62,7 @@ test('weekly series has twelve Saturday-started weeks ending with the current on
 
 test('demo stores are recognised by their slug', () => {
   assert.equal(isDemoSlug('demo-techzone'), true);
+  assert.equal(isDemoSlug('test'), true);
+  assert.equal(isDemoSlug('testing-shop'), false);
   assert.equal(isDemoSlug('disneystore'), false);
 });
