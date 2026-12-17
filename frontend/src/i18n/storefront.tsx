@@ -62,6 +62,8 @@ const EN: Record<string, string> = {
   'تسوّق الآن': 'Shop now',
   'حسناً': 'OK',
   'تخطٍّ': 'Skip',
+  'اليوم': 'Today',
+  'مغلق اليوم': 'Closed today',
   'طُبِّق الكوبون — خصم': 'Coupon applied — discount',
   'حفظنا الكوبون': 'Coupon saved:',
   'يُطبَّق في سلّتك حين تضيف صنفاً': 'it applies once you add an item to your cart',
