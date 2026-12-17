@@ -26,6 +26,8 @@ import { BrandLogo } from '@/components/marketing/Brand';
 import { formatPrice } from '@/utils/currency';
 import { getImageUrl, sizedImage } from '@/utils/imageHelpers';
 import { APP_DOMAIN } from '@/utils/subdomain';
+import { useSouqManifest } from '@/hooks/useSouqManifest';
+import InstallAppPrompt, { PromptTheme } from '@/components/storefront/InstallAppPrompt';
 
 // ===== الأنواع — تطابق services/souq.service.ts =====
 
@@ -211,7 +213,19 @@ const Skeletons: React.FC<{ n?: number }> = ({ n = 8 }) => (
 
 // ===== الصفحة =====
 
+/** دعوة التثبيت بألوان السوق الفاتحة — لا بأخضر واجهات المتاجر الداكن */
+const SOUQ_PROMPT_THEME: PromptTheme = {
+  primary: '#084835',
+  background: '#FFFFFF',
+  accent: '#084835',
+  text: '#10231B',
+  card: '#FFFFFF',
+  muted: '#5F736A'
+};
+
 const SouqPage: React.FC = () => {
+  // السوق تطبيقٌ يُثبَّت وحده: بيانه وأيقونته بدل بيان المنصّة
+  useSouqManifest();
   const params = useParams<{ gov?: string }>();
   const [search, setSearch] = useSearchParams();
   const navigate = useNavigate();
@@ -488,6 +502,14 @@ const SouqPage: React.FC = () => {
           <Link to="/register" className="ss-btn ss-btn-primary">ابدأ مجاناً <IoArrowBack aria-hidden /></Link>
         </aside>
       </main>
+
+      <InstallAppPrompt
+        enabled
+        businessName="سوق شام"
+        businessSlug="souq"
+        message="أضفه إلى شاشتك الرئيسية لتبحث في كل المتاجر والمطاعم بضغطة."
+        theme={SOUQ_PROMPT_THEME}
+      />
     </div>
   );
 };
