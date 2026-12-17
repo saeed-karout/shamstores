@@ -17,7 +17,11 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Helmet } from 'react-helmet-async';
 import {
   IoSearch, IoLocationOutline, IoStorefront, IoRestaurant, IoCheckmarkCircle, IoStar,
-  IoArrowBack, IoCubeOutline, IoImageOutline, IoCartOutline
+  IoArrowBack, IoCubeOutline, IoImageOutline, IoAdd,
+  IoHome, IoHomeOutline, IoSearchOutline, IoStorefrontOutline, IoRestaurantOutline,
+  IoGridOutline, IoCafeOutline, IoShirtOutline, IoPhonePortraitOutline, IoSparklesOutline,
+  IoBasketOutline, IoBedOutline, IoHappyOutline, IoMedkitOutline, IoBarbellOutline,
+  IoBookOutline, IoGiftOutline, IoEllipsisHorizontal
 } from 'react-icons/io5';
 import api from '@/services/api';
 import '@/styles/brand.css';
@@ -131,6 +135,23 @@ const canAddFromSouq = (p: ProductCard) => !p.soldOut && !p.comingSoon;
 const addHref = (p: ProductCard) =>
   p.kind === 'product' ? `${productHref(p)}&add=1` : `${businessHref(p.business)}&add=${encodeURIComponent(p.id)}`;
 
+/** أيقونة كل قسم — شريط الأقسام على الموبايل دوائر بأيقونات كتطبيقات التسوّق */
+const CATEGORY_ICONS: Record<string, React.ComponentType<{ 'aria-hidden'?: boolean }>> = {
+  restaurants: IoRestaurantOutline,
+  cafes: IoCafeOutline,
+  fashion: IoShirtOutline,
+  electronics: IoPhonePortraitOutline,
+  beauty: IoSparklesOutline,
+  grocery: IoBasketOutline,
+  home: IoBedOutline,
+  kids: IoHappyOutline,
+  health: IoMedkitOutline,
+  sports: IoBarbellOutline,
+  books: IoBookOutline,
+  gifts: IoGiftOutline,
+  other: IoEllipsisHorizontal
+};
+
 const img = (url?: string | null) => (url ? getImageUrl(sizedImage(url, 'md')) : '');
 const discount = (p: ProductCard) =>
   p.originalPrice && p.originalPrice > p.price ? Math.round((1 - p.price / p.originalPrice) * 100) : 0;
@@ -143,7 +164,7 @@ const ProductTile: React.FC<{ p: ProductCard }> = ({ p }) => {
     <div className="sq-tile">
     {canAddFromSouq(p) && (
       <a className="sq-add" href={addHref(p)} aria-label={`أضف ${p.name} إلى سلّة ${p.business.name}`}>
-        <IoCartOutline size={15} aria-hidden /> للسلّة
+        <IoAdd size={22} aria-hidden />
       </a>
     )}
     <a className="sq-card" href={productHref(p)}>
@@ -159,15 +180,16 @@ const ProductTile: React.FC<{ p: ProductCard }> = ({ p }) => {
       </div>
       <div className="sq-body">
         <div className="sq-name">{p.name}</div>
-        <div className="sq-price">
-          <strong>{formatPrice(p.price, 'SYP')}</strong>
-          {p.originalPrice ? <s>{formatPrice(p.originalPrice, 'SYP')}</s> : null}
-        </div>
         <div className="sq-seller">
           {p.business.logo ? <img className="sq-logo" src={img(p.business.logo)} alt="" loading="lazy" /> : null}
           <span>{p.business.name}</span>
           {p.business.verified && <IoCheckmarkCircle className="sq-verified" title="تاجر موثَّق" aria-label="تاجر موثَّق" />}
           {p.business.governorateName && <span>· {p.business.governorateName}</span>}
+        </div>
+        {/* السعر آخراً وبجانبه زرّ الإضافة الدائري — ترتيب تطبيقات التسوّق */}
+        <div className="sq-price">
+          <strong>{formatPrice(p.price, 'SYP')}</strong>
+          {p.originalPrice ? <s>{formatPrice(p.originalPrice, 'SYP')}</s> : null}
         </div>
       </div>
     </a>
@@ -241,6 +263,7 @@ const SouqPage: React.FC = () => {
 
   const [draft, setDraft] = useState(q);
   useEffect(() => setDraft(q), [q]);
+  const searchInput = useRef<HTMLInputElement>(null);
 
   const [stores, setStores] = useState<(Paged<SouqBusiness> & { facets?: { governorates: Record<string, number>; categories: Record<string, number> } }) | null>(null);
   const [products, setProducts] = useState<(Paged<ProductCard> & { mode?: string; facets?: { categories: Record<string, number> } }) | null>(null);
@@ -347,7 +370,7 @@ const SouqPage: React.FC = () => {
   const isLoading = tab === 'products' ? loading.products : loading.stores;
 
   return (
-    <div className="ss sq" dir="rtl">
+    <div className={`ss sq${q ? ' is-searching' : ''}`} dir="rtl">
       <Helmet>
         <title>{title}</title>
         <meta name="description" content={description} />
@@ -376,6 +399,7 @@ const SouqPage: React.FC = () => {
             <label className="sq-search-field">
               <IoSearch aria-hidden />
               <input
+                ref={searchInput}
                 type="search"
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
@@ -387,7 +411,7 @@ const SouqPage: React.FC = () => {
             <label className="sq-search-field sq-search-gov">
               <IoLocationOutline aria-hidden />
               <select value={gov} onChange={(e) => go({ gov: e.target.value })} aria-label="المحافظة">
-                <option value="">كل المحافظات</option>
+                <option value="">كل سوريا</option>
                 {meta?.governorates.map((g) => (
                   <option key={g.code} value={g.code}>
                     {g.name}{facets?.governorates?.[g.code] ? ` (${facets.governorates[g.code]})` : ''}
@@ -402,12 +426,16 @@ const SouqPage: React.FC = () => {
 
       <main className="ss-container">
         <div className="sq-chips" role="group" aria-label="التصنيف">
-          <button className="sq-chip" aria-pressed={!cat} onClick={() => go({ cat: '' })}>الكل</button>
+          <button className="sq-chip" aria-pressed={!cat} onClick={() => go({ cat: '' })}>
+            <span className="sq-chip-ico"><IoGridOutline aria-hidden /></span>
+            <span>الكل</span>
+          </button>
           {meta?.categories
             .filter((c) => c.code === cat || (facets?.categories?.[c.code] ?? 0) > 0)
             .map((c) => (
               <button key={c.code} className="sq-chip" aria-pressed={cat === c.code} onClick={() => go({ cat: cat === c.code ? '' : c.code })}>
-                {c.name} <small>{facets?.categories?.[c.code] ?? 0}</small>
+                <span className="sq-chip-ico">{React.createElement(CATEGORY_ICONS[c.code] || IoGridOutline, { 'aria-hidden': true })}</span>
+                <span>{c.name}</span> <small>{facets?.categories?.[c.code] ?? 0}</small>
               </button>
             ))}
         </div>
@@ -510,6 +538,42 @@ const SouqPage: React.FC = () => {
         message="أضفه إلى شاشتك الرئيسية لتبحث في كل المتاجر والمطاعم بضغطة."
         theme={SOUQ_PROMPT_THEME}
       />
+
+      {/* شريط التنقّل السفلي — يظهر على الموبايل وحده (souq.css) */}
+      <nav className="sq-nav" aria-label="تنقّل السوق">
+        <button
+          type="button"
+          aria-current={tab === 'products' && !q && !cat ? 'page' : undefined}
+          onClick={() => { navigate(gov ? `/souq/${gov}` : '/souq'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+        >
+          {tab === 'products' && !q && !cat ? <IoHome aria-hidden /> : <IoHomeOutline aria-hidden />}
+          <span>الرئيسية</span>
+        </button>
+        <button
+          type="button"
+          aria-current={tab === 'products' && (q || cat) ? 'page' : undefined}
+          onClick={() => { window.scrollTo({ top: 0, behavior: 'smooth' }); searchInput.current?.focus(); }}
+        >
+          <IoSearchOutline aria-hidden />
+          <span>بحث</span>
+        </button>
+        <button
+          type="button"
+          aria-current={tab === 'stores' && kind !== 'restaurant' ? 'page' : undefined}
+          onClick={() => { go({ tab: 'stores', type: '' }); window.scrollTo({ top: 0 }); }}
+        >
+          <IoStorefrontOutline aria-hidden />
+          <span>المتاجر</span>
+        </button>
+        <button
+          type="button"
+          aria-current={tab === 'stores' && kind === 'restaurant' ? 'page' : undefined}
+          onClick={() => { go({ tab: 'stores', type: 'restaurant' }); window.scrollTo({ top: 0 }); }}
+        >
+          <IoRestaurantOutline aria-hidden />
+          <span>المطاعم</span>
+        </button>
+      </nav>
     </div>
   );
 };

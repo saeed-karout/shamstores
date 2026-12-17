@@ -511,26 +511,361 @@
 .sq-tile > .sq-card {
   flex: 1;
 }
-/* فوق صورة المنتج، في الطرف المقابل لشارة الخصم */
+/* زرّ إضافةٍ دائري في أسفل البطاقة بجانب السعر — نمط تطبيقات التسوّق */
 .sq-add {
   position: absolute;
-  top: 8px;
-  inset-inline-end: 8px;
+  bottom: 10px;
+  inset-inline-end: 10px;
   z-index: 2;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 5px 10px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 800;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
   text-decoration: none;
-  background: var(--ss-lime);
-  color: var(--ss-forest-900);
+  background: var(--ss-forest-700);
+  color: #fff;
   box-shadow: var(--ss-shadow-md);
+  transition: transform 0.15s var(--ss-ease);
+}
+.sq-add:active {
+  transform: scale(0.92);
+}
+/* مكانٌ للزرّ الدائري كي لا يغطّي السعر */
+.sq-tile .sq-price {
+  padding-inline-end: 42px;
+  min-height: 36px;
+  align-items: center;
+}
+.sq-chip-ico {
+  display: inline-flex;
+  font-size: 15px;
+}
+
+/* شريط التنقّل السفلي: للموبايل وحده */
+.sq-nav {
+  display: none;
 }
 .sq-add:hover,
 .sq-add:focus-visible {
-  background: var(--ss-forest-900);
-  color: #fff;
+  background: var(--ss-lime);
+  color: var(--ss-forest-900);
+}
+
+/* ===== الموبايل: واجهة تطبيق تسوّق =====
+ *
+ * شريطٌ علويّ ثابت وبحثٌ مدمج بدل بطل الصفحة التسويقي، وأقسامٌ بأيقونات
+ * دائرية، وشريط فلترةٍ يلتصق أعلى الشاشة، وبطاقاتٌ بلا حدود، والمتاجر صفوف
+ * قائمة، وتنقّلٌ سفليّ ثابت. سطح المكتب لا يتغيّر.
+ */
+@media (max-width: 719px) {
+  .sq {
+    padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  }
+  .sq .ss-container {
+    padding-inline: 14px;
+  }
+
+  /* الشريط العلوي يبقى ظاهراً عند التمرير */
+  .sq-top {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    border-bottom: none;
+  }
+  .sq-top-inner {
+    height: 54px;
+  }
+  .sq-top .ss-btn-sm {
+    font-size: 12px;
+    padding: 6px 12px;
+    min-height: 32px;
+  }
+
+  /* البطل يصير ترحيباً قصيراً وحقل بحث */
+  .sq-hero {
+    background: var(--ss-forest-900);
+    padding: 4px 0 16px;
+    border-radius: 0 0 22px 22px;
+  }
+  .sq-hero .sq-eyebrow,
+  .sq-hero p {
+    display: none;
+  }
+  .sq-hero h1 {
+    font-size: 18px;
+    font-weight: 800;
+    margin: 0 0 12px;
+  }
+  .sq.is-searching .sq-hero h1 {
+    display: none;
+  }
+  .sq-search {
+    grid-template-columns: minmax(0, 1fr) 108px auto;
+    gap: 0;
+    border-radius: 14px;
+    padding: 4px;
+    box-shadow: none;
+  }
+  .sq-search-field {
+    padding-inline: 8px;
+  }
+  .sq-search input {
+    font-size: 15px;
+    min-height: 42px;
+  }
+  .sq-search-gov {
+    border-inline-start: 1px solid var(--ss-line);
+    padding-inline: 6px;
+  }
+  .sq-search-gov svg {
+    display: none;
+  }
+  .sq-search select {
+    font-size: 12.5px;
+    min-height: 42px;
+  }
+  .sq-search .ss-btn {
+    min-height: 42px;
+    padding: 0 14px;
+    border-radius: 10px;
+    font-size: 14px;
+  }
+
+  /* الأقسام: دوائر بأيقونات تُمرَّر أفقياً */
+  .sq-chips {
+    gap: 2px;
+    padding: 14px 0 2px;
+    margin-inline: -14px;
+    padding-inline: 14px;
+  }
+  .sq-chips .sq-chip {
+    flex-direction: column;
+    gap: 6px;
+    width: 70px;
+    padding: 0;
+    border: none;
+    background: none;
+    border-radius: 0;
+    font-size: 11.5px;
+    font-weight: 700;
+    line-height: 1.35;
+    text-align: center;
+    white-space: normal;
+    color: var(--ss-ink-2);
+  }
+  .sq-chips .sq-chip-ico {
+    width: 52px;
+    height: 52px;
+    border-radius: 18px;
+    display: grid;
+    place-items: center;
+    font-size: 23px;
+    background: var(--ss-white);
+    color: var(--ss-forest-700);
+    box-shadow: 0 1px 3px rgba(4, 42, 30, 0.08);
+    transition: background 0.2s, color 0.2s;
+  }
+  .sq-chips .sq-chip[aria-pressed='true'] {
+    background: none;
+    color: var(--ss-forest-700);
+    font-weight: 900;
+  }
+  .sq-chips .sq-chip[aria-pressed='true'] .sq-chip-ico {
+    background: var(--ss-forest-700);
+    color: #fff;
+  }
+  .sq-chips .sq-chip small {
+    display: none;
+  }
+
+  /* التبويبات والفلاتر تلتصق تحت الشريط العلوي */
+  .sq-bar {
+    position: sticky;
+    top: 54px;
+    z-index: 20;
+    background: var(--ss-paper);
+    margin: 6px -14px 10px;
+    padding: 8px 14px;
+    gap: 8px;
+  }
+  .sq-bar > .sq-tabs:first-child {
+    width: 100%;
+  }
+  .sq-bar > .sq-tabs:first-child .sq-tab {
+    flex: 1;
+  }
+  .sq-tab {
+    padding: 8px 10px;
+    font-size: 13.5px;
+  }
+  .sq-tools {
+    width: 100%;
+    flex-wrap: nowrap;
+  }
+  .sq-note {
+    flex: 1;
+    min-width: 0;
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .sq-tools .sq-chip {
+    padding: 6px 11px;
+    font-size: 12.5px;
+  }
+
+  /* بطاقات المنتجات: بلا حدود، صورةٌ مدوّرة داخل البطاقة */
+  .sq-grid {
+    gap: 10px;
+  }
+  .sq-card {
+    border: none;
+    border-radius: 16px;
+    box-shadow: 0 1px 3px rgba(4, 42, 30, 0.07);
+  }
+  .sq-card:hover {
+    transform: none;
+  }
+  .sq-media {
+    margin: 6px 6px 0;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .sq-body {
+    padding: 8px 10px 10px;
+    gap: 4px;
+  }
+  .sq-name {
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .sq-seller {
+    border-top: none;
+    padding-top: 0;
+    font-size: 11.5px;
+  }
+  .sq-logo {
+    width: 18px;
+    height: 18px;
+  }
+  .sq-price strong {
+    font-size: 14.5px;
+    font-weight: 900;
+  }
+  .sq-price s {
+    font-size: 11.5px;
+  }
+  .sq-tile .sq-price {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+  .sq-add {
+    width: 34px;
+    height: 34px;
+  }
+  .sq-skel {
+    min-height: 220px;
+    border-radius: 16px;
+  }
+
+  /* المتاجر صفوف قائمة: شعارٌ بجانب الاسم والتفاصيل */
+  .sq-grid.is-stores {
+    gap: 8px;
+  }
+  .sq-grid.is-stores .sq-card {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+  }
+  .sq-grid.is-stores .sq-cover {
+    flex: 0 0 60px;
+    height: 60px;
+    background: none;
+  }
+  .sq-grid.is-stores .sq-cover > img:not(.sq-store-logo) {
+    display: none;
+  }
+  .sq-grid.is-stores .sq-cover .sq-store-logo {
+    position: static;
+    width: 60px;
+    height: 60px;
+    border: 1px solid var(--ss-line);
+    box-shadow: none;
+  }
+  .sq-grid.is-stores .sq-store-body {
+    padding: 0;
+    gap: 4px;
+    flex: 1;
+    min-width: 0;
+  }
+  .sq-grid.is-stores .sq-store-name {
+    font-size: 15px;
+  }
+  .sq-grid.is-stores .sq-store-name > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .sq-grid.is-stores .sq-meta {
+    font-size: 12px;
+    gap: 2px 10px;
+  }
+  .sq-grid.is-stores .sq-desc,
+  .sq-grid.is-stores .sq-visit {
+    display: none;
+  }
+
+  .sq-explain {
+    margin-top: 24px;
+  }
+  .sq-cta {
+    margin-bottom: 24px;
+    padding: 18px;
+  }
+
+  /* التنقّل السفلي */
+  .sq-nav {
+    position: fixed;
+    bottom: 0;
+    inset-inline: 0;
+    z-index: 40;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(10px);
+    border-top: 1px solid var(--ss-line);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .sq-nav button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 8px 0 9px;
+    border: none;
+    background: none;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ss-muted);
+    cursor: pointer;
+  }
+  .sq-nav button svg {
+    font-size: 22px;
+  }
+  .sq-nav button[aria-current='page'] {
+    color: var(--ss-forest-700);
+    font-weight: 900;
+  }
+}
+
+/* داخل التطبيق المثبَّت: المتسوّق لا يحتاج دعوة التجّار في الأعلى */
+@media (display-mode: standalone) {
+  .sq-top-actions {
+    display: none;
+  }
 }
