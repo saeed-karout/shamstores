@@ -77,6 +77,9 @@ const TrackOrder: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [driverLocation, setDriverLocation] = useState<{ lat: number; lng: number } | null>(null);
+  // تقييم ما اشتراه — يعمل للضيف أيضاً: الرابط نفسه إثبات أنه المشتري
+  const [reviewables, setReviewables] = useState<Array<{ productId: string; name: string; imageUrl: string | null; myRating: number | null }>>([]);
+  const [savingProduct, setSavingProduct] = useState<string | null>(null);
 
   useEffect(() => {
     if (orderId) {
@@ -85,6 +88,32 @@ const TrackOrder: React.FC = () => {
       return () => clearInterval(interval);
     }
   }, [orderId]);
+
+  // تُجلب مرّةً حين يصير الطلب مُسلَّماً، لا مع كل تحديثٍ دوريّ
+  useEffect(() => {
+    if (!orderId || order?.status !== 'delivered') return;
+    api
+      .get(`/orders/${orderId}/track/reviewable`)
+      // العميل يفكّ `{ success, data }` أحياناً ويتركه أحياناً — يُقبل الشكلان
+      .then((response: any) => {
+        const list = Array.isArray(response) ? response : response?.data;
+        setReviewables(Array.isArray(list) ? list : []);
+      })
+      .catch(() => setReviewables([]));
+  }, [orderId, order?.status]);
+
+  const rateProduct = async (productId: string, rating: number) => {
+    setSavingProduct(productId);
+    try {
+      await api.post(`/orders/${orderId}/track/reviewable/${productId}`, { rating });
+      setReviewables((list) => list.map((item) => (item.productId === productId ? { ...item, myRating: rating } : item)));
+      toast.success(t('شكراً لتقييمك'));
+    } catch (err: any) {
+      toast.error(err?.response?.data?.error || t('تعذّر حفظ التقييم'));
+    } finally {
+      setSavingProduct(null);
+    }
+  };
 
   useEffect(() => {
     if (order?.assignedDriver?.id && (order.status === 'processing' || order.status === 'shipped')) {
@@ -408,6 +437,52 @@ const TrackOrder: React.FC = () => {
 
         {/* الهدية والعربون والأقساط والمعاينة */}
         <TrackPaymentInfo order={order} t={t} colors={C} />
+
+        {/* تقييم المنتجات بعد التسليم — منتجات المتجر فقط، وأطباق المطعم لا تُقيَّم هنا */}
+        {order.status === 'delivered' && reviewables.length > 0 && (
+          <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 16, padding: 24, marginBottom: 24 }}>
+            <h2 style={{ color: C.text, fontWeight: 700, fontSize: 18, marginBottom: 4 }}>{t('قيّم ما اشتريت')}</h2>
+            <p style={{ color: C.muted, fontSize: 13, marginBottom: 16, lineHeight: 1.7 }}>
+              {t('رأيك يظهر لمن يفكّر بشراء نفس المنتج. يُحفظ فور اختيارك.')}
+            </p>
+            <div style={{ display: 'grid', gap: 12 }}>
+              {reviewables.map((item) => (
+                <div
+                  key={item.productId}
+                  style={{ display: 'flex', alignItems: 'center', gap: 10, opacity: savingProduct === item.productId ? 0.6 : 1 }}
+                >
+                  {item.imageUrl ? (
+                    <img src={getImageUrl(item.imageUrl)} alt="" style={{ width: 40, height: 40, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }} />
+                  ) : (
+                    <span style={{ width: 40, height: 40, borderRadius: 8, background: C.surf, flexShrink: 0 }} />
+                  )}
+                  <span style={{ flex: 1, minWidth: 0, color: C.text, fontSize: 14 }}>{item.name}</span>
+                  <span style={{ display: 'inline-flex', gap: 2, flexShrink: 0 }} role="radiogroup" aria-label={item.name}>
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <button
+                        key={n}
+                        type="button"
+                        role="radio"
+                        aria-checked={item.myRating === n}
+                        aria-label={`${n} / 5`}
+                        disabled={savingProduct === item.productId}
+                        onClick={() => rateProduct(item.productId, n)}
+                        style={{
+                          background: 'none', border: 'none', padding: 2, cursor: 'pointer',
+                          fontSize: 22, lineHeight: 1,
+                          color: item.myRating && n <= item.myRating ? '#FBBF24' : C.muted,
+                          opacity: item.myRating && n <= item.myRating ? 1 : 0.45
+                        }}
+                      >
+                        ★
+                      </button>
+                    ))}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Dates */}
         <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 16, padding: 24 }}>

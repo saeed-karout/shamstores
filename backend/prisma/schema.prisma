@@ -979,8 +979,11 @@ model Product {
 model ProductReview {
   id        String @id @default(cuid())
   productId String @map("product_id")
-  /// المشتري. الطلبات الضيفية بلا حساب لا تُقيَّم — لا سبيل للتحقّق منها.
-  userId    String @map("user_id")
+  /// المشتري إن كان له حساب. الضيف يقيّم عبر رابط تتبّع طلبه (المعرّف
+  /// الطويل سرٌّ لا يعرفه إلا من طلب) فيبقى هذا فارغاً.
+  userId    String? @map("user_id")
+  /// اسم الضيف الأول من الطلب — يُعرض مكان اسم الحساب
+  authorName String? @map("author_name") @db.VarChar(60)
   /// الطلب الذي اشتُري فيه — إثبات الشراء
   orderId   String @map("order_id")
 
@@ -994,7 +997,7 @@ model ProductReview {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
-  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user    User?   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([orderId, productId])
   @@index([productId, isHidden, createdAt])

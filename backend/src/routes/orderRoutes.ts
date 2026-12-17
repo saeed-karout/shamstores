@@ -16,7 +16,8 @@ import {
 import { authenticate, authorizeOwner, authorize, requireStaffPermission } from '../middleware/auth';
 import { checkPlanFeature } from '../middleware/checkPlan';
 import { rateOrder } from '../controllers/deliveryController';
-import { getReviewableItems, submitReview } from '../controllers/productReviewController';
+import { getReviewableItems, submitReview, getReviewableByLink, submitReviewByLink } from '../controllers/productReviewController';
+import rateLimit from 'express-rate-limit';
 import { exportOrders } from '../controllers/orderCsvController';
 import { getPublicOrderTracking } from '../controllers/checkoutController';
 
@@ -38,6 +39,17 @@ router.post('/', createOrder);
  * @access  Public
  */
 router.get('/:orderId/track', getPublicOrderTracking);
+
+// تقييم الضيف من صفحة التتبّع — حامل الرابط هو المشتري (productReviewController)
+const linkReviewLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 40,
+  standardHeaders: false,
+  legacyHeaders: false,
+  message: { success: false, error: 'محاولات كثيرة — انتظر قليلاً' }
+});
+router.get('/:orderId/track/reviewable', getReviewableByLink);
+router.post('/:orderId/track/reviewable/:productId', linkReviewLimiter, submitReviewByLink);
 
 // ==================== المسارات الخاصة ====================
 

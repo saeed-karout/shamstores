@@ -40,6 +40,74 @@ const recomputeProductRating = async (productId: string): Promise<void> => {
   });
 };
 
+/** الطلب كما يلزم التقييم: مسلَّمٌ، بمنتجاته، وبمن طلبه */
+const findDeliveredOrder = (where: Record<string, unknown>) =>
+  prisma.order.findFirst({
+    where: { ...where, status: { in: [...DELIVERED] } },
+    select: {
+      id: true,
+      createdBy: true,
+      customerName: true,
+      items: {
+        where: { productId: { not: null } },
+        select: { productId: true, product: { select: { name: true, imageUrl: true } } }
+      }
+    }
+  });
+
+type DeliveredOrder = NonNullable<Awaited<ReturnType<typeof findDeliveredOrder>>>;
+
+const reviewableOf = async (order: DeliveredOrder) => {
+  const already = await prisma.productReview.findMany({
+    where: { orderId: order.id },
+    select: { productId: true, rating: true }
+  });
+  const ratedIds = new Map(already.map((r) => [r.productId, r.rating]));
+
+  // منتجات مكرّرة في الطلب تُعرض مرّةً واحدة
+  const seen = new Set<string>();
+  return order.items
+    .filter((item) => item.productId && !seen.has(item.productId) && seen.add(item.productId))
+    .map((item) => ({
+      productId: item.productId as string,
+      name: item.product?.name || 'منتج',
+      imageUrl: item.product?.imageUrl || null,
+      myRating: ratedIds.get(item.productId as string) ?? null
+    }));
+};
+
+const readRating = (body: any): { rating: number; comment: string | null } | null => {
+  const rating = Number(body?.rating);
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) return null;
+  const comment = typeof body?.comment === 'string' ? body.comment.trim().slice(0, 1000) || null : null;
+  return { rating, comment };
+};
+
+/**
+ * يحفظ التقييم بعد إثبات الشراء: الطلب مُسلَّم ويحوي المنتج.
+ *
+ * `upsert` لا `create`: الزبون قد يريد تعديل تقييمه، والقيد المركّب يجعل
+ * المحاولة الثانية ترتدّ بخطأ قاعدة بيانات غامض.
+ */
+const saveReview = async (
+  order: DeliveredOrder,
+  productId: string,
+  input: { rating: number; comment: string | null },
+  author: { userId: string | null; authorName: string | null }
+): Promise<boolean> => {
+  if (!order.items.some((item) => item.productId === productId)) return false;
+  await prisma.productReview.upsert({
+    where: { orderId_productId: { orderId: order.id, productId } },
+    update: { rating: input.rating, comment: input.comment },
+    create: { orderId: order.id, productId, rating: input.rating, comment: input.comment, ...author }
+  });
+  await recomputeProductRating(productId);
+  return true;
+};
+
+const firstName = (full: unknown): string | null =>
+  String(full || '').trim().split(/\s+/)[0]?.slice(0, 60) || null;
+
 /**
  * ما يحقّ للزبون تقييمه الآن.
  *
@@ -48,43 +116,12 @@ const recomputeProductRating = async (productId: string): Promise<void> => {
  */
 export const getReviewableItems = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
-    const userId = req.user?.id;
-    const { orderId } = req.params;
-
-    const order = await prisma.order.findFirst({
-      where: { id: orderId, createdBy: userId, status: { in: [...DELIVERED] } },
-      select: {
-        id: true,
-        items: {
-          where: { productId: { not: null } },
-          select: { productId: true, product: { select: { name: true, imageUrl: true } } }
-        }
-      }
-    });
-
+    const order = await findDeliveredOrder({ id: req.params.orderId, createdBy: req.user?.id });
     if (!order) {
       res.status(404).json({ success: false, error: 'الطلب غير موجود أو لم يُسلَّم بعد' });
       return;
     }
-
-    const already = await prisma.productReview.findMany({
-      where: { orderId: order.id },
-      select: { productId: true, rating: true }
-    });
-    const ratedIds = new Map(already.map((r) => [r.productId, r.rating]));
-
-    // منتجات مكرّرة في الطلب تُعرض مرّةً واحدة
-    const seen = new Set<string>();
-    const items = order.items
-      .filter((item) => item.productId && !seen.has(item.productId) && seen.add(item.productId))
-      .map((item) => ({
-        productId: item.productId as string,
-        name: item.product?.name || 'منتج',
-        imageUrl: item.product?.imageUrl || null,
-        myRating: ratedIds.get(item.productId as string) ?? null
-      }));
-
-    res.json({ success: true, data: items });
+    res.json({ success: true, data: await reviewableOf(order) });
   } catch (error) {
     console.error('getReviewableItems failed:', error);
     res.status(500).json({ success: false, error: 'تعذّر جلب المنتجات القابلة للتقييم' });
@@ -94,45 +131,78 @@ export const getReviewableItems = async (req: AuthRequest, res: Response): Promi
 /** الزبون يقيّم منتجاً اشتراه في طلبٍ مسلَّم */
 export const submitReview = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
-    const userId = req.user?.id;
-    const { orderId, productId } = req.params;
-    const rating = Number(req.body?.rating);
-    const comment = typeof req.body?.comment === 'string' ? req.body.comment.trim().slice(0, 1000) : null;
-
-    if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+    const input = readRating(req.body);
+    if (!input) {
       res.status(400).json({ success: false, error: 'التقييم يجب أن يكون بين 1 و 5' });
       return;
     }
-
-    // إثبات الشراء: الطلب له، ومُسلَّم، ويحوي هذا المنتج
-    const purchased = await prisma.order.findFirst({
-      where: {
-        id: orderId,
-        createdBy: userId,
-        status: { in: [...DELIVERED] },
-        items: { some: { productId } }
-      },
-      select: { id: true }
-    });
-
-    if (!purchased) {
+    const order = await findDeliveredOrder({ id: req.params.orderId, createdBy: req.user?.id });
+    const saved = order && (await saveReview(order, req.params.productId, input, {
+      userId: req.user!.id,
+      authorName: null
+    }));
+    if (!saved) {
       res.status(403).json({ success: false, error: 'لا يمكن تقييم منتج لم تشترِه' });
       return;
     }
-
-    // `upsert` لا `create`: الزبون قد يريد تعديل تقييمه، والقيد المركّب
-    // يجعل المحاولة الثانية ترتدّ بخطأ قاعدة بيانات غامض
-    await prisma.productReview.upsert({
-      where: { orderId_productId: { orderId, productId } },
-      update: { rating, comment },
-      create: { orderId, productId, userId: userId!, rating, comment }
-    });
-
-    await recomputeProductRating(productId);
-
     res.json({ success: true, message: 'شكراً لتقييمك' });
   } catch (error) {
     console.error('submitReview failed:', error);
+    res.status(500).json({ success: false, error: 'تعذّر حفظ التقييم' });
+  }
+};
+
+// ==================== التقييم عبر رابط التتبّع ====================
+//
+// معظم الطلبات من ضيوف بلا حساب، فكان التقييم مغلقاً أمام أغلب المشترين.
+// رابط التتبّع (`/track/<cuid>`) يصل الزبون وحده على واتساب، ومعرّفه الطويل
+// لا يُخمَّن — فحامله هو المشتري، كما تفترض صفحة التتبّع نفسها.
+//
+// **حدود الرابط:** طلبٌ مسلَّم خلال آخر 60 يوماً. رابطٌ قديم تسرّب لا يصلح
+// لكتابة تقييمات بعد شهور.
+
+const TRACKING_ID_RE = /^[a-z0-9]{20,40}$/i;
+const LINK_REVIEW_DAYS = 60;
+
+const linkOrderWhere = (orderId: string) => ({
+  id: orderId,
+  createdAt: { gte: new Date(Date.now() - LINK_REVIEW_DAYS * 86_400_000) }
+});
+
+export const getReviewableByLink = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const { orderId } = req.params;
+    const order = TRACKING_ID_RE.test(orderId) ? await findDeliveredOrder(linkOrderWhere(orderId)) : null;
+    // قائمة فارغة لا 404: الصفحة تسأل قبل التسليم أيضاً، وليس ذلك خطأً
+    res.set('Cache-Control', 'no-store');
+    res.json({ success: true, data: order ? await reviewableOf(order) : [] });
+  } catch (error) {
+    console.error('getReviewableByLink failed:', error);
+    res.status(500).json({ success: false, error: 'تعذّر جلب المنتجات القابلة للتقييم' });
+  }
+};
+
+export const submitReviewByLink = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const { orderId, productId } = req.params;
+    const input = readRating(req.body);
+    if (!input) {
+      res.status(400).json({ success: false, error: 'التقييم يجب أن يكون بين 1 و 5' });
+      return;
+    }
+    const order = TRACKING_ID_RE.test(orderId) ? await findDeliveredOrder(linkOrderWhere(orderId)) : null;
+    const saved = order && (await saveReview(order, productId, input, {
+      // طلبٌ لزبونٍ مسجَّل يبقى منسوباً لحسابه ولو قيّم من الرابط
+      userId: order.createdBy || null,
+      authorName: firstName(order.customerName)
+    }));
+    if (!saved) {
+      res.status(403).json({ success: false, error: 'لا يمكن تقييم هذا المنتج من هذا الطلب' });
+      return;
+    }
+    res.json({ success: true, message: 'شكراً لتقييمك' });
+  } catch (error) {
+    console.error('submitReviewByLink failed:', error);
     res.status(500).json({ success: false, error: 'تعذّر حفظ التقييم' });
   }
 };
@@ -153,6 +223,7 @@ export const getProductReviews = async (req: AuthRequest, res: Response): Promis
           rating: true,
           comment: true,
           createdAt: true,
+          authorName: true,
           user: { select: { name: true, avatarUrl: true } }
         }
       }),
@@ -183,7 +254,7 @@ export const getProductReviews = async (req: AuthRequest, res: Response): Promis
           comment: review.comment,
           createdAt: review.createdAt,
           // الاسم الأول وحده: مراجعةٌ عامّة لا تنشر اسم الزبون كاملاً
-          author: (review.user?.name || 'زبون').split(' ')[0],
+          author: (review.user?.name || review.authorName || 'زبون').split(' ')[0],
           avatarUrl: review.user?.avatarUrl || null
         }))
       }
@@ -252,6 +323,7 @@ export const getStoreReviews = async (req: AuthRequest, res: Response): Promise<
         isHidden: true,
         createdAt: true,
         product: { select: { id: true, name: true, imageUrl: true } },
+        authorName: true,
         user: { select: { name: true } }
       }
     });
@@ -266,6 +338,8 @@ export const getStoreReviews = async (req: AuthRequest, res: Response): Promise<
 export default {
   getReviewableItems,
   submitReview,
+  getReviewableByLink,
+  submitReviewByLink,
   getProductReviews,
   setReviewVisibility,
   getStoreReviews
