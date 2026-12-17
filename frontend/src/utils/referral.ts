@@ -90,3 +90,19 @@ export const clearRef = (businessId?: string | null): void => {
 };
 
 export default { captureRef, getRef, clearRef };
+
+/**
+ * وسم «سوق شام ستورز»: روابط السوق تحمل `?ref=souq`، فيُحفظ كأي رمز إحالة
+ * (ثلاثون يوماً لكل نشاط) — لكنه ليس مسوّقاً. عند الطلب يصير مصدرَ الطلب
+ * (`orderSource: 'souq'`) لا رمزَ إحالة، فيرى التاجر ما جلبه السوق.
+ */
+export const SOUQ_REF = 'SOUQ';
+
+export const isSouqRef = (code?: string | null): boolean => code === SOUQ_REF;
+
+/** ما يُضاف إلى جسم الطلب: مصدر السوق، أو رمز المسوّق، أو لا شيء */
+export const orderAttribution = (businessId?: string | null): { orderSource?: 'souq'; referralCode?: string } => {
+  const code = getRef(businessId);
+  if (!code) return {};
+  return isSouqRef(code) ? { orderSource: 'souq' } : { referralCode: code };
+};

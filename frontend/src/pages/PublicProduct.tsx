@@ -50,6 +50,8 @@ import ProductOptionsSheet, {
   OptionSelection
 } from '@/components/storefront/ProductOptionsSheet';
 import { track, setTrackScope } from '@/services/track';
+import { captureRef, isSouqRef } from '@/utils/referral';
+import api from '@/services/api';
 import { activatePixels } from '@/services/pixels';
 import { localized } from '@/utils/localized';
 import BusinessStatusIndicators from '@/components/storefront/BusinessStatusIndicators';
@@ -288,6 +290,16 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
     return stop;
   }, [store, product, language.pick]);
 
+  // وسم السوق أو رمز المسوّق قد يهبط على صفحة المنتج مباشرةً (روابط السوق
+  // كلّها إلى صفحات المنتجات) — يُلتقط هنا كما في واجهة المتجر، وإلا ضاع
+  // عند أوّل تنقّل ولم يُنسب الطلب إلى من جلبه
+  useEffect(() => {
+    const id = (store as any)?.id;
+    if (!id) return;
+    const code = captureRef(id);
+    if (code && !isSouqRef(code)) api.post('/affiliate/track', { code }).catch(() => undefined);
+  }, [(store as any)?.id]);
+
   const actualProductId = productIdParam || paramProductId;
   const actualSlug = slug || propStoreData?.slug || '';
   const [reloadKey, setReloadKey] = useState(0);
@@ -470,6 +482,25 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
     setAddedToCart(true);
     setTimeout(() => setAddedToCart(false), 2000);
   };
+
+  /**
+   * «للسلّة» من السوق: الرابط يحمل `add=1`، فيُضاف المنتج حين يكتمل تحميله
+   * — مرّةً واحدة، ثم يُزال المعامل كي لا يعيد التحديثُ الإضافة. المنتج
+   * بخيارات يفتح لوحها (`handleAddToCart` نفسه)، والنافد يقول ذلك.
+   */
+  const souqAddDone = useRef(false);
+  useEffect(() => {
+    if (souqAddDone.current || !product || !(store as any)?.id) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('add') !== '1') return;
+    souqAddDone.current = true;
+    params.delete('add');
+    const query = params.toString();
+    window.history.replaceState({}, '', window.location.pathname + (query ? `?${query}` : '') + window.location.hash);
+    // تأكيد الإضافة يظهره `handleAddToCart` نفسه — لا رسالة ثانية هنا
+    handleAddToCart();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [product, store]);
 
   /** يُضيف بعد اختيار الخيارات، ويحوّل الاختيار إلى size/addons */
   const confirmOptions = (result: OptionsResult) => {

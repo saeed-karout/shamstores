@@ -24,7 +24,8 @@ import {
   findOrderByIdempotencyKey,
   webIdempotencyKey,
   OrderStockConflictError,
-  CouponExhaustedError
+  CouponExhaustedError,
+  resolveWebOrderSource
 } from '../services/orderPlacement.service';
 
 // ==================== دوال مساعدة ====================
@@ -330,7 +331,6 @@ export const createOrder = async (req: AuthRequest, res: Response): Promise<void
       tableId, customerName: rawCustomerName, customerPhone: rawCustomerPhone,
       items: orderItemsData, notes, paymentMethod = 'cash',
       subtotal, couponCode, discountAmount, total,
-      orderSource = 'restaurant',
       storeId: providedStoreId,
       restaurantId: providedRestaurantId,
       orderType = 'dine_in',
@@ -762,7 +762,10 @@ export const createOrder = async (req: AuthRequest, res: Response): Promise<void
       deliveryLng: deliveryLng || null,
       deliveryFee: finalDeliveryFee,
       deliveryDistance: finalDeliveryDistance,
-      orderSource: orderSource,
+      // ⚠️ المصدر لا يُقبل حرّاً من الزبون. كان `orderSource: 'pos'` في جسم
+      // طلبٍ عامّ يُخرجه من حصّة الطلبات الشهرية (orderQuota.service يستثني
+      // الكاشير). المقبول وسمان معروفان، وما عداهما نوعُ النشاط.
+      orderSource: resolveWebOrderSource(req.body?.orderSource, storeId ? 'store' : 'restaurant'),
       status: 'pending',
       // النقد وشام كاش كلاهما يُحصَّل خارج النظام: النقد عند التسليم،
       // وشام كاش تحويل يدوي إلى محفظة التاجر. وضعهما «مدفوعاً» تلقائياً

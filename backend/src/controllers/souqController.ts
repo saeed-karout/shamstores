@@ -5,7 +5,7 @@
 
 import { Request, Response } from 'express';
 import { AuthRequest } from '../types';
-import souq, { SouqKind, SouqListingError } from '../services/souq.service';
+import souq, { SouqKind, SouqListingError, refineCards, isSouqSort, souqOrderStats } from '../services/souq.service';
 import { isGovernorate } from '../config/syria';
 import { isSouqCategory } from '../config/souq';
 
@@ -71,7 +71,12 @@ export const searchSouqProducts = async (req: Request, res: Response): Promise<v
     const { limit, page, offset } = pageOf(req);
     const { governorate, category } = filtersOf(req);
     const q = String(req.query.q || '').trim();
-    const { items, capped } = await souq.searchSouqProducts({ q, governorate, category });
+    const { items: found, capped } = await souq.searchSouqProducts({ q, governorate, category });
+    // فلترةٌ وترتيب فوق نتائج الذاكرة — services/souq.service.ts refineCards
+    const items = refineCards(found, {
+      inStock: req.query.inStock === '1' || req.query.inStock === 'true',
+      sort: isSouqSort(req.query.sort) ? req.query.sort : 'relevance'
+    });
     cachePublic(res, 60);
     res.json({
       success: true,
@@ -111,7 +116,9 @@ export const getMyListing = async (req: AuthRequest, res: Response): Promise<voi
       res.status(404).json({ success: false, error: 'النشاط غير موجود' });
       return;
     }
-    res.json({ success: true, data: { ...listing, type: business.type, ...souq.souqMeta() } });
+    // الإحصاء إضافة: تعطّله لا يُسقط صفحة الإعداد
+    const stats = await souqOrderStats(business.id, business.type).catch(() => null);
+    res.json({ success: true, data: { ...listing, type: business.type, stats, ...souq.souqMeta() } });
   } catch (error) {
     console.error('getMyListing failed:', error);
     res.status(500).json({ success: false, error: 'تعذّر جلب إعداد السوق' });

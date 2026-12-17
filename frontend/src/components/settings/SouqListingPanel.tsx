@@ -27,6 +27,8 @@ interface Listing {
   visible: boolean;
   rank: number | null;
   type: 'store' | 'restaurant';
+  /** طلبات جاءت من السوق في آخر ثلاثين يوماً — null إن تعذّر حسابها */
+  stats?: { orders30d: number; sales30d: number } | null;
   governorates?: Array<{ code: string; name: string }>;
   categories?: Array<{ code: string; name: string; kinds: Array<'store' | 'restaurant'> }>;
 }
@@ -118,6 +120,20 @@ const SouqListingPanel: React.FC<Props> = ({ canEdit = true, colors: C }) => {
         دليلٌ عامّ يبحث فيه الزبائن عن المنتجات والمتاجر حسب المحافظة، ثمّ ينتقلون إلى واجهتك ليطلبوا منك مباشرةً.
         {data && !data.paid && ' الخطط المدفوعة تحصل على أولوية في الترتيب.'}
       </p>
+
+      {/* ما جلبه السوق فعلاً — الطلبات التي وصل أصحابها من رابط السوق */}
+      {data?.stats && (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
+          <div style={{ background: C.surf, border: `1px solid ${C.border}`, borderRadius: 10, padding: '10px 14px', minWidth: 150 }}>
+            <div style={{ color: C.muted, fontSize: 12 }}>طلبات من السوق · آخر 30 يوماً</div>
+            <div style={{ color: C.text, fontSize: 20, fontWeight: 800 }}>{data.stats.orders30d.toLocaleString('ar')}</div>
+          </div>
+          <div style={{ background: C.surf, border: `1px solid ${C.border}`, borderRadius: 10, padding: '10px 14px', minWidth: 150 }}>
+            <div style={{ color: C.muted, fontSize: 12 }}>قيمتها</div>
+            <div style={{ color: C.text, fontSize: 20, fontWeight: 800 }}>{data.stats.sales30d.toLocaleString('ar')} ل.س</div>
+          </div>
+        </div>
+      )}
 
       <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: canEdit ? 'pointer' : 'default', marginBottom: 14 }}>
         <input

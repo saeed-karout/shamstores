@@ -79,7 +79,7 @@ import { sd } from '@/utils/storefrontDesign';
 import { StorefrontDesignProvider } from '@/utils/storefrontDesignContext';
 import { formatPrice } from '@/utils/currency';
 import useDisplayCurrency from '@/hooks/useDisplayCurrency';
-import { captureRef, getRef, clearRef } from '@/utils/referral';
+import { captureRef, clearRef, isSouqRef, orderAttribution } from '@/utils/referral';
 import LocaleSwitcher from '@/components/storefront/LocaleSwitcher';
 import useStorefrontLanguage from '@/hooks/useStorefrontLanguage';
 import { calculateDistance } from '@/utils/distance';
@@ -284,7 +284,8 @@ const StorePublicMenu: React.FC<StorePublicMenuProps> = ({
     if (!id) return;
     const code = captureRef(id);
     // الزيارة تُسجَّل مرّةً عند الالتقاط لا مع كل تحميل صفحة
-    if (code) api.post('/affiliate/track', { code }).catch(() => undefined);
+    // وسم السوق ليس مسوّقاً — لا نقرة إحالة له
+    if (code && !isSouqRef(code)) api.post('/affiliate/track', { code }).catch(() => undefined);
   }, [(store as any)?.id]);
 
   // ---------- تحميل البيانات ----------
@@ -1029,7 +1030,8 @@ const StorePublicMenu: React.FC<StorePublicMenuProps> = ({
         // الخادم يُعيد حسابها من المحافظة ولا يثق بما نرسله — هذه للعرض
         governorate: orderType === 'delivery' ? governorate || null : null,
         // يُتجاهَل بصمت إن كان منتهياً أو لنشاطٍ آخر — الخادم يتحقّق
-        referralCode: getRef((store as any)?.id) || undefined,
+        // من وصل من السوق: مصدر الطلب `souq`؛ وإلا رمز المسوّق إن وُجد
+        ...orderAttribution((store as any)?.id),
         // يغلب حقول العنوان أعلاه حين تكون المناطق مضبوطة
         ...(orderType === 'delivery' && deliveryAddr.enabled ? deliveryAddr.payload : {}),
         // هدية المغترب — الخادم يتحقّق ويحسب؛ العربون لا يُرسَل بل يُحسب هناك

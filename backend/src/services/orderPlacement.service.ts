@@ -34,6 +34,14 @@ export const webIdempotencyKey = (raw: unknown): string | null => {
   return WEB_IDEMPOTENCY_RE.test(value) ? `w_${value}` : null;
 };
 
+/**
+ * مصدر الطلب الإلكتروني — لا يُقبل حرّاً: `pos` من زبونٍ يُخرج طلبه من حصّة
+ * الطلبات الشهرية (orderQuota.service يستثني الكاشير). المقبول: `souq` حين وصل الزبون من السوق (تقرؤه لوحة التاجر
+ * وإحصاء السوق)، و`mobile` لتطبيق، وإلا نوع النشاط.
+ */
+export const resolveWebOrderSource = (raw: unknown, businessType: 'store' | 'restaurant'): string =>
+  raw === 'souq' || raw === 'mobile' ? raw : businessType;
+
 export interface PlacementLine {
   menuItemId: string | null;
   productId: string | null;

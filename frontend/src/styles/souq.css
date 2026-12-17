@@ -486,3 +486,51 @@
   color: var(--ss-on-dark-muted);
   font-size: 14px;
 }
+
+/* ===== أدوات النتائج وزرّ «للسلّة» ===== */
+.sq-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sq-sort {
+  font: inherit;
+  font-size: 13px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--ss-line);
+  background: var(--ss-white);
+  color: inherit;
+}
+.sq-tile {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+.sq-tile > .sq-card {
+  flex: 1;
+}
+/* فوق صورة المنتج، في الطرف المقابل لشارة الخصم */
+.sq-add {
+  position: absolute;
+  top: 8px;
+  inset-inline-end: 8px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  text-decoration: none;
+  background: var(--ss-lime);
+  color: var(--ss-forest-900);
+  box-shadow: var(--ss-shadow-md);
+}
+.sq-add:hover,
+.sq-add:focus-visible {
+  background: var(--ss-forest-900);
+  color: #fff;
+}

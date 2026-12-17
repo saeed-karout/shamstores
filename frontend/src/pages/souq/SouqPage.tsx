@@ -17,7 +17,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Helmet } from 'react-helmet-async';
 import {
   IoSearch, IoLocationOutline, IoStorefront, IoRestaurant, IoCheckmarkCircle, IoStar,
-  IoArrowBack, IoCubeOutline, IoImageOutline
+  IoArrowBack, IoCubeOutline, IoImageOutline, IoCartOutline
 } from 'react-icons/io5';
 import api from '@/services/api';
 import '@/styles/brand.css';
@@ -115,6 +115,18 @@ const productHref = (p: ProductCard): string => {
   return withRef(isLocal() ? `/${b.slug}/item/${p.id}` : `https://${APP_DOMAIN}/${b.slug}/item/${p.id}`);
 };
 
+/**
+ * «أضف إلى السلّة» من السوق: صفحة المنتج في **متجر التاجر نفسه** مع
+ * `add=1`، فتضيفه هناك إلى سلّته (pages/PublicProduct.tsx).
+ *
+ * لماذا لا سلّة في السوق نفسه: السلّة محفوظة لكل نطاق، والمتجر على نطاقه
+ * الفرعي أو الخاص — ما يُضاف هنا لا يراه المتجر. ولماذا للمنتجات وحدها:
+ * صفحة الصنف المستقلّة للمطاعم على نطاق المنصّة لا المطعم، فالإضافة منها
+ * لا تبلغ سلّة الطلب.
+ */
+const canAddFromSouq = (p: ProductCard) => p.kind === 'product' && !p.soldOut && !p.comingSoon;
+const addHref = (p: ProductCard) => `${productHref(p)}&add=1`;
+
 const img = (url?: string | null) => (url ? getImageUrl(sizedImage(url, 'md')) : '');
 const discount = (p: ProductCard) =>
   p.originalPrice && p.originalPrice > p.price ? Math.round((1 - p.price / p.originalPrice) * 100) : 0;
@@ -124,6 +136,12 @@ const discount = (p: ProductCard) =>
 const ProductTile: React.FC<{ p: ProductCard }> = ({ p }) => {
   const off = discount(p);
   return (
+    <div className="sq-tile">
+    {canAddFromSouq(p) && (
+      <a className="sq-add" href={addHref(p)} aria-label={`أضف ${p.name} إلى سلّة ${p.business.name}`}>
+        <IoCartOutline size={15} aria-hidden /> للسلّة
+      </a>
+    )}
     <a className="sq-card" href={productHref(p)}>
       <div className={`sq-media ${p.soldOut ? 'is-dim' : ''}`}>
         {p.image ? <img src={img(p.image)} alt={p.name} loading="lazy" decoding="async" /> : <IoImageOutline size={34} aria-hidden />}
@@ -149,6 +167,7 @@ const ProductTile: React.FC<{ p: ProductCard }> = ({ p }) => {
         </div>
       </div>
     </a>
+    </div>
   );
 };
 
@@ -201,6 +220,8 @@ const SouqPage: React.FC = () => {
   const cat = search.get('cat') || '';
   const tab: Tab = search.get('tab') === 'stores' ? 'stores' : 'products';
   const kind = search.get('type') === 'store' || search.get('type') === 'restaurant' ? search.get('type')! : '';
+  const inStock = search.get('instock') === '1';
+  const sort = search.get('sort') === 'price_asc' || search.get('sort') === 'price_desc' ? search.get('sort')! : '';
 
   const [draft, setDraft] = useState(q);
   useEffect(() => setDraft(q), [q]);
@@ -216,19 +237,21 @@ const SouqPage: React.FC = () => {
 
   /** يبني الرابط بالحالة الجديدة — المحافظة في المسار والباقي في الاستعلام */
   const go = useCallback(
-    (next: Partial<{ gov: string; q: string; cat: string; tab: Tab; type: string }>) => {
-      const state = { gov, q, cat, tab, type: kind, ...next };
+    (next: Partial<{ gov: string; q: string; cat: string; tab: Tab; type: string; instock: boolean; sort: string }>) => {
+      const state = { gov, q, cat, tab, type: kind, instock: inStock, sort, ...next };
       const qs = new URLSearchParams();
       if (state.q) qs.set('q', state.q);
       if (state.cat) qs.set('cat', state.cat);
       if (state.tab === 'stores') qs.set('tab', 'stores');
       if (state.type) qs.set('type', state.type);
+      if (state.instock) qs.set('instock', '1');
+      if (state.sort) qs.set('sort', state.sort);
       const path = state.gov ? `/souq/${state.gov}` : '/souq';
       const query = qs.toString();
       if (state.gov === gov) setSearch(qs, { replace: false });
       else navigate(query ? `${path}?${query}` : path);
     },
-    [gov, q, cat, tab, kind, navigate, setSearch]
+    [gov, q, cat, tab, kind, inStock, sort, navigate, setSearch]
   );
 
   // حارسٌ من ردٍّ متأخّر يكتب فوق ردٍّ أحدث حين يبدّل الزبون الفلتر بسرعة
@@ -260,7 +283,8 @@ const SouqPage: React.FC = () => {
       setLoading((l) => ({ ...l, products: page === 1, more: page > 1 }));
       try {
         const data = await api.get<any>('/souq/products', {
-          gov: gov || undefined, cat: cat || undefined, q: q || undefined, page, limit: PAGE_SIZE
+          gov: gov || undefined, cat: cat || undefined, q: q || undefined, page, limit: PAGE_SIZE,
+          inStock: inStock ? '1' : undefined, sort: sort || undefined
         });
         if (id !== productsReq.current) return;
         setProducts((prev) => (page > 1 && prev ? { ...data, items: [...prev.items, ...data.items] } : data));
@@ -270,7 +294,7 @@ const SouqPage: React.FC = () => {
         if (id === productsReq.current) setLoading((l) => ({ ...l, products: false, more: false }));
       }
     },
-    [gov, cat, q]
+    [gov, cat, q, inStock, sort]
   );
 
   // المتاجر تُحمَّل دائماً (عدّادات الفلاتر منها)، والمنتجات حين تبويبها ظاهر
@@ -384,9 +408,24 @@ const SouqPage: React.FC = () => {
               ))}
             </div>
           ) : (
-            <span className="sq-note">
-              {products?.mode === 'popular' ? 'الأكثر طلباً الآن — ابحث لترى الكل' : products ? `${products.total} نتيجة` : ''}
-            </span>
+            <div className="sq-tools">
+              <span className="sq-note">
+                {products?.mode === 'popular' ? 'الأكثر طلباً الآن — ابحث لترى الكل' : products ? `${products.total} نتيجة` : ''}
+              </span>
+              <button className="sq-chip" aria-pressed={inStock} onClick={() => go({ instock: !inStock })}>
+                المتوفّر فقط
+              </button>
+              <select
+                className="sq-sort"
+                aria-label="ترتيب النتائج"
+                value={sort}
+                onChange={(e) => go({ sort: e.target.value })}
+              >
+                <option value="">الأنسب</option>
+                <option value="price_asc">الأرخص أولاً</option>
+                <option value="price_desc">الأغلى أولاً</option>
+              </select>
+            </div>
           )}
         </div>
 

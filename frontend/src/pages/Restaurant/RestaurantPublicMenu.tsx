@@ -52,7 +52,7 @@ import { StorefrontDesignProvider } from '@/utils/storefrontDesignContext';
 import { sd } from '@/utils/storefrontDesign';
 import { formatPrice } from '@/utils/currency';
 import useDisplayCurrency from '@/hooks/useDisplayCurrency';
-import { captureRef, getRef, clearRef } from '@/utils/referral';
+import { captureRef, clearRef, isSouqRef, orderAttribution } from '@/utils/referral';
 import LocaleSwitcher from '@/components/storefront/LocaleSwitcher';
 import useCatalogSearch from '@/hooks/useCatalogSearch';
 import useStorefrontLanguage from '@/hooks/useStorefrontLanguage';
@@ -287,7 +287,8 @@ const RestaurantPublicMenu: React.FC<RestaurantPublicMenuProps> = ({
     if (!id) return;
     const code = captureRef(id);
     // الزيارة تُسجَّل مرّةً عند الالتقاط لا مع كل تحميل صفحة
-    if (code) api.post('/affiliate/track', { code }).catch(() => undefined);
+    // وسم السوق ليس مسوّقاً — لا نقرة إحالة له
+    if (code && !isSouqRef(code)) api.post('/affiliate/track', { code }).catch(() => undefined);
   }, [(restaurant as any)?.id]);
 
   // ---------- تحميل البيانات ----------
@@ -639,7 +640,8 @@ const RestaurantPublicMenu: React.FC<RestaurantPublicMenuProps> = ({
         paymentMethod: (restaurant as any)?.paymentOptions?.methods?.includes(paymentMethod) ? paymentMethod : 'cash',
         orderType,
         // يُتجاهَل بصمت إن كان منتهياً أو لنشاطٍ آخر — الخادم يتحقّق
-        referralCode: getRef((restaurant as any)?.id) || undefined,
+        // من وصل من السوق: مصدر الطلب `souq`؛ وإلا رمز المسوّق إن وُجد
+        ...orderAttribution((restaurant as any)?.id),
         ...(orderType === 'delivery' && deliveryAddr.enabled ? deliveryAddr.payload : {}),
         // هدية المغترب — الخادم يتحقّق منها
         ...checkoutExtras.payload

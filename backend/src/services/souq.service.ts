@@ -534,6 +534,33 @@ const runPopular = async (eligible: SouqBusiness[]): Promise<SouqProductCard[]> 
   return rankCards(rows);
 };
 
+export type SouqSort = 'relevance' | 'price_asc' | 'price_desc';
+
+export interface CardRefinement {
+  /** المتوفّر فقط: يُخفي النافد و«قريباً» */
+  inStock?: boolean;
+  sort?: SouqSort;
+}
+
+export const isSouqSort = (value: unknown): value is SouqSort =>
+  value === 'relevance' || value === 'price_asc' || value === 'price_desc';
+
+/**
+ * فلترة النتائج وترتيبها **بعد** الذاكرة المؤقتة لا قبلها: البحث نفسه هو
+ * المكلف، والفلترة على بضع مئات من البطاقات في الذاكرة مجّانية. ومفتاح
+ * ذاكرةٍ لكل تركيبة فلاتر كان سيضاعف الاستعلامات على قاعدةٍ تقبل عشرة
+ * اتصالات فقط.
+ *
+ * الترتيب بالسعر ثابت (`sort` في JS مستقرّ): المتساويان في السعر يبقيان
+ * بترتيب الصلة.
+ */
+export const refineCards = (items: SouqProductCard[], r: CardRefinement = {}): SouqProductCard[] => {
+  let out = r.inStock ? items.filter((c) => !c.soldOut && !c.comingSoon) : items;
+  if (r.sort === 'price_asc') out = [...out].sort((a, b) => a.price - b.price);
+  else if (r.sort === 'price_desc') out = [...out].sort((a, b) => b.price - a.price);
+  return out;
+};
+
 export interface ProductQuery {
   q?: string | null;
   governorate?: string | null;
@@ -578,6 +605,23 @@ export interface SouqListingInput {
 }
 
 export class SouqListingError extends Error {}
+
+/**
+ * طلبات النشاط التي جاءت من السوق خلال آخر ثلاثين يوماً — ما يجعل التاجر
+ * يرى أن الإدراج يجلب له شيئاً. الوسم `orderSource = 'souq'` يضعه الخادم
+ * حين يصل الزبون من رابط السوق (controllers/orderController.ts).
+ */
+export const souqOrderStats = async (id: string, type: SouqKind, now = new Date()) => {
+  const since = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+  const where = {
+    ...(type === 'store' ? { storeId: id } : { restaurantId: id }),
+    orderSource: 'souq',
+    createdAt: { gte: since },
+    status: { not: 'cancelled' as const }
+  };
+  const agg = await prisma.order.aggregate({ where, _count: { _all: true }, _sum: { total: true } });
+  return { orders30d: agg._count._all, sales30d: Math.round((agg._sum.total || 0) * 100) / 100 };
+};
 
 export const readListing = async (id: string, type: SouqKind) => {
   const select = {
