@@ -1531,6 +1531,12 @@ model MarketingSection {
   sortOrder     Int          @default(0)
   startAt       DateTime?
   endAt         DateTime?
+  // حقول النافذة المنبثقة (sectionType = 'popup') — فارغةٌ لبقيّة الأنواع
+  couponCode    String?      @db.VarChar(50)
+  ctaLabel      String?      @db.VarChar(60)
+  ctaLabelEn    String?      @db.VarChar(60)
+  showEvery     String?      @db.VarChar(16)
+  delaySeconds  Int?
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
 

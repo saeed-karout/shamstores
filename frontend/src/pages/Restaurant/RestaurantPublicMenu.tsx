@@ -20,6 +20,7 @@ import {
 
 import PublicAdvertisements from '@/components/public/PublicAdvertisements';
 import PublicMarketingSections from '@/components/public/PublicMarketingSections';
+import StorefrontPopup from '@/components/storefront/StorefrontPopup';
 import PublicFooter from '@/components/public/PublicFooter';
 import OrderTrackingModal from '@/components/OrderTrackingModal';
 
@@ -1192,6 +1193,9 @@ const RestaurantPublicMenu: React.FC<RestaurantPublicMenuProps> = ({
         }}
         onConfirm={handleConfirmOptions}
       />
+
+      {/* سلّة المطعم بلا حقل كوبون بعد: زرّ النافذة ينسخ الكود */}
+      <StorefrontPopup businessId={restaurant?.id} businessType="restaurant" currency={currency} />
 
       {/* ==================== السلة ==================== */}
       <CartSheet

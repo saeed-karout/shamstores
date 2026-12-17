@@ -17,13 +17,14 @@ import { Helmet } from 'react-helmet-async';
 import {
   IoMenu, IoClose, IoArrowBack, IoCheckmarkCircle, IoShieldCheckmark,
   IoRestaurant, IoStorefront, IoArrowUp, IoWallet, IoChatbubbles, IoAdd, IoGrid, IoLogOut,
-  IoOpenOutline, IoCube, IoGift
+  IoOpenOutline, IoCube, IoGift, IoNotifications, IoGlobe, IoQrCode, IoLogoWhatsapp, IoPaperPlane, IoPhonePortrait, IoCash
 } from 'react-icons/io5';
 import type { IconType } from 'react-icons';
 import { useAuth } from '@/hooks/useAuth';
 import api from '@/services/api';
 import '@/styles/brand.css';
 import '@/styles/home.css';
+import '@/styles/dark-site.css';
 import { BrandLogo, BrandMark } from '@/components/marketing/Brand';
 import { PhoneShot, DeskImage } from '@/components/marketing/Shots';
 import platform from '@/content/platform.json';
@@ -82,6 +83,9 @@ const FACTS: Array<{ icon: IconType; title: string; desc: string }> = [
 
 const demoUrl = (slug: string) => `https://${slug}.shamstores.com/`;
 
+// متاجر العرض في البطل: مطعم ومقهى وأزياء وإلكترونيات وتجميل — صورٌ حقيقية
+const HERO_DEMOS = platform.demos.map((d) => ({ ...d, host: `${d.slug}.shamstores.com` }));
+
 const LAUNCH_STEPS = [
   { title: 'سجّل نشاطك مجاناً', desc: 'مطعماً أو متجراً، بلا بطاقة ائتمان. رابطك جاهز فوراً.' },
   { title: 'اطلب باقة الانطلاق', desc: 'من صفحة «الخطط» في لوحتك، بضغطة واحدة وبلا أي تحويل.' },
@@ -112,7 +116,7 @@ const usePlans = () => {
 // ===== الصفحة =====
 
 /** ما يستقرّ عليه ثلج الشتاء (يفعّله المشرف): نافذة اللوحة والبطاقات وأزرار البطل */
-const SNOW_SURFACES = '.hp-window, .ss-card, .hp-hero .ss-btn';
+const SNOW_SURFACES = '.hp-window, .ss-card, .hp-hero .ss-btn, .hp-ph-main';
 
 const HomePage: React.FC = () => {
   const { isAuthenticated, user, logout } = useAuth();
@@ -120,6 +124,17 @@ const HomePage: React.FC = () => {
   const [scrolled, setScrolled] = useState(false);
   const [showTop, setShowTop] = useState(false);
   const [screen, setScreen] = useState(SCREENS[0]);
+  // متجر العرض في الهاتف الأوسط — يتبدّل وحده حتى يختار الزائر واحداً
+  const [demoIdx, setDemoIdx] = useState(0);
+  const [demoPinned, setDemoPinned] = useState(false);
+  useEffect(() => {
+    if (demoPinned || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const id = window.setInterval(() => setDemoIdx((i) => (i + 1) % HERO_DEMOS.length), 4500);
+    return () => window.clearInterval(id);
+  }, [demoPinned]);
+  const demo = HERO_DEMOS[demoIdx];
+  const demoPrev = HERO_DEMOS[(demoIdx + HERO_DEMOS.length - 1) % HERO_DEMOS.length];
+  const demoNext = HERO_DEMOS[(demoIdx + 1) % HERO_DEMOS.length];
   const { plans, failed: plansFailed } = usePlans();
 
   useReveal();
@@ -146,19 +161,37 @@ const HomePage: React.FC = () => {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  // روابط مثل /#pricing من الصفحات الأخرى: الأقسام قد تُرسم بعد وصول
+  // الخطط، فيُنتظر العنصر قليلاً بدل أن يفشل التمرير بصمت
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (!id) return;
+    let tries = 0;
+    const timer = window.setInterval(() => {
+      const el = document.getElementById(id);
+      if (el || ++tries > 30) {
+        window.clearInterval(timer);
+        el?.scrollIntoView({ block: 'start' });
+      }
+    }, 100);
+    return () => window.clearInterval(timer);
+  }, []);
+
   const go = (id: string) => {
     setMenuOpen(false);
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  const startCta = isAuthenticated && dashboardPath ? (
-    <Link to={dashboardPath} className="ss-btn ss-btn-primary">الذهاب إلى لوحتي <IoArrowBack /></Link>
-  ) : (
-    <Link to="/register" className="ss-btn ss-btn-primary">ابدأ مجاناً <IoArrowBack /></Link>
-  );
+  const ctaFor = (cls: string) =>
+    isAuthenticated && dashboardPath ? (
+      <Link to={dashboardPath} className={`ss-btn ${cls}`}>الذهاب إلى لوحتي <IoArrowBack /></Link>
+    ) : (
+      <Link to="/register" className={`ss-btn ${cls}`}>ابدأ مجاناً <IoArrowBack /></Link>
+    );
+  const startCta = ctaFor('ss-btn-primary');
 
   return (
-    <div className="ss hp" dir="rtl">
+    <div className="ss ss-dark hp" dir="rtl">
       <Helmet>
         <title>شام ستورز | متجرك الإلكتروني ومنيو مطعمك في سوريا</title>
         <meta
@@ -189,7 +222,7 @@ const HomePage: React.FC = () => {
               ))}
               <Link to="/souq" className="ss-nav-link">السوق</Link>
             </div>
-            <div className="ss-nav-actions" style={{ color: '#fff' }}>
+            <div className="ss-nav-actions">
               {isAuthenticated ? (
                 <>
                   {dashboardPath && (
@@ -226,14 +259,14 @@ const HomePage: React.FC = () => {
               {isAuthenticated ? (
                 <>
                   {dashboardPath && <Link to={dashboardPath} className="ss-btn ss-btn-primary"><IoGrid /> لوحة التحكم</Link>}
-                  <button className="ss-btn ss-btn-ghost" style={{ color: '#fff', borderColor: 'rgba(255,255,255,0.2)' }} onClick={() => logout()}>
+                  <button className="ss-btn ss-btn-ghost" onClick={() => logout()}>
                     <IoLogOut /> تسجيل الخروج
                   </button>
                 </>
               ) : (
                 <>
                   <Link to="/register" className="ss-btn ss-btn-primary">ابدأ مجاناً</Link>
-                  <Link to="/login" className="ss-btn ss-btn-ghost" style={{ color: '#fff', borderColor: 'rgba(255,255,255,0.2)' }}>دخول التجّار</Link>
+                  <Link to="/login" className="ss-btn ss-btn-ghost">دخول التجّار</Link>
                 </>
               )}
             </div>
@@ -244,25 +277,26 @@ const HomePage: React.FC = () => {
       <SnowLayer surfaces={SNOW_SURFACES} texts=".hp-hero .ss-h1" maxDepth={24} />
 
       <main id="main">
-        {/* ===== البطل: الرسالة ثم اللوحة الحقيقية ===== */}
+        {/* ===== البطل: الرسالة وهواتفٌ تعرض متاجرنا الحقيقية ===== */}
         <header className={`hp-hero ${launchPlan ? 'has-announce' : ''}`}>
-          <div className="ss-container">
+          <div className="hp-hero-bg" aria-hidden="true" />
+          <BrandMark className="hp-hero-mark" color="#cdef7c" size={560} />
+          <div className="ss-container hp-hero-grid">
             <div className="hp-hero-copy">
-              <span className="ss-eyebrow">منصة سورية للمتاجر والمطاعم</span>
+              <span className="hp-pill"><i aria-hidden="true" /> منصة سورية للمتاجر والمطاعم</span>
               <h1 className="ss-h1">
-                كل ما تحتاجه
-                <br />
-                <span className="ss-accent-text">لتبيع أونلاين في سوريا</span>
+                بِع أونلاين في سوريا
+                <span className="hp-h1-accent">بمتجرٍ يحمل اسمك</span>
               </h1>
               <p className="ss-lead">
-                متجر إلكتروني أو قائمة طعام رقمية برابط باسمك. طلبات تصلك لحظياً، دفعٌ نقداً أو عبر شام كاش،
-                وشحن بين المحافظات — تديرها كلّها من لوحة واحدة.
+                متجر إلكتروني أو قائمة طعام رقمية جاهزة خلال دقائق. طلبات تصلك لحظياً، دفعٌ نقداً أو عبر
+                شام كاش، وشحن بين المحافظات — بالعربي، بالليرة السورية، ولمحلّك أنت.
               </p>
               <div className="ss-hero-actions">
-                {startCta}
-                <button className="ss-btn ss-btn-ghost" onClick={() => go('templates')}>
-                  شاهد متجراً تجريبياً
-                </button>
+                {ctaFor('ss-btn-primary')}
+                <a className="ss-btn ss-btn-ghost" href={demoUrl(demo.slug)} target="_blank" rel="noopener">
+                  افتح متجراً تجريبياً <IoOpenOutline />
+                </a>
               </div>
               <ul className="hp-hero-checks">
                 {['بلا بطاقة ائتمان', 'بلا عمولة على مبيعاتك', 'أسعار بالليرة السورية'].map((t) => (
@@ -271,11 +305,61 @@ const HomePage: React.FC = () => {
               </ul>
             </div>
 
+            <div className="hp-phones-stage">
+              <div className="hp-ph hp-ph-side is-end" aria-hidden="true">
+                <PhoneShot key={`p-${demoPrev.slug}`} shot={demoPrev.image} alt="" width={210} />
+              </div>
+              <div className="hp-ph hp-ph-side is-start" aria-hidden="true">
+                <PhoneShot key={`n-${demoNext.slug}`} shot={demoNext.image} alt="" width={210} />
+              </div>
+              <a className="hp-ph hp-ph-main" href={demoUrl(demo.slug)} target="_blank" rel="noopener" aria-label={`افتح ${demo.name} التجريبي`}>
+                <PhoneShot key={demo.slug} shot={demo.image} alt={`${demo.kind} «${demo.name}» على الهاتف`} width={262} eager />
+              </a>
+
+              <div className="hp-chip hp-chip-url" aria-hidden="true">
+                <IoGlobe /> <span className="latin">{demo.host}</span>
+              </div>
+              <div className="hp-chip hp-chip-order" aria-hidden="true">
+                <span className="hp-chip-icon"><IoNotifications /></span>
+                <span >
+                  <b >طلب جديد</b>
+                  <small>3 أصناف · 1,220 ل.س</small>
+                </span>
+              </div>
+              <div className="hp-chip hp-chip-pay" aria-hidden="true">
+                <IoCheckmarkCircle /> دُفع عبر شام كاش
+              </div>
+            </div>
+
+            <div className="hp-demo-picker" role="group" aria-label="متاجر تجريبية على المنصّة">
+              <span>متاجر تعمل الآن على شام ستورز:</span>
+              {HERO_DEMOS.map((d, i) => (
+                <button
+                  key={d.slug}
+                  type="button"
+                  aria-pressed={i === demoIdx}
+                  onClick={() => { setDemoIdx(i); setDemoPinned(true); }}
+                >
+                  {d.name} <small>{d.kind}</small>
+                </button>
+              ))}
+            </div>
+          </div>
+        </header>
+
+        {/* ===== لوحة التحكّم الحقيقية ===== */}
+        <section className="hp-dash" aria-labelledby="dash-title">
+          <div className="ss-container">
+            <div className="ss-section-head">
+              <span className="ss-eyebrow">لوحة التاجر</span>
+              <h2 id="dash-title" className="ss-h2">لوحة واحدة تدير كل شيء</h2>
+              <p className="ss-lead">الطلبات والكاشير والزبائن والمبيعات — على الحاسوب وعلى هاتفك.</p>
+            </div>
             <div className="hp-product">
               <div className="ss-tabs hp-tabs" role="tablist" aria-label="شاشات لوحة التاجر">
-                {SCREENS.map((s) => (
-                  <button key={s.key} role="tab" className="ss-tab" aria-selected={screen.key === s.key} onClick={() => setScreen(s)}>
-                    {s.label}
+                {SCREENS.map((sc) => (
+                  <button key={sc.key} role="tab" className="ss-tab" aria-selected={screen.key === sc.key} onClick={() => setScreen(sc)}>
+                    {sc.label}
                   </button>
                 ))}
               </div>
@@ -293,15 +377,31 @@ const HomePage: React.FC = () => {
                   />
                 </div>
                 <div className="hp-stage-phone">
-                  <PhoneShot key={screen.key} shot={`phone-shop-${screen.key}`} alt={`شاشة ${screen.label} على الهاتف`} width={230} eager />
+                  <PhoneShot key={screen.key} shot={`phone-shop-${screen.key}`} alt={`شاشة ${screen.label} على الهاتف`} width={220} />
                 </div>
               </div>
               <p className="hp-caption">
                 {screen.text} <span>لقطات من لوحة متجر العرض «تك زون» — الشاشات نفسها التي ستعمل عليها.</span>
               </p>
             </div>
+
+            <div className="hp-works-inner">
+              <span className="hp-works-title">يعمل مع ما يستعمله زبائنك</span>
+              <ul>
+                {[
+                  { icon: IoWallet, label: 'شام كاش' },
+                  { icon: IoCash, label: 'الدفع عند الاستلام' },
+                  { icon: IoLogoWhatsapp, label: 'واتساب' },
+                  { icon: IoPaperPlane, label: 'إشعارات تيليغرام' },
+                  { icon: IoQrCode, label: 'رموز QR للطاولات' },
+                  { icon: IoPhonePortrait, label: 'تطبيق على الهاتف' }
+                ].map((w) => (
+                  <li key={w.label}><w.icon aria-hidden /> {w.label}</li>
+                ))}
+              </ul>
+            </div>
           </div>
-        </header>
+        </section>
 
         {/* ===== حقائق السوق المحلي ===== */}
         <section className="hp-facts" aria-label="لماذا شام ستورز">

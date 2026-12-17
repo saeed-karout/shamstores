@@ -9,6 +9,53 @@ type MarketingSectionType = 'announcement' | 'banner' | 'offer';
 
 const DEFAULT_SECTION_ORDER: MarketingSectionType[] = ['announcement', 'banner', 'offer'];
 const ALLOWED_SECTION_TYPES = new Set<MarketingSectionType>(DEFAULT_SECTION_ORDER);
+
+/**
+ * النافذة المنبثقة نوعٌ رابع **خارج ترتيب الأقسام**: لا تُرسم في الصفحة بل
+ * فوقها حين يفتح الزبون المتجر. لذا لا تدخل `sectionOrder` (الذي يتحقّق من
+ * ثلاثة أنواع بالضبط) ولها مجموعتها الخاصة عند الإنشاء.
+ */
+const POPUP = 'popup';
+const OWNER_CREATABLE = new Set<string>(['banner', 'offer', POPUP]);
+const isCreatableType = (value: unknown): value is string =>
+  typeof value === 'string' && (ALLOWED_SECTION_TYPES.has(value as MarketingSectionType) || value === POPUP);
+const SHOW_EVERY = new Set(['visit', 'day', 'once']);
+
+/**
+ * حقول النافذة من الطلب. الكوبون يجب أن يكون كوبوناً **لهذا النشاط** — وإلّا
+ * لعرض تاجرٌ كودَ متجرٍ آخر فيفشل عند الزبون أو يخصم من غيره.
+ */
+const readPopupFields = async (
+  body: any,
+  context: { businessType: MarketingBusinessType; businessId: string },
+  partial: boolean
+): Promise<Record<string, any>> => {
+  const out: Record<string, any> = {};
+  if (!partial || body?.couponCode !== undefined) {
+    const code = normalizeString(body?.couponCode);
+    if (code) {
+      const coupon = await prisma.coupon.findFirst({
+        where: {
+          code: code.toUpperCase(),
+          ...(context.businessType === 'store' ? { storeId: context.businessId } : { restaurantId: context.businessId })
+        },
+        select: { code: true }
+      });
+      if (!coupon) throw new Error('POPUP_COUPON');
+      out.couponCode = coupon.code;
+    } else out.couponCode = null;
+  }
+  if (!partial || body?.ctaLabel !== undefined) out.ctaLabel = normalizeString(body?.ctaLabel)?.slice(0, 60) ?? null;
+  if (!partial || body?.ctaLabelEn !== undefined) out.ctaLabelEn = normalizeString(body?.ctaLabelEn)?.slice(0, 60) ?? null;
+  if (!partial || body?.showEvery !== undefined) {
+    out.showEvery = SHOW_EVERY.has(String(body?.showEvery)) ? String(body.showEvery) : 'visit';
+  }
+  if (!partial || body?.delaySeconds !== undefined) {
+    const n = Math.round(Number(body?.delaySeconds));
+    out.delaySeconds = Number.isFinite(n) ? Math.min(Math.max(n, 0), 60) : 3;
+  }
+  return out;
+};
 const DISABLE_PUBLIC_ADS_FEATURE_CODE = 'disable_public_ads';
 
 interface MarketingPayload {
@@ -151,12 +198,40 @@ export const getPublicMarketingData = async (
     });
     
     const sectionOrder = (settings?.sectionOrder as any) || ['announcement', 'banner', 'offer'];
-    
+
+    // النافذة بكوبونٍ انتهى أو عُطّل أو استُنفد لا تُعرض: وعدٌ لا يُطبَّق
+    // أسوأ من لا شيء. ويُرفق بها نوع الخصم وقيمته لتكتبهما الواجهة.
+    const popupCodes = sections
+      .filter((s: any) => s.sectionType === POPUP && s.couponCode)
+      .map((s: any) => s.couponCode as string);
+    const coupons = popupCodes.length
+      ? await prisma.coupon.findMany({
+          where: {
+            code: { in: popupCodes },
+            isActive: true,
+            startDate: { lte: now },
+            OR: [{ endDate: null }, { endDate: { gte: now } }],
+            ...(businessType === 'store' ? { storeId: businessId as string } : { restaurantId: businessId as string })
+          },
+          select: { code: true, discountType: true, discountValue: true, minOrderAmount: true, endDate: true, usageLimit: true, usageCount: true }
+        })
+      : [];
+    const usable = new Map(
+      coupons.filter((c) => c.usageLimit == null || c.usageCount < c.usageLimit).map((c) => [c.code, c])
+    );
+    const visible = sections
+      .filter((s: any) => s.sectionType !== POPUP || !s.couponCode || usable.has(s.couponCode))
+      .map((s: any) => {
+        if (s.sectionType !== POPUP || !s.couponCode) return s;
+        const { usageLimit, usageCount, ...coupon } = usable.get(s.couponCode) as any;
+        return { ...s, coupon };
+      });
+
     res.json({
       success: true,
       data: {
         sectionOrder,
-        sections
+        sections: visible
       }
     });
   } catch (error) {
@@ -217,7 +292,7 @@ export const getMarketingSettingsForOwner = async (req: AuthRequest, res: Respon
       prisma.marketingSection.findMany({
         where: {
           ...context,
-          sectionType: { in: ['banner', 'offer'] }
+          sectionType: { in: ['banner', 'offer', POPUP] }
         },
         orderBy: [
           { sectionType: 'asc' },
@@ -322,7 +397,7 @@ export const getMarketingSettings = async (req: AuthRequest, res: Response): Pro
           // ✅ السوبر أدمن يرى كل الأقسام (بما فيها الإعلانات)
           // ✅ المالك يرى فقط البانرات والعروض
           ...(req.user?.role !== 'super_admin' && {
-            sectionType: { in: ['banner', 'offer'] }
+            sectionType: { in: ['banner', 'offer', POPUP] }
           })
         },
         orderBy: [
@@ -400,8 +475,8 @@ export const createMarketingSection = async (req: AuthRequest, res: Response): P
       return;
     }
 
-    const sectionType = req.body?.sectionType as MarketingSectionType;
-    if (!isMarketingSectionType(sectionType)) {
+    const sectionType = req.body?.sectionType as string;
+    if (!isCreatableType(sectionType)) {
       res.status(400).json({ success: false, error: 'نوع القسم غير صالح' });
       return;
     }
@@ -415,14 +490,15 @@ export const createMarketingSection = async (req: AuthRequest, res: Response): P
       return;
     }
 
-    // ✅ المالك يمكنه إضافة بانرات وعروض فقط
-    if (req.user?.role !== 'super_admin' && !['banner', 'offer'].includes(sectionType)) {
+    // ✅ المالك يضيف بانرات وعروضاً ونوافذ منبثقة فقط
+    if (req.user?.role !== 'super_admin' && !OWNER_CREATABLE.has(sectionType)) {
       res.status(403).json({ 
         success: false, 
-        error: 'غير مسموح. يمكنك إضافة بانرات وعروض فقط.' 
+        error: 'غير مسموح. يمكنك إضافة بانرات وعروض ونوافذ منبثقة فقط.' 
       });
       return;
     }
+    const popupFields = sectionType === POPUP ? await readPopupFields(req.body, context, false) : {};
 
     const title = normalizeString(req.body?.title);
     const titleEn = normalizeString(req.body?.titleEn);
@@ -452,7 +528,8 @@ export const createMarketingSection = async (req: AuthRequest, res: Response): P
         isActive: req.body?.isActive !== undefined ? Boolean(req.body.isActive) : true,
         sortOrder: Number.isFinite(Number(req.body?.sortOrder)) ? Number(req.body.sortOrder) : 0,
         startAt,
-        endAt
+        endAt,
+        ...popupFields
       }
     });
 
@@ -463,6 +540,10 @@ export const createMarketingSection = async (req: AuthRequest, res: Response): P
     });
   } catch (error: any) {
     console.error('Error creating marketing section:', error);
+    if (error?.message === 'POPUP_COUPON') {
+      res.status(400).json({ success: false, error: 'الكوبون غير موجود في كوبونات نشاطك' });
+      return;
+    }
     if (error?.message === 'Invalid date value' || error?.message === 'startAt must be before endAt') {
       res.status(400).json({ success: false, error: 'تواريخ الجدولة غير صالحة' });
       return;
@@ -501,12 +582,18 @@ export const updateMarketingSection = async (req: AuthRequest, res: Response): P
 
     const updateData: Record<string, any> = {};
 
-    if (req.body?.sectionType !== undefined) {
-      if (!isMarketingSectionType(req.body.sectionType)) {
+    if (req.body?.sectionType !== undefined && req.body.sectionType !== section.sectionType) {
+      // النوع يُختار عند الإنشاء؛ تحويل بانرٍ إلى نافذة أو إعلانٍ عامّ يتجاوز قيود الإنشاء
+      const next = req.body.sectionType;
+      const allowed = req.user?.role === 'super_admin' ? isCreatableType(next) : OWNER_CREATABLE.has(next);
+      if (!allowed) {
         res.status(400).json({ success: false, error: 'نوع القسم غير صالح' });
         return;
       }
-      updateData.sectionType = req.body.sectionType;
+      updateData.sectionType = next;
+    }
+    if ((updateData.sectionType ?? section.sectionType) === POPUP) {
+      Object.assign(updateData, await readPopupFields(req.body, context, updateData.sectionType !== POPUP || section.sectionType === POPUP));
     }
 
     if (req.body?.title !== undefined) updateData.title = normalizeString(req.body.title);
@@ -549,6 +636,10 @@ export const updateMarketingSection = async (req: AuthRequest, res: Response): P
     });
   } catch (error: any) {
     console.error('Error updating marketing section:', error);
+    if (error?.message === 'POPUP_COUPON') {
+      res.status(400).json({ success: false, error: 'الكوبون غير موجود في كوبونات نشاطك' });
+      return;
+    }
     if (error?.message === 'Invalid date value' || error?.message === 'startAt must be before endAt') {
       res.status(400).json({ success: false, error: 'تواريخ الجدولة غير صالحة' });
       return;

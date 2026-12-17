@@ -22,7 +22,8 @@ interface Props {
 const sectionTypeLabels: Record<MarketingSectionType, { label: string; color: string }> = {
   announcement: { label: '📢 إعلان', color: 'bg-blue-100 text-blue-800' },
   banner: { label: '🎨 بانر', color: 'bg-purple-100 text-purple-800' },
-  offer: { label: '🏷️ عرض', color: 'bg-orange-100 text-orange-800' }
+  offer: { label: '🏷️ عرض', color: 'bg-orange-100 text-orange-800' },
+  popup: { label: '🪟 نافذة منبثقة', color: 'bg-emerald-100 text-emerald-800' }
 };
 
 const MarketingSectionCard: React.FC<Props> = ({

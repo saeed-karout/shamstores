@@ -8,95 +8,139 @@
 //
 // المحتوى من `content/platform.json`، وهو نفسه ما يصل الزواحف عبر
 // `functions/_platformSeo.js`. لا يُكتب هنا ما لا تفتحه اللوحة فعلاً.
+//
+// **التصميم:** كل ميزة بطاقة، وعلى كل بطاقة شارةٌ ملوّنة بمن تُتاح له
+// (كل الخطط / المدفوعة / من «النموّ» / إضافة) — فيعرف القارئ بنظرة ما
+// يحصل عليه مجاناً، بدل سطرٍ رماديّ صغير تحت كل فقرة.
 
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import { IoArrowBack } from 'react-icons/io5';
-import '@/styles/brand.css';
-import { BrandLogo } from '@/components/marketing/Brand';
+import type { IconType } from 'react-icons';
+import {
+  IoArrowBack, IoWallet, IoReceipt, IoRestaurant, IoCube, IoCar, IoMegaphone, IoGlobe, IoStatsChart,
+  IoCheckmarkCircle, IoOpenOutline
+} from 'react-icons/io5';
+import SiteShell, { PageHero, SiteCta } from '@/components/marketing/SiteShell';
 import platform from '@/content/platform.json';
 
 const access = platform.access as Record<string, string>;
 
+const SECTION_ICONS: Record<string, IconType> = {
+  payment: IoWallet,
+  orders: IoReceipt,
+  restaurants: IoRestaurant,
+  stores: IoCube,
+  delivery: IoCar,
+  marketing: IoMegaphone,
+  identity: IoGlobe,
+  management: IoStatsChart
+};
+
+const ACCESS_ORDER = ['all', 'pro', 'paid', 'addon'];
+const ACCESS_DOT: Record<string, string> = { all: '#2f9474', pro: '#1d4fbf', paid: '#7d3fa0', addon: '#a45a05' };
+
+const total = platform.sections.reduce((n, s) => n + s.features.length, 0);
+
 const PlatformPage: React.FC = () => (
-  <div className="ss" dir="rtl">
+  <SiteShell>
     <Helmet>
       <title>كل ميزات شام ستورز — متجر إلكتروني ومنيو رقمي في سوريا</title>
+      <meta name="description" content={platform.summary} />
     </Helmet>
 
-    <nav className="ss-nav is-scrolled" aria-label="التنقّل الرئيسي">
-      <div className="ss-container ss-nav-inner">
-        <Link to="/" aria-label="شام ستورز — الرئيسية" style={{ textDecoration: 'none' }}>
-          <BrandLogo tone="light" size="md" />
-        </Link>
-        <Link to="/register" className="ss-btn ss-btn-primary ss-btn-sm">ابدأ مجاناً</Link>
+    <PageHero
+      eyebrow={`${total} ميزة في ${platform.sections.length} أقسام`}
+      title={<>كل ما تقدّمه <em>شام ستورز</em></>}
+      lead={platform.summary}
+    >
+      <div className="sp-hero-actions">
+        <Link to="/register" className="ss-btn ss-btn-forest">أنشئ متجرك مجاناً <IoArrowBack /></Link>
+        <Link to="/#pricing" className="ss-btn ss-btn-ghost">قارن الخطط</Link>
       </div>
-    </nav>
-
-    <main id="main">
-      <header className="ss-section" style={{ paddingTop: 140, paddingBottom: 24 }}>
-        <div className="ss-container" style={{ display: 'grid', gap: 18 }}>
-          <h1 className="ss-h2">كل ما تقدّمه شام ستورز</h1>
-          <p className="ss-lead" style={{ maxWidth: 760 }}>{platform.summary}</p>
-          <div className="ss-hero-actions">
-            <Link to="/register" className="ss-btn ss-btn-forest">أنشئ متجرك <IoArrowBack /></Link>
-            <Link to="/#pricing" className="ss-btn ss-btn-ghost">الأسعار</Link>
-          </div>
-        </div>
-      </header>
-
-      <div className="ss-container">
+      <nav className="sp-chips" aria-label="أقسام الميزات">
         {platform.sections.map((s) => (
-          <section key={s.id} id={s.id} className="ss-feat-group" aria-labelledby={`feat-${s.id}`}>
-            <h2 id={`feat-${s.id}`} className="ss-h3">{s.title}</h2>
-            <dl className="ss-feat-list">
-              {s.features.map((f) => (
-                <div key={f.name}>
-                  <dt>{f.name}</dt>
-                  <dd>
-                    {f.detail}
-                    <small>{access[f.access]}</small>
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </section>
+          <a key={s.id} href={`#${s.id}`} className="sp-chip">{s.title}</a>
         ))}
+      </nav>
+    </PageHero>
 
-        <section className="ss-feat-group" aria-labelledby="feat-checklist">
-          <h2 id="feat-checklist" className="ss-h3">{platform.checklist.title}</h2>
-          <p style={{ color: 'var(--ss-muted)', lineHeight: 1.9 }}>{platform.checklist.lead}</p>
-          <dl className="ss-feat-list">
-            {platform.checklist.items.map((i) => (
-              <div key={i.q}>
-                <dt>{i.q}</dt>
-                <dd>{i.a}</dd>
+    <div className="ss-container">
+      <div className="sp-legend" aria-label="دليل الشارات" style={{ padding: '8px 0 24px' }}>
+        {ACCESS_ORDER.map((k) => (
+          <span key={k}><i className="sp-dot" style={{ background: ACCESS_DOT[k] }} /> {access[k]}</span>
+        ))}
+      </div>
+
+      {platform.sections.map((s) => {
+        const Icon = SECTION_ICONS[s.id] || IoCheckmarkCircle;
+        return (
+          <section key={s.id} id={s.id} className="sp-feat-section" aria-labelledby={`feat-${s.id}`}>
+            <div className="sp-feat-head">
+              <span className="sp-icon"><Icon /></span>
+              <div>
+                <h2 id={`feat-${s.id}`}>{s.title}</h2>
+                <span>{s.features.length} ميزات</span>
               </div>
-            ))}
-          </dl>
-        </section>
+            </div>
+            <div className="sp-grid">
+              {s.features.map((f) => (
+                <article key={f.name} className="sp-card sp-feat">
+                  <h3>{f.name}</h3>
+                  <p>{f.detail}</p>
+                  <span className={`sp-badge is-${f.access}`}>{access[f.access]}</span>
+                </article>
+              ))}
+            </div>
+          </section>
+        );
+      })}
+    </div>
 
-        <section className="ss-feat-group" aria-labelledby="feat-demos" style={{ paddingBottom: 80 }}>
-          <h2 id="feat-demos" className="ss-h3">جرّب متجراً جاهزاً</h2>
-          <p style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 26px' }}>
-            {platform.demos.map((d) => (
-              <a key={d.slug} className="ss-demo-link" href={`https://${d.slug}.shamstores.com/`} target="_blank" rel="noopener">
-                {d.name} ({d.kind})
-              </a>
-            ))}
-          </p>
-        </section>
+    <section className="sp-section is-white" aria-labelledby="feat-checklist">
+      <div className="ss-container">
+        <div className="sp-head">
+          <span className="sp-kicker">قبل أن تختار</span>
+          <h2 id="feat-checklist" className="sp-h2">{platform.checklist.title}</h2>
+          <p>{platform.checklist.lead}</p>
+        </div>
+        <div className="sp-checklist">
+          {platform.checklist.items.map((i) => (
+            <div key={i.q} className="sp-check">
+              <IoCheckmarkCircle aria-hidden />
+              <div>
+                <strong>{i.q}</strong>
+                <span>{i.a}</span>
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
-    </main>
+    </section>
 
-    <footer className="ss-footer">
-      <div className="ss-container ss-footer-bottom">
-        <span>© {new Date().getFullYear()} شام ستورز. جميع الحقوق محفوظة.</span>
-        <Link to="/contact">تواصل معنا</Link>
+    <section className="sp-section" aria-labelledby="feat-demos">
+      <div className="ss-container">
+        <div className="sp-head is-center">
+          <span className="sp-kicker">جرّبها بنفسك</span>
+          <h2 id="feat-demos" className="sp-h2">متاجر تجريبية تعمل الآن</h2>
+          <p>افتح أيّها وتصفّحه كما يفعل زبونك — كلّها مبنيّة على المنصّة نفسها.</p>
+        </div>
+        <div className="sp-demos">
+          {platform.demos.map((d) => (
+            <a key={d.slug} className="sp-demo" href={`https://${d.slug}.shamstores.com/`} target="_blank" rel="noopener">
+              <span>
+                <strong>{d.name}</strong>
+                <small>{d.kind} · {d.template}</small>
+              </span>
+              <IoOpenOutline aria-hidden />
+            </a>
+          ))}
+        </div>
       </div>
-    </footer>
-  </div>
+    </section>
+
+    <SiteCta />
+  </SiteShell>
 );
 
 export default PlatformPage;

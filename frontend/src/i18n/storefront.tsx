@@ -56,6 +56,15 @@ const EN: Record<string, string> = {
   'باسم': 'Name',
 
   'كوبون خصم': 'Discount coupon',
+  // نافذة العرض
+  'طبّق الخصم': 'Apply discount',
+  'انسخ الكود': 'Copy code',
+  'تسوّق الآن': 'Shop now',
+  'حسناً': 'OK',
+  'تخطٍّ': 'Skip',
+  'عرض خاص': 'Special offer',
+  'على الطلبات من': 'On orders from',
+  'نُسخ الكود — الصقه عند الطلب': 'Code copied — use it at checkout',
   'أدخل الكود': 'Enter code',
   'تطبيق الكوبون': 'Apply coupon',
   'تطبيق': 'Apply',

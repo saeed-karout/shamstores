@@ -61,6 +61,11 @@ const sectionTypeNames: Record<MarketingSectionType, { title: string; icon: JSX.
     title: 'العروض',
     icon: <IoPricetag style={{ width: 20, height: 20 }} />,
     description: 'عروض خاصة وخصومات'
+  },
+  popup: {
+    title: 'النوافذ المنبثقة',
+    icon: <IoMegaphone style={{ width: 20, height: 20 }} />,
+    description: 'عرضٌ يظهر للزبون حين يفتح المتجر'
   }
 };
 
@@ -110,7 +115,7 @@ const AdminBusinessMarketing: React.FC = () => {
 
   const handleUpdateSectionOrder = async (newOrder: MarketingSectionType[]) => {
     try {
-      await marketingService.updateSectionOrder(type!, id!, newOrder);
+      await marketingService.updateSectionOrder(type!, id!, newOrder as any);
       setSectionOrder(newOrder);
       toast.success('تم تحديث ترتيب الأقسام بنجاح');
     } catch (error) {

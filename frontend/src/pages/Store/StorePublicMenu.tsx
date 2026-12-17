@@ -38,6 +38,7 @@ import {
 
 import PublicAdvertisements from '@/components/public/PublicAdvertisements';
 import PublicMarketingSections from '@/components/public/PublicMarketingSections';
+import StorefrontPopup from '@/components/storefront/StorefrontPopup';
 import PublicFooter from '@/components/public/PublicFooter';
 import OrderTrackingModal from '@/components/OrderTrackingModal';
 
@@ -823,6 +824,34 @@ const StorePublicMenu: React.FC<StorePublicMenuProps> = ({
   };
 
   /**
+   * كوبون نافذة العرض. الكوبون يُتحقَّق منه على مجموع السلّة ويلزمه حساب،
+   * والزبون غالباً يضغط «طبّق» وسلّته فارغة — فيُحفظ الكود ويُطبَّق وحده
+   * حين تكتمل الشروط، بدل رسالة خطأ في أوّل ثانية من زيارته.
+   */
+  const [pendingCoupon, setPendingCoupon] = useState('');
+  const applyPopupCoupon = (code: string) => {
+    if (isAuthenticated && cart.length > 0) {
+      void applyCoupon(code);
+      setCartOpen(true);
+      return;
+    }
+    setPendingCoupon(code);
+    toast.success(
+      isAuthenticated
+        ? `حفظنا الكوبون ${code} — يُطبَّق في سلّتك حين تضيف منتجاً`
+        : `حفظنا الكوبون ${code} — سجّل دخولك عند الطلب ليُطبَّق`,
+      { duration: 5000 }
+    );
+  };
+  useEffect(() => {
+    if (!pendingCoupon || couponCode || !isAuthenticated || cart.length === 0) return;
+    const code = pendingCoupon;
+    setPendingCoupon('');
+    void applyCoupon(code);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingCoupon, couponCode, isAuthenticated, cart.length]);
+
+  /**
    * بطاقة منتج — **دالّةٌ واحدة** تستعملها الشبكة والصفوف المنسّقة.
    *
    * كانت مكتوبةً ثلاث مرّات في هذا الملفّ بنفس اثنتي عشرة خاصّية. وإضافة
@@ -1586,6 +1615,13 @@ const StorePublicMenu: React.FC<StorePublicMenuProps> = ({
           ))}
         </div>
       </BottomSheet>
+
+      <StorefrontPopup
+        businessId={store?.id}
+        businessType="store"
+        currency={currency}
+        onApplyCoupon={applyPopupCoupon}
+      />
 
       {/* ==================== السلة ==================== */}
       <CartSheet

@@ -32,6 +32,7 @@ const ALLOWED_SECTIONS = [
   {
     type: 'banner' as MarketingSectionType,
     title: 'البانرات',
+    single: 'بانر',
     icon: <IoImage size={20} />,
     description: 'بانرات ترويجية تظهر في أعلى الصفحة لجذب انتباه العملاء',
     color: '#2563EB'
@@ -39,9 +40,18 @@ const ALLOWED_SECTIONS = [
   {
     type: 'offer' as MarketingSectionType,
     title: 'العروض الخاصة',
+    single: 'عرض',
     icon: <IoPricetag size={20} />,
     description: 'عروض وخصومات خاصة لجذب العملاء وزيادة المبيعات',
     color: '#084835'
+  },
+  {
+    type: 'popup' as MarketingSectionType,
+    title: 'النوافذ المنبثقة',
+    single: 'نافذة منبثقة',
+    icon: <IoMegaphone size={20} />,
+    description: 'عرضٌ يظهر للزبون حين يفتح متجرك، بكوبونٍ يطبّقه بضغطة أو يتخطّاه',
+    color: '#B45309'
   }
 ];
 
@@ -331,12 +341,12 @@ const fetchMarketingData = async () => {
           <IoWarning size={22} style={{ color: dynamicColors.blue, flexShrink: 0 }} />
           <div>
             <p style={{ fontWeight: 600, marginBottom: 4, color: dynamicColors.blue }}>📢 ملاحظة مهمة</p>
-            <p style={{ fontSize: 13, color: dynamicColors.muted }}>الإعلانات العامة يتم إضافتها بواسطة إدارة المنصة فقط. يمكنك إضافة البانرات والعروض الخاصة بمتجرك.</p>
+            <p style={{ fontSize: 13, color: dynamicColors.muted }}>الإعلانات العامة يتم إضافتها بواسطة إدارة المنصة فقط. يمكنك إضافة البانرات والعروض والنوافذ المنبثقة الخاصة بمتجرك.</p>
           </div>
         </div>
 
         {/* Marketing Sections */}
-        {ALLOWED_SECTIONS.map(({ type, title, icon, description, color }) => {
+        {ALLOWED_SECTIONS.map(({ type, title, single, icon, description, color }) => {
           const filteredSections = getSectionsByType(type);
           const sectionColor = color || dynamicColors.accent;
 
@@ -360,7 +370,7 @@ const fetchMarketingData = async () => {
                     onClick={() => { setSelectedType(type); setEditingSection(null); setShowForm(true); }}
                     style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 20px', background: sectionColor, color: dynamicColors.bg, border: 'none', borderRadius: 12, fontWeight: 600, cursor: 'pointer' }}
                   >
-                    <IoAdd size={18} /> إضافة {title.slice(0, -1)}
+                    <IoAdd size={18} /> إضافة {single}
                   </button>
                 </div>
               </div>
@@ -376,7 +386,7 @@ const fetchMarketingData = async () => {
                       onClick={() => { setSelectedType(type); setEditingSection(null); setShowForm(true); }}
                       style={{ padding: '8px 20px', background: 'transparent', border: `1px solid ${dynamicColors.accent}`, borderRadius: 12, color: dynamicColors.accent, cursor: 'pointer', fontWeight: 500 }}
                     >
-                      أضف أول {title.slice(0, -1)}
+                      أضف أوّل {single}
                     </button>
                   </div>
                 ) : (

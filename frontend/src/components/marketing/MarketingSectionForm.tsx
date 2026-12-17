@@ -20,6 +20,8 @@ import { uploadService } from '../../services/api/upload.service';
 import { useTheme } from '@/context/ThemeContext';
 import toast from 'react-hot-toast';
 import { BusyDots } from '@/components/common/Skeleton';
+import api from '@/services/api';
+import { CouponRecord, couponStatus } from '@/utils/coupons';
 
 interface Props {
   isOpen: boolean;
@@ -35,8 +37,11 @@ interface Props {
 const sectionTypes: { value: MarketingSectionType; label: string; icon: JSX.Element }[] = [
   { value: 'announcement', label: '📢 إعلان', icon: <IoMegaphone className="w-4 h-4" /> },
   { value: 'banner', label: '🎨 بانر', icon: <IoImageOutline className="w-4 h-4" /> },
-  { value: 'offer', label: '🏷️ عرض', icon: <IoPricetagOutline className="w-4 h-4" /> }
+  { value: 'offer', label: '🏷️ عرض', icon: <IoPricetagOutline className="w-4 h-4" /> },
+  { value: 'popup', label: '🪟 نافذة منبثقة', icon: <IoMegaphone className="w-4 h-4" /> }
 ];
+
+const POPUP_DEFAULTS = { couponCode: '', ctaLabel: '', ctaLabelEn: '', showEvery: 'visit', delaySeconds: 3 };
 
 const MarketingSectionForm: React.FC<Props> = ({
   isOpen,
@@ -78,8 +83,20 @@ const MarketingSectionForm: React.FC<Props> = ({
     isActive: true,
     sortOrder: 0,
     startAt: '',
-    endAt: ''
+    endAt: '',
+    ...POPUP_DEFAULTS
   });
+  const isPopup = formData.sectionType === 'popup';
+  const [coupons, setCoupons] = useState<CouponRecord[] | null>(null);
+
+  // كوبونات النشاط لقائمة الاختيار — تُجلب حين تُفتح نافذةٌ من نوع «منبثقة» فقط
+  useEffect(() => {
+    if (!isOpen || !isPopup || coupons) return;
+    api
+      .get<CouponRecord[]>(businessType === 'store' ? '/store/coupons' : '/coupons')
+      .then((data: any) => setCoupons(Array.isArray(data) ? data : data?.coupons || []))
+      .catch(() => setCoupons([]));
+  }, [isOpen, isPopup, coupons, businessType]);
 
   useEffect(() => {
     if (initialData) {
@@ -94,7 +111,12 @@ const MarketingSectionForm: React.FC<Props> = ({
         isActive: initialData.isActive,
         sortOrder: initialData.sortOrder,
         startAt: initialData.startAt ? initialData.startAt.split('T')[0] : '',
-        endAt: initialData.endAt ? initialData.endAt.split('T')[0] : ''
+        endAt: initialData.endAt ? initialData.endAt.split('T')[0] : '',
+        couponCode: initialData.couponCode || '',
+        ctaLabel: initialData.ctaLabel || '',
+        ctaLabelEn: initialData.ctaLabelEn || '',
+        showEvery: initialData.showEvery || 'visit',
+        delaySeconds: initialData.delaySeconds ?? 3
       });
       setImagePreview(initialData.imageUrl);
     } else {
@@ -109,7 +131,8 @@ const MarketingSectionForm: React.FC<Props> = ({
         isActive: true,
         sortOrder: 0,
         startAt: '',
-        endAt: ''
+        endAt: '',
+        ...POPUP_DEFAULTS
       });
       setImagePreview(null);
     }
@@ -184,18 +207,25 @@ const MarketingSectionForm: React.FC<Props> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!formData.imageUrl && !initialData?.imageUrl) {
+    // صورة النافذة المنبثقة اختيارية: عنوانٌ وكوبون يكفيان
+    if (!isPopup && !formData.imageUrl && !initialData?.imageUrl) {
       toast.error('الرجاء رفع صورة للعنصر التسويقي');
+      return;
+    }
+    if (isPopup && !formData.title.trim() && !formData.description.trim()) {
+      toast.error('اكتب عنواناً للنافذة — هو أوّل ما يقرؤه الزبون');
       return;
     }
 
     setLoading(true);
     try {
+      const { couponCode, ctaLabel, ctaLabelEn, showEvery, delaySeconds, ...base } = formData;
       const payload = {
-        ...formData,
-        startAt: formData.startAt || null,
-        endAt: formData.endAt || null,
-        sortOrder: Number(formData.sortOrder)
+        ...base,
+        startAt: base.startAt || null,
+        endAt: base.endAt || null,
+        sortOrder: Number(base.sortOrder),
+        ...(isPopup ? { couponCode: couponCode || null, ctaLabel, ctaLabelEn, showEvery, delaySeconds: Number(delaySeconds) } : {})
       };
       await onSubmit(payload);
       onClose();
@@ -212,7 +242,7 @@ const MarketingSectionForm: React.FC<Props> = ({
   const overlayStyle: React.CSSProperties = {
     position: 'fixed',
     inset: 0,
-    zIndex: 50,
+    zIndex: 1300, // فوق الشريط الجانبي للّوحة
     overflowY: 'auto'
   };
 
@@ -230,7 +260,7 @@ const MarketingSectionForm: React.FC<Props> = ({
     minHeight: '100vh',
     padding: '1rem',
     position: 'relative',
-    zIndex: 51
+    zIndex: 1301
   };
 
   const containerStyle: React.CSSProperties = {
@@ -477,7 +507,7 @@ const MarketingSectionForm: React.FC<Props> = ({
                 <div>
                   <label style={labelStyle}>
                     <IoImage style={{ display: 'inline', marginLeft: '0.25rem' }} size={14} />
-                    الصورة *
+                    {isPopup ? 'الصورة (اختيارية)' : 'الصورة *'}
                   </label>
                   
                   <div style={uploadAreaStyle}>
@@ -579,6 +609,63 @@ const MarketingSectionForm: React.FC<Props> = ({
                   </div>
                 </div>
 
+                {isPopup && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', padding: '1rem', borderRadius: '0.75rem', background: colors.surf, border: `1px solid ${colors.border}` }}>
+                    <div>
+                      <label style={labelStyle}>
+                        <IoPricetagOutline style={{ display: 'inline', marginLeft: '0.25rem' }} size={14} />
+                        كوبون العرض
+                      </label>
+                      <select name="couponCode" value={formData.couponCode} onChange={handleChange} style={selectStyle}>
+                        <option value="">بلا كوبون — إعلان فقط</option>
+                        {(coupons || [])
+                          .filter((c) => couponStatus(c) === 'active' || c.code === formData.couponCode)
+                          .map((c) => (
+                            <option key={c.id} value={c.code}>
+                              {c.code} — {c.discountType === 'percentage' ? `${c.discountValue}%` : c.discountValue}
+                            </option>
+                          ))}
+                      </select>
+                      <p style={{ fontSize: '0.75rem', color: colors.muted, marginTop: '0.25rem' }}>
+                        {coupons === null
+                          ? 'جاري تحميل كوبوناتك…'
+                          : coupons.length === 0
+                            ? 'لا كوبونات لديك بعد — أنشئ واحداً من صفحة الكوبونات ثم اختره هنا.'
+                            : businessType === 'store'
+                              ? 'زرّ «طبّق» يضع الكود في سلّة الزبون تلقائياً. وتختفي النافذة وحدها إن انتهى الكوبون.'
+                              : 'زرّ النافذة ينسخ الكود للزبون. وتختفي النافذة وحدها إن انتهى الكوبون.'}
+                      </p>
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
+                      <div>
+                        <label style={labelStyle}>نص الزر (عربي)</label>
+                        <input type="text" name="ctaLabel" value={formData.ctaLabel} onChange={handleChange} style={inputStyle} maxLength={60} placeholder={formData.couponCode ? 'طبّق الخصم' : 'تسوّق الآن'} />
+                      </div>
+                      <div>
+                        <label style={labelStyle}>نص الزر (English)</label>
+                        <input type="text" name="ctaLabelEn" value={formData.ctaLabelEn} onChange={handleChange} style={inputStyle} maxLength={60} placeholder={formData.couponCode ? 'Apply discount' : 'Shop now'} dir="ltr" />
+                      </div>
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
+                      <div>
+                        <label style={labelStyle}>متى تظهر للزبون نفسه؟</label>
+                        <select name="showEvery" value={formData.showEvery} onChange={handleChange} style={selectStyle}>
+                          <option value="visit">مرّة في كل زيارة</option>
+                          <option value="day">مرّة في اليوم</option>
+                          <option value="once">مرّة واحدة فقط</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label style={labelStyle}>تظهر بعد (ثوانٍ)</label>
+                        <input type="number" name="delaySeconds" value={formData.delaySeconds} onChange={handleChange} style={inputStyle} min={0} max={60} />
+                      </div>
+                    </div>
+                    <p style={{ fontSize: '0.75rem', color: colors.muted, margin: 0 }}>
+                      يرى الزبون زرّين: زرّ العرض و«تخطٍّ». تُعرض نافذةٌ واحدة فقط في كل مرّة — الأعلى ترتيباً.
+                    </p>
+                  </div>
+                )}
+
                 <div>
                   <label style={labelStyle}>
                     <IoLink style={{ display: 'inline', marginLeft: '0.25rem' }} size={14} />
@@ -593,7 +680,9 @@ const MarketingSectionForm: React.FC<Props> = ({
                     placeholder="https://example.com/product"
                   />
                   <p style={{ fontSize: '0.75rem', color: colors.muted, marginTop: '0.25rem' }}>
-                    الرابط الذي ينتقل إليه المستخدم عند النقر على البانر (اختياري)
+                    {isPopup
+                      ? 'إن وضعته ينتقل الزبون إليه بعد ضغط الزر — صفحة منتج أو قسم مثلاً (اختياري)'
+                      : 'الرابط الذي ينتقل إليه المستخدم عند النقر على البانر (اختياري)'}
                   </p>
                 </div>
 
