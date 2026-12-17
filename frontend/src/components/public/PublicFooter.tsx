@@ -39,8 +39,42 @@ interface ContactInfo {
   phone?: string;
   email?: string;
   address?: string;
-  openingHours?: string;
+  /**
+   * نصٌّ حرّ، أو جدول الأسبوع كما تحفظه إعدادات المطعم
+   * (`{ sunday: { open, close, closed } , … }`) — كائناً أو JSON.
+   */
+  openingHours?: unknown;
 }
+
+const WEEK_DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const;
+
+/**
+ * ⚠️ كان الحقل يُطبع كما هو: `<span>{openingHours}</span>`. ومطعمٌ حفظ
+ * ساعاته من الإعدادات يرسل **كائن** الأسبوع، وطباعة كائن في React ترمي
+ * خطأ #31 فتسقط صفحة المطعم كلّها بشاشة بيضاء. نحوّله هنا إلى سطرٍ مقروء
+ * (ساعات اليوم)، ونُسقطه إن لم نفهمه بدل أن نُسقط الصفحة.
+ */
+const formatOpeningHours = (value: unknown, t: (s: string) => string): string | null => {
+  let v: unknown = value;
+  if (typeof v === 'string') {
+    const trimmed = v.trim();
+    if (!trimmed) return null;
+    if (!trimmed.startsWith('{')) return trimmed;
+    try {
+      v = JSON.parse(trimmed);
+    } catch {
+      return trimmed;
+    }
+  }
+  if (!v || typeof v !== 'object') return null;
+  const today = (v as Record<string, any>)[WEEK_DAYS[new Date().getDay()]];
+  if (!today || typeof today !== 'object') return null;
+  if (today.closed) return t('مغلق اليوم');
+  if (typeof today.open === 'string' && typeof today.close === 'string' && today.open && today.close) {
+    return `${t('اليوم')} ${today.open} – ${today.close}`;
+  }
+  return null;
+};
 
 interface PublicFooterProps {
   businessName: string;
@@ -80,6 +114,7 @@ const PublicFooter: React.FC<PublicFooterProps> = ({
   year = new Date().getFullYear()
 }) => {
   const { t } = useT();
+  const hoursText = formatOpeningHours(contactInfo?.openingHours, t);
   
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -381,12 +416,12 @@ const PublicFooter: React.FC<PublicFooterProps> = ({
                   <span>{contactInfo.address}</span>
                 </div>
               )}
-              {contactInfo.openingHours && (
+              {hoursText && (
                 <div style={styles.contactItem}>
                   <div style={styles.contactIcon}>
                     <IoTime size={16} />
                   </div>
-                  <span>{contactInfo.openingHours}</span>
+                  <span>{hoursText}</span>
                 </div>
               )}
             </div>
