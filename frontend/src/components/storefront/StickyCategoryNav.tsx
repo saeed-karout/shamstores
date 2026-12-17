@@ -46,8 +46,8 @@ const StickyCategoryNav: React.FC<StickyCategoryNavProps> = ({
   const isProgrammaticScroll = useRef(false);
 
   const items = useMemo(
-    () => (showAll ? [{ id: '__all__', name: allLabel }, ...categories] : categories),
-    [categories, showAll, allLabel]
+    () => (showAll ? [{ id: '__all__', name: t(allLabel) }, ...categories] : categories),
+    [categories, showAll, allLabel, t]
   );
 
   const current = activeId ?? spyActive ?? (showAll ? '__all__' : categories[0]?.id ?? null);

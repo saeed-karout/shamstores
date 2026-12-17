@@ -268,7 +268,8 @@ const MarketingSectionForm: React.FC<Props> = ({
     borderRadius: '1rem',
     width: '100%',
     maxWidth: '50rem',
-    maxHeight: '95vh',
+    // dvh: على الجوال يأكل شريط المتصفّح من 95vh فيختفي زرّ الحفظ تحته
+    maxHeight: 'calc(100dvh - 2rem)',
     overflow: 'hidden',
     display: 'flex',
     flexDirection: 'column',
@@ -307,7 +308,22 @@ const MarketingSectionForm: React.FC<Props> = ({
   const bodyStyle: React.CSSProperties = {
     padding: '1.5rem',
     overflowY: 'auto',
-    flex: 1
+    overscrollBehavior: 'contain',
+    WebkitOverflowScrolling: 'touch',
+    flex: 1,
+    minHeight: 0
+  };
+
+  /**
+   * ⚠️ النموذج هو الابن الوحيد للحاوية، فإن لم يكن عموداً مرناً بارتفاعٍ
+   * محدود لا يعرف الجسم حدّه: يطول النموذج خارج `maxHeight` فتقصّه الحاوية
+   * (`overflow: hidden`) بلا تمرير — وعلى الجوال يختفي باقي الحقول وزرّ الإضافة.
+   */
+  const formStyle: React.CSSProperties = {
+    display: 'flex',
+    flexDirection: 'column',
+    flex: 1,
+    minHeight: 0
   };
 
   const footerStyle: React.CSSProperties = {
@@ -471,7 +487,7 @@ const MarketingSectionForm: React.FC<Props> = ({
       <div style={backdropStyle} onClick={onClose} />
       <div style={modalStyle}>
         <div style={containerStyle}>
-          <form onSubmit={handleSubmit}>
+          <form onSubmit={handleSubmit} style={formStyle}>
             <div style={headerStyle}>
               <h3 style={titleStyle}>
                 {initialData ? 'تعديل العنصر التسويقي' : 'إضافة عنصر تسويقي جديد'}

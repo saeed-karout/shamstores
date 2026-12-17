@@ -435,13 +435,15 @@ const RestaurantPublicMenu: React.FC<RestaurantPublicMenuProps> = ({
 
   const navCategories = useMemo(
     () =>
-      categories.map((category) => ({
+      // الاسم من `localizedCategories` لا من `categories`: كان الشريط يبقى
+      // عربياً في الوضع الإنجليزي بينما عناوين الأقسام تحته مترجمة
+      localizedCategories.map((category: any) => ({
         id: category.id,
         name: category.name,
         image: category.image,
         count: category.menuItems?.length || 0
       })),
-    [categories]
+    [localizedCategories]
   );
 
   // ---------- السلة ----------
@@ -951,7 +953,7 @@ const RestaurantPublicMenu: React.FC<RestaurantPublicMenuProps> = ({
             }}
           >
             <IoSearchOutline size={17} />
-            {isSearching ? searchQuery : 'ابحث في القائمة...'}
+            {isSearching ? searchQuery : t('ابحث في القائمة...')}
           </button>
 
           <button type="button" onClick={() => setSortSheetOpen(true)} style={iconButtonStyle} aria-label={t('ترتيب')}>

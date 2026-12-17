@@ -287,7 +287,7 @@ const MenuItemListCard: React.FC<MenuItemListCardProps> = ({
             {item.isNew && <span style={badgeStyle}>{t('جديد')}</span>}
             {!!item.preparationTime && (
               <span style={badgeStyle}>
-                <IoTimeOutline size={11} /> {item.preparationTime} د
+                <IoTimeOutline size={11} /> {item.preparationTime} {t('د')}
               </span>
             )}
           </div>
