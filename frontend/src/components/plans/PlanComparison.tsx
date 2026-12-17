@@ -13,6 +13,7 @@
 // الجوال: خطةٌ واحدة في وجه الميزات، تُختار من شريطٍ فوق الجدول — لا تمرير
 // أفقيّ للصفحة.
 
+import { isLaunchPlan } from '@/utils/launchOffer';
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { PiCheckBold, PiXBold, PiCaretDownBold, PiInfoBold, PiPlusCircleDuotone, PiClockDuotone } from 'react-icons/pi';
 import { planLabel } from '@/utils/planLabels';
@@ -65,7 +66,7 @@ export const PlanPrice: React.FC<{ plan: ComparablePlan; size?: 'lg' | 'sm' }> =
     return (
       <span className={`pc-price is-${size}`}>
         <b>مجاناً</b>
-        {size === 'lg' && <span>للأبد</span>}
+        {size === 'lg' && <span>{isLaunchPlan(plan) ? 'لمدّة شهر' : 'للأبد'}</span>}
       </span>
     );
   }

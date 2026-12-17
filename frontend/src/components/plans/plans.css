@@ -829,3 +829,33 @@ button.pc-addon:hover { background: rgba(192, 124, 223, 0.24); }
    فيُبطل التصاق رأس المقارنة. `clip` يمنع التمرير الأفقيّ نفسه دون ذلك —
    ومقصورٌ على الصفحات التي فيها المقارنة. */
 .ss-dash-content:has(.pc--dash) { overflow-x: clip; }
+
+/* ===== باقة الانطلاق في لوحة التاجر ===== */
+.pc-launch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+  padding: 22px 24px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #084835, #0c5c44);
+  color: #eef7f0;
+}
+.pc-launch > div { flex: 1 1 420px; min-width: 0; }
+.pc-launch-tag {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 800;
+  color: #084835;
+  background: #cdef7c;
+  border-radius: 999px;
+  padding: 3px 12px;
+}
+.pc-launch h2 { font-size: 19px; font-weight: 900; margin: 10px 0 6px; color: #fff; }
+.pc-launch p { font-size: 13.5px; line-height: 1.9; margin: 0 0 12px; color: rgba(226, 242, 232, 0.8); }
+.pc-launch ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.pc-launch li { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; }
+.pc-launch li svg { color: #cdef7c; flex-shrink: 0; }
+.pc-launch .pc-cta-btn.is-primary { background: #cdef7c; color: #084835; border-color: #cdef7c; }

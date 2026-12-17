@@ -21,6 +21,7 @@ import { useAuth } from '@/hooks/useAuth';
 import Modal from '@/components/common/Modal';
 import { planLabel } from '@/utils/planLabels';
 import { planDueText, planPriceText } from '@/utils/planPrice';
+import { isLaunchPlan, LAUNCH_MONTHS, launchPerks } from '@/utils/launchOffer';
 import PlanComparison, { PlanPrice } from './PlanComparison';
 import PlanAddons, { usePublicAddons, scrollToAddons } from './PlanAddons';
 import { sortPlans, audienceTag, planHeadlines, planUsd, planIncludes, moreFeatures, type ComparablePlan, type RowCtx } from './planRows';
@@ -50,7 +51,8 @@ const calculatePrice = (price: number, months: number): number => {
 };
 
 /** ترتيب الخطة: الموضع الذي يضبطه الأدمن، وإلا السعر */
-const rank = (p?: ComparablePlan | null) => (p ? (p.position ?? 0) * 1000 + planUsd(p) : 0);
+// «باقة الانطلاق» تجربةٌ لا مستوى: من عليها يترقّى إلى أيّ خطة مدفوعة
+const rank = (p?: ComparablePlan | null) => (!p || isLaunchPlan(p) ? 0 : (p.position ?? 0) * 1000 + planUsd(p));
 
 interface Props {
   kind: 'store' | 'restaurant';
@@ -105,19 +107,25 @@ const MerchantPlansView: React.FC<Props> = ({ kind }) => {
     return plans?.find((p) => p.name === 'free' || p.slug === 'free') || null;
   }, [currentPlan, plans]);
 
+  // «باقة الانطلاق» عرضٌ مستقلّ لا عمودٌ بين الخطط المدفوعة
+  const launchPlan = useMemo(() => plans?.find(isLaunchPlan) || null, [plans]);
+  const paidPlans = useMemo(() => (plans || []).filter((p) => !isLaunchPlan(p)), [plans]);
+  const onFreePlan = !!current && !isLaunchPlan(current) && planUsd(current) <= 0;
+
   // الخطط المعروضة + خطتك الحالية إن كانت مخفيّة، مرتّبةً بالسعر
   const columns = useMemo(() => {
-    const list = plans || [];
+    const list = paidPlans;
     if (current && !list.some((p) => p.id === current.id)) return sortPlans([...list, current]);
     return sortPlans(list);
-  }, [plans, current]);
+  }, [paidPlans, current]);
 
   const ctx: RowCtx = useMemo(() => ({ kind, addons: addonCodes }), [kind, addonCodes]);
   const headlines = useMemo(() => columns.map((_, i) => planHeadlines(columns, i, ctx)), [columns, ctx]);
 
-  const currentHidden = !!current && !!plans && !plans.some((p) => p.id === current.id);
-  const canUpgradeTo = (p: ComparablePlan) => !!current && p.id !== current.id && rank(p) > rank(current);
-  const nextPlan = (plans ? sortPlans(plans) : []).find(canUpgradeTo);
+  const currentHidden = !!current && !!plans && !isLaunchPlan(current) && !plans.some((p) => p.id === current.id);
+  const canUpgradeTo = (p: ComparablePlan) =>
+    !!current && p.id !== current.id && (isLaunchPlan(current) ? planUsd(p) > 0 : rank(p) > rank(current));
+  const nextPlan = sortPlans(paidPlans).find(canUpgradeTo);
 
   const handleUpgrade = (plan: ComparablePlan) => {
     setSelectedPlan(plan);
@@ -135,10 +143,12 @@ const MerchantPlansView: React.FC<Props> = ({ kind }) => {
         entityType: kind,
         entityId: kind === 'store' ? user?.storeId : user?.restaurantId,
         notes: `طلب ترقية من خطة ${current?.name || 'مجانية'} إلى خطة ${selectedPlan.name}`,
-        months: selectedMonths,
+        months: isLaunchPlan(selectedPlan) ? LAUNCH_MONTHS : selectedMonths,
         totalAmount
       });
-      toast.success('تم إرسال طلب الترقية بنجاح، سيتم مراجعته من قبل الإدارة');
+      toast.success(isLaunchPlan(selectedPlan)
+        ? 'وصلنا طلب باقة الانطلاق — نفعّلها لك بعد مراجعته'
+        : 'تم إرسال طلب الترقية بنجاح، سيتم مراجعته من قبل الإدارة');
       setShowUpgradeModal(false);
     } catch (error: any) {
       console.error('Upgrade request error:', error);
@@ -201,6 +211,25 @@ const MerchantPlansView: React.FC<Props> = ({ kind }) => {
             </button>
           )}
         </div>
+      )}
+
+      {/* باقة الانطلاق */}
+      {launchPlan && onFreePlan && (
+        <section className="pc-launch" aria-labelledby="pc-launch-title">
+          <div>
+            <span className="pc-launch-tag">عرض للأنشطة الجديدة</span>
+            <h2 id="pc-launch-title">باقة الانطلاق: شهرٌ مجاني بكل ميزات خطة الأعمال</h2>
+            <p>جرّب نشاطك بكامل أدواته قبل أن تدفع. تُمنح مرّةً واحدة لكل نشاط، وبعد الشهر يعود نشاطك إلى الخطة المجانية وتبقى بياناتك كما هي.</p>
+            <ul>
+              {launchPerks(launchPlan).slice(0, 6).map((t) => (
+                <li key={t}><PiCheckBold aria-hidden />{t}</li>
+              ))}
+            </ul>
+          </div>
+          <button type="button" className="pc-cta-btn is-primary" onClick={() => handleUpgrade(launchPlan)}>
+            اطلب باقة الانطلاق
+          </button>
+        </section>
       )}
 
       {/* البطاقات */}
@@ -292,11 +321,27 @@ const MerchantPlansView: React.FC<Props> = ({ kind }) => {
       <Modal
         isOpen={showUpgradeModal}
         onClose={() => setShowUpgradeModal(false)}
-        title={`طلب ترقية إلى خطة ${selectedPlan ? planLabel(selectedPlan) : ''}`}
+        title={selectedPlan && isLaunchPlan(selectedPlan) ? 'طلب باقة الانطلاق' : `طلب ترقية إلى خطة ${selectedPlan ? planLabel(selectedPlan) : ''}`}
         size="md"
       >
         {selectedPlan && (
           <div>
+            {isLaunchPlan(selectedPlan) ? (
+              <div style={{ background: C.surf, padding: 16, borderRadius: 10, marginBottom: 20, display: 'grid', gap: 8 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span style={{ color: C.muted }}>المدّة</span>
+                  <span style={{ color: C.text, fontWeight: 700 }}>شهر واحد</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span style={{ color: C.muted }}>المبلغ</span>
+                  <span style={{ color: C.accent, fontWeight: 800 }}>مجاناً</span>
+                </div>
+                <p style={{ color: C.muted, fontSize: 13, margin: '4px 0 0', lineHeight: 1.8 }}>
+                  لا تحويل ولا بطاقة. بعد الشهر يعود نشاطك إلى الخطة المجانية تلقائياً، وتبقى منتجاتك وطلباتك كما هي.
+                </p>
+              </div>
+            ) : (
+            <>
             <div style={{ marginBottom: 20 }}>
               <label style={{ color: C.muted, fontSize: 13, marginBottom: 8, display: 'block' }}>فترة الاشتراك</label>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(100px, 1fr))', gap: 10 }}>
@@ -353,6 +398,9 @@ const MerchantPlansView: React.FC<Props> = ({ kind }) => {
               </div>
             </div>
 
+            </>
+            )}
+
             <div style={{ background: 'rgba(183,121,31,0.08)', border: '1px solid rgba(183,121,31,0.2)', borderRadius: 12, padding: 12, marginBottom: 20 }}>
               <p style={{ color: C.muted, fontSize: 13, display: 'flex', alignItems: 'center', gap: 8, margin: 0 }}>
                 <IoAlertCircle size={18} style={{ color: C.yellow, flexShrink: 0 }} />
@@ -378,7 +426,7 @@ const MerchantPlansView: React.FC<Props> = ({ kind }) => {
                   fontFamily: 'inherit'
                 }}
               >
-                {processing ? 'جارٍ الإرسال…' : <><IoSend size={16} /> إرسال طلب الترقية</>}
+                {processing ? 'جارٍ الإرسال…' : <><IoSend size={16} /> {isLaunchPlan(selectedPlan) ? 'أرسل الطلب' : 'إرسال طلب الترقية'}</>}
               </button>
             </div>
           </div>

@@ -71,6 +71,12 @@ export const publicPlans = (plans) =>
 
 const planName = (p) => PLAN_NAMES[p.slug] || p.name;
 
+/** «باقة الانطلاق» تُذكر ما دامت خطتها مفعّلة — فلا يَعِد الزاحفُ بعرضٍ أُوقف */
+export const launchActive = (plans) =>
+  plans.some((p) => p && p.slug === platform.launch.slug && p.isActive !== false);
+
+const faqsFor = (launch) => (launch ? [...platform.faqs, platform.launch.faq] : platform.faqs);
+
 export const describePlan = (p) => {
   const codes = new Set(
     (Array.isArray(p.features) ? p.features : []).map((c) => String(c).trim().replace(/-/g, '_').toLowerCase())
@@ -120,7 +126,7 @@ const definitions = (rows) =>
 
 const section = (title, body) => `<section style="margin-top:34px"><h2 style="font-size:20px;margin:0">${escapeHtml(title)}</h2>${body}</section>`;
 
-const buildFallback = (path, plans) => {
+const buildFallback = (path, plans, launch) => {
   const page = PAGES[path];
   const parts = [
     `<h1 style="font-size:clamp(26px,5vw,42px);line-height:1.4;margin:0 0 14px">${escapeHtml(page.heading)}</h1>`,
@@ -130,13 +136,16 @@ const buildFallback = (path, plans) => {
       section(s.title, definitions(s.features.map((f) => [f.name, `${f.detail} (${platform.access[f.access]})`])))
     )
   ];
+  if (launch) {
+    parts.push(section(`${platform.launch.name}: ${platform.launch.headline}`, `<p style="${MUTED}">${escapeHtml(platform.launch.detail)}</p>`));
+  }
   if (plans.length) {
     parts.push(section('الخطط', definitions(plans.map((p) => [`${planName(p)}: ${monthly(p.price)}`, describePlan(p)]))));
   }
   parts.push(
     path === '/platform'
       ? section(platform.checklist.title, definitions(platform.checklist.items.map((i) => [i.q, i.a])))
-      : section('الأسئلة الشائعة', definitions(platform.faqs.map((i) => [i.q, i.a]))),
+      : section('الأسئلة الشائعة', definitions(faqsFor(launch).map((i) => [i.q, i.a]))),
     section(
       'متاجر تجريبية حيّة',
       `<ul>${platform.demos
@@ -149,9 +158,9 @@ const buildFallback = (path, plans) => {
 
 // ==================== البيانات المنظَّمة ====================
 
-const buildGraph = (path, plans) => {
+const buildGraph = (path, plans, launch) => {
   const url = `${SITE}${path}`;
-  const questions = path === '/' ? platform.faqs : path === '/platform' ? platform.checklist.items : null;
+  const questions = path === '/' ? faqsFor(launch) : path === '/platform' ? platform.checklist.items : null;
   const org = { '@id': `${SITE}/#organization` };
   return {
     '@context': 'https://schema.org',
@@ -234,7 +243,9 @@ export const withPlatformSeo = async (request, response, env) => {
     const path = normalizePath(new URL(request.url).pathname);
     const page = PAGES[path];
     const url = escapeHtml(`${SITE}${path}`);
-    const plans = page.heading ? publicPlans(await fetchList('/api/plans', env)) : [];
+    const allPlans = page.heading ? await fetchList('/api/plans', env) : [];
+    const plans = publicPlans(allPlans);
+    const launch = launchActive(allPlans);
 
     const out = tag(response, 'platform');
     // بصمة الملفّ الأصلي لا تصف المحتوى بعد الحقن: زاحفٌ يعود بها كان سيُجاب
@@ -252,13 +263,13 @@ export const withPlatformSeo = async (request, response, env) => {
       });
 
     if (page.heading) {
-      const jsonLd = JSON.stringify(buildGraph(path, plans)).replace(/</g, '\\u003c');
+      const jsonLd = JSON.stringify(buildGraph(path, plans, launch)).replace(/</g, '\\u003c');
       rewriter
         .on('meta[name="description"]', content(page.description))
         .on('meta[property="og:description"]', content(page.description))
         .on('meta[name="twitter:description"]', content(page.description))
         .on('script[type="application/ld+json"]', { element: (e) => e.setInnerContent(jsonLd, { html: true }) })
-        .on('#root', { element: (e) => e.setInnerContent(buildFallback(path, plans), { html: true }) });
+        .on('#root', { element: (e) => e.setInnerContent(buildFallback(path, plans, launch), { html: true }) });
     }
     return rewriter.transform(out);
   } catch (error) {
@@ -269,7 +280,7 @@ export const withPlatformSeo = async (request, response, env) => {
 
 // ==================== llms.txt ====================
 
-export const buildLlmsText = (plans, addons) => {
+export const buildLlmsText = (plans, addons, launch = false) => {
   const lines = [
     `# ${platform.name} (${platform.nameEn})`,
     '',
@@ -292,6 +303,9 @@ export const buildLlmsText = (plans, addons) => {
     for (const p of plans) lines.push(`- **${planName(p)}** (${monthly(p.price)}): ${describePlan(p)}`);
     lines.push('');
   }
+  if (launch) {
+    lines.push(`## ${platform.launch.name}: ${platform.launch.headline}`, '', platform.launch.detail, '');
+  }
   if (addons.length) {
     lines.push('## إضافات تُشترى منفردة فوق أي خطة', '');
     for (const a of addons) lines.push(`- **${a.name}** (${monthly(a.price)}): ${a.description || ''}`);
@@ -300,7 +314,7 @@ export const buildLlmsText = (plans, addons) => {
   lines.push(`## ${platform.checklist.title}`, '', platform.checklist.lead, '');
   for (const i of platform.checklist.items) lines.push(`- **${i.q}** ${i.a}`);
   lines.push('', '## الأسئلة الشائعة', '');
-  for (const i of platform.faqs) lines.push(`- **${i.q}** ${i.a}`);
+  for (const i of faqsFor(launch)) lines.push(`- **${i.q}** ${i.a}`);
   lines.push('', '## متاجر تجريبية حيّة', '');
   for (const d of platform.demos) lines.push(`- [${d.name}](https://${d.slug}.shamstores.com/): ${d.kind}، ${d.template}`);
   lines.push(
@@ -330,7 +344,7 @@ export const serveLlms = async (env) => {
   const [plans, addons] = await Promise.all([fetchList('/api/plans', env), fetchList('/api/public/addons', env)]);
   const shown = publicPlans(plans);
   if (!shown.length) return null;
-  return new Response(buildLlmsText(shown, addons), {
+  return new Response(buildLlmsText(shown, addons, launchActive(plans)), {
     headers: {
       'content-type': 'text/plain; charset=utf-8',
       'cache-control': 'public, max-age=3600',

@@ -15,7 +15,9 @@ export const PLAN_LABELS: Record<string, string> = {
   pos: 'الكاشير',
   pro: 'النموّ',
   business: 'الأعمال',
-  enterprise: 'المؤسسات'
+  enterprise: 'المؤسسات',
+  'trial-coupon': 'باقة الانطلاق',
+  'Trial Coupon': 'باقة الانطلاق'
 };
 
 export const planLabel = (plan?: { name?: string | null; slug?: string | null } | string | null): string => {

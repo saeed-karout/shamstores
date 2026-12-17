@@ -10,6 +10,7 @@ import bcrypt from 'bcrypt';
 import { buildBranchSummary, getLinkedBranches } from '../services/businessBranch.service';
 import slugify from '../utils/slugify';
 import { buildPlanPrice, quotePlanForMonths, paymentReferenceFor } from '../services/planPricing.service';
+import { isLaunchPlan, LAUNCH_MONTHS } from '../services/launchOffer.service';
 import { getUsdRate } from '../services/currency.service';
 import { renameStorefront } from '../services/storefrontIdentity.service';
 import { defaultBusinessSeoSettings } from '../services/seo.service';
@@ -2299,8 +2300,32 @@ export const createUpgradeRequest = async (req: AuthRequest, res: Response): Pro
     
     // ما على التاجر تحويله لمدّة معيّنة — محسوبٌ خادمياً ليُعرض عليه قبل
     // أن يحوّل، ومحفوظٌ في الطلب ليطابقه المشرف بالحوالة الواصلة.
+    const launch = isLaunchPlan(requestedPlan);
+    if (launch) {
+      const currentPlan = await prisma.plan.findUnique({ where: { id: currentPlanId } });
+      if (currentPlan && currentPlan.price > 0) {
+        res.status(400).json({ success: false, error: 'باقة الانطلاق للأنشطة على الخطة المجانية — خطتك الحالية تشمل أكثر منها' });
+        return;
+      }
+      const usedBefore = await prisma.upgradeRequest.findFirst({
+        where: {
+          requestedPlanId: requestedPlan.id,
+          status: 'approved',
+          ...(storeId ? { storeId } : { restaurantId })
+        }
+      });
+      if (usedBefore) {
+        res.status(400).json({ success: false, error: 'استفاد نشاطك من باقة الانطلاق من قبل — تُمنح مرّةً واحدة لكل نشاط' });
+        return;
+      }
+    }
+
     const usdRateForRequest = await getUsdRate();
-    const requestQuote = quotePlanForMonths(requestedPlan.price, Number(months) || 1, usdRateForRequest);
+    const requestQuote = quotePlanForMonths(
+      requestedPlan.price,
+      launch ? LAUNCH_MONTHS : Number(months) || 1,
+      usdRateForRequest
+    );
 
     const upgradeRequest = await prisma.upgradeRequest.create({
       data: {
