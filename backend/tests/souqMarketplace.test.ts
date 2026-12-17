@@ -45,6 +45,7 @@ test('category names merchants actually use map to the right souq category', () 
     'هواتف': 'electronics', 'حواسيب': 'electronics', 'صوتيات': 'electronics', 'ساعات ذكية': 'electronics',
     'شاشات وكاميرات': 'electronics',
     'عسل طبيعي': 'grocery', 'زهورات وأعشاب': 'grocery', 'بهارات وتوابل': 'grocery',
+    'طواق': 'gifts', 'سلاسل فضة': 'gifts',
     'عطور': 'beauty', 'مكياج': 'beauty', 'عناية بالبشرة': 'beauty'
   };
   for (const [name, code] of Object.entries(expected)) assert.equal(guessSouqCategory(name), code, name);
