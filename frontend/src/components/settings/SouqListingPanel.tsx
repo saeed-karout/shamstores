@@ -31,6 +31,18 @@ interface Listing {
   stats?: { orders30d: number; sales30d: number } | null;
   governorates?: Array<{ code: string; name: string }>;
   categories?: Array<{ code: string; name: string; kinds: Array<'store' | 'restaurant'> }>;
+  /** أقسام المتجر وتصنيف كلٍّ منها في السوق — المطاعم بلا أقسام هنا */
+  categoryLinks?: CategoryLink[] | null;
+}
+
+interface CategoryLink {
+  id: string;
+  name: string;
+  productCount: number;
+  /** ما اختاره التاجر — null يعني «تلقائي» */
+  souqCategory: string | null;
+  /** ما يُستعمل إن بقي تلقائياً */
+  suggested: string;
 }
 
 interface Props {
@@ -51,6 +63,12 @@ const SouqListingPanel: React.FC<Props> = ({ canEdit = true, colors: C }) => {
   const [form, setForm] = useState({ listed: true, governorate: '', category: '' });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(false);
+  // ربط الأقسام: القيمة '' تعني «تلقائي»
+  const [links, setLinks] = useState<Record<string, string>>({});
+  const [savingLinks, setSavingLinks] = useState(false);
+
+  const linksFrom = (list?: CategoryLink[] | null) =>
+    Object.fromEntries((list || []).map((c) => [c.id, c.souqCategory || '']));
 
   useEffect(() => {
     api
@@ -58,6 +76,7 @@ const SouqListingPanel: React.FC<Props> = ({ canEdit = true, colors: C }) => {
       .then((d) => {
         setData(d);
         setForm({ listed: d.listed, governorate: d.governorate || '', category: d.category || '' });
+        setLinks(linksFrom(d.categoryLinks));
       })
       .catch(() => setError(true));
   }, []);
@@ -76,6 +95,23 @@ const SouqListingPanel: React.FC<Props> = ({ canEdit = true, colors: C }) => {
       /* رسالة الخادم يعرضها المعترض العامّ */
     } finally {
       setSaving(false);
+    }
+  };
+
+  const changedLinks = (data?.categoryLinks || []).filter((c) => (links[c.id] ?? '') !== (c.souqCategory || ''));
+
+  const saveLinks = async () => {
+    setSavingLinks(true);
+    try {
+      const mapping = Object.fromEntries(changedLinks.map((c) => [c.id, links[c.id] || null]));
+      const d = await api.put<{ categoryLinks: CategoryLink[] }>('/souq/my-listing/categories', { mapping });
+      setData((prev) => ({ ...(prev as Listing), categoryLinks: d.categoryLinks }));
+      setLinks(linksFrom(d.categoryLinks));
+      toast.success('حُفظ ربط الأقسام — يظهر أثره في السوق خلال دقيقة');
+    } catch {
+      /* رسالة الخادم يعرضها المعترض العامّ */
+    } finally {
+      setSavingLinks(false);
     }
   };
 
@@ -162,7 +198,7 @@ const SouqListingPanel: React.FC<Props> = ({ canEdit = true, colors: C }) => {
           <small style={{ color: C.muted, fontSize: 12 }}>بلا محافظة تظهر فقط في «كل المحافظات».</small>
         </div>
         <div>
-          <label style={label} htmlFor="souq-cat">التصنيف</label>
+          <label style={label} htmlFor="souq-cat">التصنيف الرئيسي</label>
           <select
             id="souq-cat"
             style={input}
@@ -202,6 +238,52 @@ const SouqListingPanel: React.FC<Props> = ({ canEdit = true, colors: C }) => {
           <IoOpenOutline /> افتح السوق
         </a>
       </div>
+
+      {/* أقسام المتجر في السوق: متجرٌ واحد قد يبيع ثياباً وأدوات مطبخ معاً،
+          فكلّ قسمٍ يظهر تحت تصنيفه هو لا تحت تصنيف المتجر وحده */}
+      {data?.categoryLinks && data.categoryLinks.length > 0 && (
+        <div style={{ marginTop: 20, paddingTop: 16, borderTop: `1px solid ${C.border}` }}>
+          <h3 style={{ color: C.text, fontSize: 14.5, fontWeight: 700, margin: '0 0 4px' }}>أقسام متجرك في السوق</h3>
+          <p style={{ color: C.muted, fontSize: 12.5, lineHeight: 1.8, margin: '0 0 12px' }}>
+            كل قسم يظهر في السوق تحت تصنيفه. «تلقائي» يختار التصنيف من اسم القسم — غيّره إن لم يكن مناسباً.
+          </p>
+          <div style={{ display: 'grid', gap: 8 }}>
+            {data.categoryLinks.map((c) => {
+              const suggestedName = categories.find((x) => x.code === c.suggested)?.name || c.suggested;
+              return (
+                <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                  <span style={{ flex: '1 1 140px', minWidth: 0, color: C.text, fontSize: 13.5 }}>
+                    {c.name} <small style={{ color: C.muted }}>({c.productCount.toLocaleString('ar')})</small>
+                  </span>
+                  <select
+                    aria-label={`تصنيف قسم ${c.name} في السوق`}
+                    style={{ ...input, flex: '1 1 180px', width: 'auto' }}
+                    value={links[c.id] ?? ''}
+                    disabled={!canEdit}
+                    onChange={(e) => setLinks((l) => ({ ...l, [c.id]: e.target.value }))}
+                  >
+                    <option value="">تلقائي — {suggestedName}</option>
+                    {categories.map((x) => <option key={x.code} value={x.code}>{x.name}</option>)}
+                  </select>
+                </div>
+              );
+            })}
+          </div>
+          {canEdit && (
+            <button
+              onClick={saveLinks}
+              disabled={savingLinks || changedLinks.length === 0}
+              style={{
+                display: 'inline-flex', alignItems: 'center', gap: 6, padding: '10px 18px', borderRadius: 10, marginTop: 12,
+                border: 'none', background: C.accent, color: '#fff', fontWeight: 700, fontFamily: 'inherit',
+                cursor: changedLinks.length ? 'pointer' : 'default', opacity: changedLinks.length ? 1 : 0.5
+              }}
+            >
+              <IoSaveOutline /> {savingLinks ? 'جارٍ الحفظ…' : 'حفظ ربط الأقسام'}
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 };

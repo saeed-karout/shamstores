@@ -803,6 +803,10 @@ model Category {
   /// المتحكّم: من له أبٌ لا يصير أباً.
   parentId String? @map("parent_id")
 
+  /// تصنيف هذا القسم في السوق (config/souq.ts) — يختاره التاجر. فارغٌ يعني
+  /// التخمين من اسم القسم ثم تصنيف النشاط (productSouqCategory).
+  souqCategory String? @map("souq_category") @db.VarChar(24)
+
   store      Store?      @relation(fields: [storeId], references: [id])
   restaurant Restaurant? @relation(fields: [restaurantId], references: [id])
   products   Product[]

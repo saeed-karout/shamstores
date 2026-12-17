@@ -14,7 +14,8 @@ import {
   listSouqBusinesses,
   searchSouqProducts,
   getMyListing,
-  updateMyListing
+  updateMyListing,
+  updateMyCategoryLinks
 } from '../controllers/souqController';
 
 const router = Router();
@@ -37,5 +38,6 @@ router.get('/products', searchLimiter, searchSouqProducts);
 
 router.get('/my-listing', authenticate, authorize(['owner', 'staff']), getMyListing);
 router.put('/my-listing', authenticate, authorize(['owner']), updateMyListing);
+router.put('/my-listing/categories', authenticate, authorize(['owner']), updateMyCategoryLinks);
 
 export default router;

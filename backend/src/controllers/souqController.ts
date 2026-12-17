@@ -5,7 +5,16 @@
 
 import { Request, Response } from 'express';
 import { AuthRequest } from '../types';
-import souq, { SouqKind, SouqListingError, refineCards, isSouqSort, souqOrderStats } from '../services/souq.service';
+import souq, {
+  SouqKind,
+  SouqListingError,
+  refineCards,
+  isSouqSort,
+  souqOrderStats,
+  productFacets,
+  readCategoryLinks,
+  updateCategoryLinks
+} from '../services/souq.service';
 import { isGovernorate } from '../config/syria';
 import { isSouqCategory } from '../config/souq';
 
@@ -71,9 +80,11 @@ export const searchSouqProducts = async (req: Request, res: Response): Promise<v
     const { limit, page, offset } = pageOf(req);
     const { governorate, category } = filtersOf(req);
     const q = String(req.query.q || '').trim();
-    const { items: found, capped } = await souq.searchSouqProducts({ q, governorate, category });
-    // فلترةٌ وترتيب فوق نتائج الذاكرة — services/souq.service.ts refineCards
+    const { items: found, capped } = await souq.searchSouqProducts({ q, governorate });
+    // فلترةٌ وترتيب فوق نتائج الذاكرة — services/souq.service.ts refineCards.
+    // التصنيف هنا تصنيف المنتج لا متجره، وعدّاداته من النتائج قبل فلترته
     const items = refineCards(found, {
+      category,
       inStock: req.query.inStock === '1' || req.query.inStock === 'true',
       sort: isSouqSort(req.query.sort) ? req.query.sort : 'relevance'
     });
@@ -87,7 +98,8 @@ export const searchSouqProducts = async (req: Request, res: Response): Promise<v
         hasMore: offset + limit < items.length,
         // بلا عبارة: «الأكثر طلباً» لا نتائج بحث — تقوله الواجهة
         mode: q ? 'search' : 'popular',
-        capped
+        capped,
+        facets: { categories: productFacets(found) }
       }
     });
   } catch (error) {
@@ -118,7 +130,9 @@ export const getMyListing = async (req: AuthRequest, res: Response): Promise<voi
     }
     // الإحصاء إضافة: تعطّله لا يُسقط صفحة الإعداد
     const stats = await souqOrderStats(business.id, business.type).catch(() => null);
-    res.json({ success: true, data: { ...listing, type: business.type, stats, ...souq.souqMeta() } });
+    // أقسام المتجر وتصنيفها في السوق — المطعم كلّه تحت تصنيفه، فلا أقسام له هنا
+    const categoryLinks = business.type === 'store' ? await readCategoryLinks(business.id).catch(() => null) : null;
+    res.json({ success: true, data: { ...listing, type: business.type, stats, categoryLinks, ...souq.souqMeta() } });
   } catch (error) {
     console.error('getMyListing failed:', error);
     res.status(500).json({ success: false, error: 'تعذّر جلب إعداد السوق' });
@@ -146,3 +160,23 @@ export const updateMyListing = async (req: AuthRequest, res: Response): Promise<
 };
 
 export default { getSouqMeta, listSouqBusinesses, searchSouqProducts, getMyListing, updateMyListing };
+
+/** ربط أقسام المتجر بتصنيفات السوق — `{ mapping: { [categoryId]: code | null } }` */
+export const updateMyCategoryLinks = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const business = businessOf(req);
+    if (!business || business.type !== 'store') {
+      res.status(400).json({ success: false, error: 'ربط الأقسام للمتاجر فقط' });
+      return;
+    }
+    const categoryLinks = await updateCategoryLinks(business.id, req.body?.mapping);
+    res.json({ success: true, data: { categoryLinks } });
+  } catch (error) {
+    if (error instanceof SouqListingError) {
+      res.status(400).json({ success: false, error: error.message });
+      return;
+    }
+    console.error('updateMyCategoryLinks failed:', error);
+    res.status(500).json({ success: false, error: 'تعذّر حفظ ربط الأقسام' });
+  }
+};

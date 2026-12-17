@@ -30,7 +30,10 @@ import {
   SOUQ_ORDERS_WINDOW_DAYS,
   SOUQ_MIN_ITEMS,
   defaultSouqCategory,
-  isSouqCategory
+  isSouqCategory,
+  guessSouqCategory,
+  productSouqCategory,
+  souqCategoriesFor
 } from '../config/souq';
 import { tokenize, tokenClause, scoreOf } from '../controllers/searchController';
 
@@ -326,6 +329,8 @@ export interface SouqProductCard {
   comingSoon: boolean;
   ratingAvg: number;
   ratingCount: number;
+  /** تصنيف السوق للمنتج نفسه لا لنشاطه — config/souq.ts productSouqCategory */
+  category: string;
   business: Pick<
     SouqBusiness,
     'id' | 'type' | 'name' | 'slug' | 'subdomain' | 'customDomain' | 'url' | 'logo' | 'verified' | 'governorateName'
@@ -414,7 +419,7 @@ const runProductSearch = async (tokens: string[], phrase: string, eligible: Souq
           id: true, storeId: true, name: true, nameEn: true, sku: true, description: true, descriptionEn: true,
           price: true, originalPrice: true, imageUrl: true, images: true, tags: true, options: true, stock: true,
           comingSoon: true, ordersCount: true, isPopular: true, ratingAvg: true, ratingCount: true,
-          category: { select: { name: true } }
+          category: { select: { name: true, souqCategory: true } }
         }
       });
       for (const p of products) {
@@ -436,6 +441,7 @@ const runProductSearch = async (tokens: string[], phrase: string, eligible: Souq
             comingSoon: p.comingSoon,
             ratingAvg: p.ratingAvg,
             ratingCount: p.ratingCount,
+            category: productSouqCategory(p.category, b.category),
             business: businessRef(b)
           }
         });
@@ -481,6 +487,8 @@ const runProductSearch = async (tokens: string[], phrase: string, eligible: Souq
             comingSoon: false,
             ratingAvg: 0,
             ratingCount: 0,
+            // أطباق المطعم ترث تصنيف المطعم — «مطاعم» أو «مقاهٍ وحلويات»
+            category: b.category,
             business: businessRef(b)
           }
         });
@@ -502,10 +510,12 @@ const runPopular = async (eligible: SouqBusiness[]): Promise<SouqProductCard[]> 
   const products = await prisma.product.findMany({
     where: { storeId: { in: top.map((b) => b.id) }, isAvailable: true, comingSoon: false, stock: { gt: 0 } },
     orderBy: [{ ordersCount: 'desc' }, { ratingCount: 'desc' }, { updatedAt: 'desc' }],
-    take: 120,
+    // أكثر من صفحة: فلتر التصنيف يُطبَّق بعدها (refineCards)
+    take: 240,
     select: {
       id: true, storeId: true, name: true, nameEn: true, price: true, originalPrice: true, imageUrl: true,
-      images: true, ordersCount: true, ratingAvg: true, ratingCount: true
+      images: true, ordersCount: true, ratingAvg: true, ratingCount: true,
+      category: { select: { name: true, souqCategory: true } }
     }
   });
   const rows = products
@@ -527,6 +537,7 @@ const runPopular = async (eligible: SouqBusiness[]): Promise<SouqProductCard[]> 
           comingSoon: false,
           ratingAvg: p.ratingAvg,
           ratingCount: p.ratingCount,
+          category: productSouqCategory(p.category, b.category),
           business: businessRef(b)
         }
       };
@@ -537,6 +548,8 @@ const runPopular = async (eligible: SouqBusiness[]): Promise<SouqProductCard[]> 
 export type SouqSort = 'relevance' | 'price_asc' | 'price_desc';
 
 export interface CardRefinement {
+  /** تصنيف السوق للمنتج — لا لنشاطه */
+  category?: string | null;
   /** المتوفّر فقط: يُخفي النافد و«قريباً» */
   inStock?: boolean;
   sort?: SouqSort;
@@ -555,24 +568,34 @@ export const isSouqSort = (value: unknown): value is SouqSort =>
  * بترتيب الصلة.
  */
 export const refineCards = (items: SouqProductCard[], r: CardRefinement = {}): SouqProductCard[] => {
-  let out = r.inStock ? items.filter((c) => !c.soldOut && !c.comingSoon) : items;
+  let out = r.category ? items.filter((c) => c.category === r.category) : items;
+  if (r.inStock) out = out.filter((c) => !c.soldOut && !c.comingSoon);
   if (r.sort === 'price_asc') out = [...out].sort((a, b) => a.price - b.price);
   else if (r.sort === 'price_desc') out = [...out].sort((a, b) => b.price - a.price);
   return out;
 };
 
+/** عدّاد كل تصنيف في النتائج — لشرائح التصنيف في تبويب المنتجات */
+export const productFacets = (items: SouqProductCard[]): Record<string, number> => {
+  const out: Record<string, number> = {};
+  for (const card of items) out[card.category] = (out[card.category] || 0) + 1;
+  return out;
+};
+
+/**
+ * التصنيف ليس هنا عمداً: يُطبَّق على البطاقات بعد الذاكرة (refineCards)،
+ * لأن تصنيف المنتج غير تصنيف نشاطه — متجر «أخرى» قد يبيع أدوات مطبخ.
+ */
 export interface ProductQuery {
   q?: string | null;
   governorate?: string | null;
-  category?: string | null;
 }
 
 export const searchSouqProducts = async (query: ProductQuery): Promise<{ items: SouqProductCard[]; capped: boolean }> => {
   const phrase = String(query.q || '').trim().slice(0, 80);
   const tokens = tokenize(phrase);
   const governorate = isGovernorate(query.governorate) ? query.governorate : null;
-  const category = isSouqCategory(query.category) ? query.category : null;
-  const key = JSON.stringify([tokens, governorate, category]);
+  const key = JSON.stringify([tokens, governorate]);
 
   const cached = searchCache.get(key);
   if (cached && Date.now() - cached.at < SEARCH_TTL_MS) {
@@ -580,7 +603,7 @@ export const searchSouqProducts = async (query: ProductQuery): Promise<{ items: 
     return { items, capped: items.length >= CANDIDATE_CAP };
   }
 
-  const eligible = filterDirectory(await getDirectory(), { governorate, category });
+  const eligible = filterDirectory(await getDirectory(), { governorate });
   const value = (tokens.length ? runProductSearch(tokens, phrase, eligible) : runPopular(eligible)).catch((error) => {
     searchCache.delete(key);
     throw error;
@@ -694,4 +717,63 @@ export default {
   updateListing,
   souqMeta,
   invalidateSouqCache
+};
+
+// ==================== أقسام التاجر في السوق ====================
+
+export interface CategoryLink {
+  id: string;
+  name: string;
+  productCount: number;
+  /** ما اختاره التاجر — null يعني «تلقائي» */
+  souqCategory: string | null;
+  /** ما سيُستعمل إن بقي تلقائياً */
+  suggested: string;
+}
+
+/** أقسام المتجر وتصنيف كلٍّ منها في السوق — للوحة التاجر */
+export const readCategoryLinks = async (storeId: string): Promise<CategoryLink[]> => {
+  const store = await prisma.store.findUnique({ where: { id: storeId }, select: { souqCategory: true } });
+  const businessCategory = isSouqCategory(store?.souqCategory) ? store!.souqCategory! : defaultSouqCategory('store');
+  const rows = await prisma.category.findMany({
+    where: { storeId },
+    orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
+    select: { id: true, name: true, souqCategory: true, _count: { select: { products: true } } }
+  });
+  return rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    productCount: row._count.products,
+    souqCategory: isSouqCategory(row.souqCategory) ? row.souqCategory : null,
+    suggested: guessSouqCategory(row.name) || businessCategory
+  }));
+};
+
+/**
+ * يحفظ ربط الأقسام: `{ [categoryId]: code | null }`. null يعيد القسم إلى
+ * «تلقائي». أقسامٌ ليست للمتجر تُرفض كلّها — لا حفظ جزئيّ.
+ */
+export const updateCategoryLinks = async (storeId: string, mapping: unknown): Promise<CategoryLink[]> => {
+  if (!mapping || typeof mapping !== 'object' || Array.isArray(mapping)) {
+    throw new SouqListingError('صيغة الربط غير صحيحة');
+  }
+  const entries = Object.entries(mapping as Record<string, unknown>);
+  if (entries.length > 300) throw new SouqListingError('أقسام كثيرة في طلب واحد');
+  const allowed = new Set(souqCategoriesFor('store').map((c) => c.code));
+  for (const [, code] of entries) {
+    if (code !== null && code !== '' && !(typeof code === 'string' && allowed.has(code))) {
+      throw new SouqListingError('تصنيف سوق غير معروف');
+    }
+  }
+  const ids = entries.map(([id]) => id);
+  const owned = await prisma.category.count({ where: { id: { in: ids }, storeId } });
+  if (owned !== ids.length) throw new SouqListingError('قسمٌ لا يتبع متجرك');
+
+  await prisma.$transaction(
+    entries.map(([id, code]) =>
+      prisma.category.update({ where: { id }, data: { souqCategory: code ? (code as string) : null } })
+    )
+  );
+  invalidateSouqCache();
+  return readCategoryLinks(storeId);
 };

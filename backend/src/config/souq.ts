@@ -38,6 +38,68 @@ const BY_CODE = new Map(SOUQ_CATEGORIES.map((c) => [c.code, c]));
 
 export const isSouqCategory = (code: unknown): code is string => typeof code === 'string' && BY_CODE.has(code);
 
+// ==================== تصنيف المنتج في السوق ====================
+//
+// تصنيف النشاط وحده لا يكفي: متجرٌ واحد يبيع ثياباً وأدوات مطبخ وزينة،
+// فيضيع نصف ما يبيعه تحت «أخرى». فلكلّ قسمٍ من أقسام التاجر تصنيفٌ في
+// السوق: يختاره التاجر، وإلا يُخمَّن من اسم القسم، وإلا يرث تصنيف النشاط.
+//
+// التخمين كلماتٌ مفتاحية لا ذكاء: يخطئ أحياناً، والتاجر يصحّحه من لوحته.
+// الأولوية لترتيب الجدول: أول تصنيفٍ تطابقه كلمةٌ يفوز.
+
+const CATEGORY_KEYWORDS: Array<[string, string[]]> = [
+  ['electronics', ['هاتف', 'هواتف', 'جوال', 'موبايل', 'حاسوب', 'حواسيب', 'لابتوب', 'كمبيوتر', 'شاش', 'كاميرا', 'كاميرات', 'صوتيات', 'سماع', 'ساعات ذكي', 'ساعه ذكي', 'شاحن', 'الكترون', 'تابلت', 'العاب فيديو', 'phone', 'laptop', 'electronic', 'audio', 'camera']],
+  ['beauty', ['عطر', 'عطور', 'مكياج', 'ميكب', 'تجميل', 'عنايه', 'بشره', 'شعر', 'اظافر', 'perfume', 'makeup', 'beauty', 'skin']],
+  ['kids', ['اطفال', 'طفل', 'بيبي', 'رضع', 'العاب', 'لعب', 'kids', 'baby', 'toys']],
+  ['fashion', ['البسه', 'ملابس', 'ازياء', 'فستان', 'فساتين', 'رجالي', 'نسائي', 'احذيه', 'حذاء', 'شنط', 'حقائب', 'حقيبه', 'مانطو', 'جاكيت', 'قميص', 'بنطال', 'عبايه', 'سيت', 'طلعه', 'حجاب', 'طواق', 'fashion', 'clothes', 'shoes', 'bags', 'dress']],
+  ['grocery', ['عسل', 'بهارات', 'توابل', 'زهورات', 'اعشاب', 'غذاء', 'مواد غذائيه', 'بقاله', 'زيت', 'زيتون', 'مكسرات', 'تمور', 'قهوه', 'شاي', 'ارز', 'حبوب', 'مونه', 'honey', 'spices', 'grocery', 'food']],
+  ['cafes', ['حلويات', 'حلو', 'كيك', 'معجنات', 'شوكولا', 'بوظه', 'مشروبات', 'sweets', 'cake', 'dessert']],
+  ['home', ['منزل', 'منزليه', 'مطبخ', 'اواني', 'طاوله', 'طاولات', 'اغطيه', 'مفارش', 'ديكور', 'زينه', 'اثاث', 'سجاد', 'ستائر', 'بليكسي', 'تنظيف', 'home', 'kitchen', 'decor']],
+  ['health', ['صيدليه', 'دواء', 'ادويه', 'صحه', 'فيتامين', 'مكملات', 'طبي', 'pharmacy', 'health', 'vitamin']],
+  ['sports', ['رياضه', 'رياضي', 'جيم', 'لياقه', 'دراجه', 'sport', 'fitness', 'gym']],
+  ['books', ['كتب', 'كتاب', 'قرطاسيه', 'دفاتر', 'اقلام', 'مكتبه', 'books', 'stationery']],
+  ['gifts', ['هدايا', 'هديه', 'اكسسوار', 'اكسسوارات', 'مجوهرات', 'ذهب', 'فضه', 'gift', 'accessor', 'jewel']]
+];
+
+/** تطبيقٌ خفيف يكفي للمطابقة: همزات، تاء مربوطة، ألف مقصورة، تشكيل */
+const fold = (text: string): string =>
+  text
+    .toLowerCase()
+    .replace(/[\u064B-\u0652\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/ؤ/g, 'و')
+    .replace(/ئ/g, 'ي');
+
+const FOLDED_KEYWORDS = CATEGORY_KEYWORDS.map(([code, words]) => [code, words.map(fold)] as const);
+
+/** تخمين تصنيف السوق من اسم قسم التاجر — null إن لم تطابق كلمة */
+export const guessSouqCategory = (categoryName: unknown): string | null => {
+  if (typeof categoryName !== 'string' || !categoryName.trim()) return null;
+  const name = fold(categoryName);
+  for (const [code, words] of FOLDED_KEYWORDS) {
+    if (words.some((w) => name.includes(w))) return code;
+  }
+  return null;
+};
+
+/** تصنيفات السوق المسموحة لأقسام نشاطٍ من هذا النوع */
+export const souqCategoriesFor = (type: 'store' | 'restaurant'): SouqCategory[] =>
+  SOUQ_CATEGORIES.filter((c) => c.kinds.includes(type));
+
+/**
+ * تصنيف المنتج في السوق: اختيار التاجر لقسمه، ثم التخمين من اسم القسم،
+ * ثم تصنيف النشاط.
+ */
+export const productSouqCategory = (
+  category: { name?: string | null; souqCategory?: string | null } | null | undefined,
+  businessCategory: string
+): string => {
+  if (category?.souqCategory && isSouqCategory(category.souqCategory)) return category.souqCategory;
+  return guessSouqCategory(category?.name) || businessCategory;
+};
+
 /** تصنيف من لم يختر — المطعم مطعم، والمتجر «أخرى» حتى يختار */
 export const defaultSouqCategory = (type: 'store' | 'restaurant'): string =>
   type === 'restaurant' ? 'restaurants' : 'other';

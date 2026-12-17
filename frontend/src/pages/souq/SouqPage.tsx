@@ -227,7 +227,7 @@ const SouqPage: React.FC = () => {
   useEffect(() => setDraft(q), [q]);
 
   const [stores, setStores] = useState<(Paged<SouqBusiness> & { facets?: { governorates: Record<string, number>; categories: Record<string, number> } }) | null>(null);
-  const [products, setProducts] = useState<(Paged<ProductCard> & { mode?: string }) | null>(null);
+  const [products, setProducts] = useState<(Paged<ProductCard> & { mode?: string; facets?: { categories: Record<string, number> } }) | null>(null);
   const [loading, setLoading] = useState({ stores: true, products: true, more: false });
   const [failed, setFailed] = useState(false);
 
@@ -307,7 +307,11 @@ const SouqPage: React.FC = () => {
 
   const govName = meta?.governorates.find((g) => g.code === gov)?.name || '';
   const catName = meta?.categories.find((c) => c.code === cat)?.name || '';
-  const facets = stores?.facets;
+  // شرائح التصنيف تعدّ ما في التبويب الظاهر: منتجاتٍ بتصنيفها هي، أو متاجر
+  const facets =
+    tab === 'products' && products?.facets
+      ? { ...stores?.facets, categories: products.facets.categories }
+      : stores?.facets;
 
   const title = useMemo(() => {
     const where = govName ? ` في ${govName}` : ' في سوريا';
