@@ -22,6 +22,7 @@
 
 import SnowLayer from '@/components/effects/snow/SnowLayer';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useOrderAttemptKey } from '@/hooks/useOrderAttemptKey';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import toast from 'react-hot-toast';
@@ -148,6 +149,8 @@ const StorePublicMenu: React.FC<StorePublicMenuProps> = ({
   // سلّة هذا المتجر وحده — المعرّف من الموجّه إن مرّره، وإلا حين تُحمَّل بياناته
   const [cartScope, setCartScope] = useState<string | null>(propBusinessId || null);
   const { cart, addToCart, removeFromCart, updateQuantity, clearCart, getCartCount, isInitialized: cartInitialized } = useCart(cartScope);
+  // يمنع تكرار الطلب حين يضيع الردّ ويعيد الزبون الضغط — hooks/useOrderAttemptKey.ts
+  const orderAttempt = useOrderAttemptKey(cart);
   const { favorites, toggleFavorite } = useFavorites();
   const { setThemeColors } = useTheme();
 
@@ -1033,7 +1036,8 @@ const StorePublicMenu: React.FC<StorePublicMenuProps> = ({
         ...checkoutExtras.payload
       };
 
-      const response: any = await api.post('/orders', orderData);
+      const response: any = await api.post('/orders', { ...orderData, idempotencyKey: orderAttempt.current() });
+      orderAttempt.reset();
 
       track('order_placed', undefined, { value: total });
       toast.success(t('تم إرسال طلبك — يتابعه المتجر الآن 🎉'));
@@ -1083,8 +1087,9 @@ const StorePublicMenu: React.FC<StorePublicMenuProps> = ({
       }
     } catch (error: any) {
       console.error('Error submitting order:', error);
-      clearCheckoutDraft('store', store?.id);
-      clearCart();
+      // ⚠️ السلّة والمسودّة تبقيان: إفراغهما هنا كان يُضيّع على الزبون ما
+      // اختاره وكتبه كلّما انقطعت الشبكة أو نفدت قطعة — والرسالة نفسها تقول
+      // له «سلّتك محفوظة، أعد المحاولة». وإعادة المحاولة آمنة بمفتاح الطلب.
       // بلا ردٍّ = الشبكة لا الخادم: نقول ذلك صراحةً، فالزبون لا يعيد الطلب
       // عشر مرّات ظنّاً أن العطل في المتجر
       toast.error(

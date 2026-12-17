@@ -5,6 +5,7 @@
 
 import SnowLayer from '@/components/effects/snow/SnowLayer';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useOrderAttemptKey } from '@/hooks/useOrderAttemptKey';
 import { useParams, useNavigate, Link, useLocation } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -133,6 +134,8 @@ const RestaurantPublicMenu: React.FC<RestaurantPublicMenuProps> = ({
   // سلّة هذا المطعم وحده — المعرّف من الموجّه إن مرّره، وإلا حين تُحمَّل بياناته
   const [cartScope, setCartScope] = useState<string | null>(propBusinessId || null);
   const { cart, addToCart, removeFromCart, updateQuantity, clearCart, getCartCount, isInitialized: cartInitialized } = useCart(cartScope);
+  // يمنع تكرار الطلب حين يضيع الردّ ويعيد الزبون الضغط — hooks/useOrderAttemptKey.ts
+  const orderAttempt = useOrderAttemptKey(cart);
   const { favorites, toggleFavorite } = useFavorites();
 
   // ---------- الحالة ----------
@@ -642,7 +645,8 @@ const RestaurantPublicMenu: React.FC<RestaurantPublicMenuProps> = ({
         ...checkoutExtras.payload
       };
 
-      const response: any = await api.post('/orders', orderData);
+      const response: any = await api.post('/orders', { ...orderData, idempotencyKey: orderAttempt.current() });
+      orderAttempt.reset();
 
       track('order_placed', undefined, { value: subtotal });
       toast.success(t('تم إرسال طلبك بنجاح 🎉'));
@@ -679,8 +683,9 @@ const RestaurantPublicMenu: React.FC<RestaurantPublicMenuProps> = ({
       // عليه أن يرسلها بنفسه، فيظنّ من لم ينتبه أن طلبه لم يُسجَّل.
     } catch (error: any) {
       console.error('Error submitting order:', error);
-      clearCheckoutDraft('restaurant', restaurant?.id);
-      clearCart();
+      // ⚠️ السلّة والمسودّة تبقيان: إفراغهما هنا كان يُضيّع على الزبون ما
+      // اختاره وكتبه كلّما انقطعت الشبكة أو نفدت قطعة — والرسالة نفسها تقول
+      // له «سلّتك محفوظة، أعد المحاولة». وإعادة المحاولة آمنة بمفتاح الطلب.
       toast.error(error?.response?.data?.error || 'تعذّر إرسال الطلب، حاول مجدداً');
     } finally {
       setSubmitting(false);

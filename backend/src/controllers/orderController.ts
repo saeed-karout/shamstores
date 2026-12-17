@@ -19,6 +19,13 @@ import { createOrderPricer } from '../services/usdPricing.service';
 import { resolveCheckoutExtras, emailGiftPayer } from '../services/checkoutExtras.service';
 import { getPlatformMaxPickupDistance } from '../services/platformDelivery.service';
 import { wholesaleRatio } from '../services/wholesale.service';
+import {
+  placeOrder,
+  findOrderByIdempotencyKey,
+  webIdempotencyKey,
+  OrderStockConflictError,
+  CouponExhaustedError
+} from '../services/orderPlacement.service';
 
 // ==================== دوال مساعدة ====================
 
@@ -408,6 +415,24 @@ export const createOrder = async (req: AuthRequest, res: Response): Promise<void
       return;
     }
 
+    // محاولةٌ ثانية لطلبٍ سُجّل (ردٌّ ضاع في شبكةٍ ضعيفة): نعيد الطلب نفسه
+    // قبل أي فحص — وإلا رفضت الحصّةُ أو نفادُ آخر قطعة إعادةَ طلبٍ نجح فعلاً.
+    // راجع services/orderPlacement.service.ts
+    const idempotencyKey = webIdempotencyKey(req.body?.idempotencyKey);
+    if (idempotencyKey) {
+      const prior = await findOrderByIdempotencyKey(idempotencyKey, { storeId, restaurantId });
+      if (prior) {
+        const priorItems = await prisma.orderItem.findMany({ where: { orderId: prior.id } });
+        res.status(200).json({
+          success: true,
+          message: 'تم إنشاء الطلب بنجاح',
+          data: { ...prior, orderItems: priorItems },
+          replayed: true
+        });
+        return;
+      }
+    }
+
     // حصّة الطلبات الشهرية — تُفحص قبل أي كتابة.
     //
     // كان `maxOrders` رقماً في جدول الخطط لا يقرأه أحد: خطة بصفر طلبات
@@ -491,6 +516,8 @@ export const createOrder = async (req: AuthRequest, res: Response): Promise<void
       let selectedSize: string | null = item.size || null;
       let selectedAddons: string[] | null = Array.isArray(item.addons) ? item.addons : null;
       let selectedOptions: Array<{ name: string; value: string; priceDelta: number; colorId?: string; hex?: string }> | null = null;
+      // اسم الصنف لرسالة «نفدت الكمية» إن سبقنا أحدٌ إلى آخر قطعة
+      let itemLabel: string | undefined;
 
       if (item.menuItemId) {
         const menuItem = await prisma.menuItem.findUnique({ where: { id: item.menuItemId } });
@@ -517,6 +544,7 @@ export const createOrder = async (req: AuthRequest, res: Response): Promise<void
           });
           return;
         }
+        itemLabel = menuItem.name;
         // ⚠️ السعر يُحسب من قاعدة البيانات فقط. هذا مسار عام بلا مصادقة،
         // وقبول السعر من العميل كان يسمح بشراء أي صنف بأي مبلغ.
         const priced = await pricer.line('restaurant', menuItem.restaurantId, menuItem);
@@ -557,6 +585,7 @@ export const createOrder = async (req: AuthRequest, res: Response): Promise<void
           res.status(400).json({ success: false, error: 'المنتج لا ينتمي لهذا المتجر' });
           return;
         }
+        itemLabel = product.name;
         const priced = await pricer.line('store', product.storeId, product);
         // سعر الجملة: نسبةٌ على السعر المحسوب بالعملتين — wholesale.service.ts
         const bulk = wholesaleRatio(product as any, item.quantity);
@@ -584,6 +613,7 @@ export const createOrder = async (req: AuthRequest, res: Response): Promise<void
       calculatedTotal += itemTotal;
 
       orderItemsToCreate.push({
+        name: itemLabel,
         menuItemId: item.menuItemId || null,
         productId: item.productId || null,
         quantity: item.quantity,
@@ -805,56 +835,36 @@ export const createOrder = async (req: AuthRequest, res: Response): Promise<void
     }
 
     orderData.deliveryProvider = deliveryProvider;
-    const order = await prisma.order.create({
-      data: orderData
-    });
-    console.log('✅ Order created with ID:', order.id);
 
-    // إنشاء عناصر الطلب
-    for (const itemData of orderItemsToCreate) {
-      await prisma.orderItem.create({
-        data: {
-          orderId: order.id,
-          menuItemId: itemData.menuItemId,
-          productId: itemData.productId,
-          quantity: itemData.quantity,
-          price: itemData.price,
-          cost: itemData.cost,
-          priceUsd: itemData.priceUsd,
-          size: itemData.size,
-          addons: itemData.addons,
-          selectedOptions: itemData.selectedOptions,
-          notes: itemData.notes
-        }
+    // الطلب وأصنافه وخصم المخزون واستخدام الكوبون: كلّها أو لا شيء، والخصم
+    // مشروطٌ بأن يكفي الرصيد لحظة الكتابة — services/orderPlacement.service.ts
+    let placed;
+    try {
+      placed = await placeOrder({
+        orderData,
+        lines: orderItemsToCreate,
+        coupon: coupon ? { id: coupon.id, usageLimit: coupon.usageLimit ?? null } : null,
+        idempotencyKey
       });
-
-      if (itemData.productId) {
-        await prisma.product.update({
-          where: { id: itemData.productId },
-          data: { stock: { decrement: itemData.quantity } }
-        });
+    } catch (placementError) {
+      if (placementError instanceof OrderStockConflictError) {
+        res.status(409).json({ success: false, error: placementError.message, code: 'out_of_stock' });
+        return;
       }
-
-      // أصناف المطاعم المتتبَّعة تُخصم أيضاً — الطلب الإلكتروني يستهلك
-      // نفس العلبة التي يبيعها الكاشير. وبلا هذا يبيع المطعم عشرين بيبسي
-      // أونلاين ورصيده لم ينقص واحدةً.
-      if (itemData.menuItemId) {
-        await prisma.menuItem.updateMany({
-          // `updateMany` بشرط `trackStock`: يتخطّى غير المتتبَّع بلا
-          // استعلامٍ سابق، ولا يرمي إن لم يطابق شيئاً
-          where: { id: itemData.menuItemId, trackStock: true },
-          data: { stock: { decrement: itemData.quantity } }
-        });
+      if (placementError instanceof CouponExhaustedError) {
+        res.status(400).json({ success: false, error: placementError.message, code: 'coupon_exhausted' });
+        return;
       }
+      throw placementError;
     }
-
-    // تحديث استخدام الكوبون
-    if (coupon) {
-  await prisma.coupon.update({
-    where: { id: coupon.id },
-    data: { usageCount: { increment: 1 } }
-  });
-}
+    const order = placed.order;
+    if (placed.replayed) {
+      // سباقٌ بين محاولتين بالمفتاح نفسه: الأولى سبقت، فلا إشعارات ثانية
+      const priorItems = await prisma.orderItem.findMany({ where: { orderId: order.id } });
+      res.status(200).json({ success: true, message: 'تم إنشاء الطلب بنجاح', data: { ...order, orderItems: priorItems }, replayed: true });
+      return;
+    }
+    console.log('✅ Order created with ID:', order.id);
 
     const orderItemsResult = await prisma.orderItem.findMany({
       where: { orderId: order.id }
