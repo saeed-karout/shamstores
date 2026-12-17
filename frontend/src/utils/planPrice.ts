@@ -13,19 +13,29 @@ interface PricedPlan {
   pricing?: { amountUsd?: number; amountSyp?: number | null } | null;
 }
 
-/** تقريبٌ كالخادم: لأقرب ألف تحت المئة ألف، ولأقرب خمسة آلاف فوقها */
-const roundSyp = (amount: number) => {
-  const step = amount >= 100_000 ? 5_000 : 1_000;
-  return Math.round(amount / step) * step;
-};
-
 /**
  * نصّ السعر بالليرة لمبلغٍ دولاريّ من هذه الخطة (سعر شهرٍ أو مجموع أشهر).
  * بلا سعر صرفٍ مضبوط يُعرض بالدولار صراحةً بدل رقمٍ مخترَع.
+ *
+ * لا تقريب إلى خطوةٍ هنا: سعر الشهر وصل مقرّباً من الخادم، وهو يحسب المجموع
+ * بضربه في عدد الأشهر. تقريبٌ ثانٍ يعرض مبلغاً غير الذي يُسجَّل على التاجر.
  */
 export const planPriceText = (plan: PricedPlan, usd: number = plan.price): string => {
   if (!usd || usd <= 0) return 'مجاناً';
   const p = plan.pricing;
-  if (p?.amountSyp && p.amountUsd) return formatPrice(roundSyp((usd * p.amountSyp) / p.amountUsd));
+  if (p?.amountSyp && p.amountUsd) return formatPrice(Math.round((usd * p.amountSyp) / p.amountUsd));
   return `$${Math.round(usd * 100) / 100}`;
+};
+
+/**
+ * الإجمالي المطلوب بعد حسم المدّة — نفس حساب `quotePlanForMonths` في الخادم،
+ * فما يراه التاجر قبل الإرسال هو ما يُسجَّل في طلبه.
+ */
+export const planDueText = (plan: PricedPlan, months: number, discountPct: number): string => {
+  const syp = plan.pricing?.amountSyp;
+  if (syp) {
+    const gross = syp * months;
+    return formatPrice(gross - Math.round((gross * discountPct) / 100));
+  }
+  return planPriceText(plan, plan.price * months * (1 - discountPct / 100));
 };
