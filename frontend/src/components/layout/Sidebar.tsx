@@ -122,6 +122,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, onOpen }) => {
       { path: '/admin/users', icon: IoPeople, label: 'المستخدمين' },
       { path: '/admin/staff', icon: IoKey, label: 'موظفي المنصة' },
       { path: '/admin/orders', icon: IoReceipt, label: 'الطلبات' },
+      { path: '/admin/souq', icon: IoStatsChart, label: 'السوق' },
       { path: '/admin/drivers', icon: IoCar, label: 'السائقين' },
       { path: '/admin/push-notifications', icon: IoNotifications, label: 'بثّ الإشعارات', badge: 'جديد' },
       { path: '/admin/plans', icon: IoRocket, label: 'الخطط والترقيات' },
@@ -414,7 +415,7 @@ const OWNER_GROUPS: Array<{ title: string; paths: string[] }> = [
 
 const ADMIN_GROUPS: Array<{ title: string; paths: string[] }> = [
   { title: '', paths: ['/admin'] },
-  { title: 'الأنشطة', paths: ['/admin/restaurants', '/admin/branches', '/admin/stores', '/admin/orders', '/admin/drivers', '/admin/qr-codes'] },
+  { title: 'الأنشطة', paths: ['/admin/restaurants', '/admin/branches', '/admin/stores', '/admin/orders', '/admin/souq', '/admin/drivers', '/admin/qr-codes'] },
   { title: 'الحسابات', paths: ['/admin/users', '/admin/staff', '/admin/verifications', '/admin/contact-messages'] },
   { title: 'الإيرادات', paths: ['/admin/plans', '/admin/subscriptions', '/admin/features'] },
   { title: 'المنصّة', paths: ['/admin/push-notifications', '/admin/advertisements', '/admin/platform-settings'] }

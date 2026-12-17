@@ -56,6 +56,7 @@ const AdminStores = lazy(() => import('./pages/Admin/AdminStores'));
 const AdminBranches = lazy(() => import('./pages/Admin/AdminBranches'));
 const AdminUsers = lazy(() => import('./pages/Admin/AdminUsers'));
 const AdminOrders = lazy(() => import('./pages/Admin/AdminOrders'));
+const AdminSouq = lazy(() => import('./pages/Admin/AdminSouq'));
 const AdminDrivers = lazy(() => import('./pages/Admin/AdminDrivers'));
 const AdminPlans = lazy(() => import('./pages/Admin/AdminPlans'));
 const AdminSettings = lazy(() => import('./pages/Admin/AdminSettings'));
@@ -369,6 +370,7 @@ const MainApp: React.FC = () => {
             <Route path="/admin/stores" element={<AdminStores />} />
             <Route path="/admin/users" element={<AdminUsers />} />
             <Route path="/admin/orders" element={<AdminOrders />} />
+            <Route path="/admin/souq" element={<AdminSouq />} />
             <Route path="/admin/drivers" element={<AdminDrivers />} />
             <Route path="/admin/plans" element={<AdminPlans />} />
             <Route path="/admin/settings" element={<AdminSettings />} />

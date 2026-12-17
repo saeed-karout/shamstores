@@ -21,6 +21,7 @@ const pageTitles: Record<string, string> = {
   '/admin/stores':            'المتاجر',
   '/admin/users':             'المستخدمين',
   '/admin/orders':            'الطلبات',
+  '/admin/souq':              'السوق',
   '/admin/drivers':           'السائقين',
   '/admin/plans':             'الخطط',
   '/admin/features':          'الميزات',

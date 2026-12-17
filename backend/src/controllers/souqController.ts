@@ -17,6 +17,7 @@ import souq, {
 } from '../services/souq.service';
 import { isGovernorate } from '../config/syria';
 import { isSouqCategory } from '../config/souq';
+import { loadSouqStats } from '../services/souqStats.service';
 
 const MAX_LIMIT = 48;
 
@@ -178,5 +179,22 @@ export const updateMyCategoryLinks = async (req: AuthRequest, res: Response): Pr
     }
     console.error('updateMyCategoryLinks failed:', error);
     res.status(500).json({ success: false, error: 'تعذّر حفظ ربط الأقسام' });
+  }
+};
+
+// ==================== المشرف ====================
+
+/** لوحة السوق — services/souqStats.service.ts */
+export const getSouqAdminStats = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const requested = parseInt(String(req.query.days || '30'), 10);
+    const windowDays = [7, 30, 90].includes(requested) ? requested : 30;
+    const includeDemo = req.query.demo === '1';
+    const data = await loadSouqStats({ windowDays, includeDemo });
+    res.set('Cache-Control', 'no-store');
+    res.json({ success: true, data });
+  } catch (error) {
+    console.error('getSouqAdminStats failed:', error);
+    res.status(500).json({ success: false, error: 'تعذّر حساب إحصاءات السوق' });
   }
 };
