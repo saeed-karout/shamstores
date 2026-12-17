@@ -216,6 +216,9 @@ const RestaurantPublicMenu: React.FC<RestaurantPublicMenuProps> = ({
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [orderNotes, setOrderNotes] = useState('');
+  // كوبون الخصم — الخادم يعيد التحقّق ويحسب الخصم عند الطلب، وهذا للعرض
+  const [couponCode, setCouponCode] = useState('');
+  const [discountAmount, setDiscountAmount] = useState(0);
   const [address, setAddress] = useState('');
   const [submitting, setSubmitting] = useState(false);
   // الطلب الذي سُجّل للتوّ — تعرضه شاشة «تمّ تسجيل طلبك» بزرّ واتساب والتتبّع
@@ -449,6 +452,67 @@ const RestaurantPublicMenu: React.FC<RestaurantPublicMenuProps> = ({
     [cart]
   );
 
+  /**
+   * يتحقّق من الكوبون على مجموع السلّة. `quiet` لإعادة الحساب حين تتغيّر
+   * السلّة بعد التطبيق: يحدّث الخصم بلا رسالة، ويُسقط الكوبون إن لم يعد
+   * صالحاً (نزل المجموع تحت الحدّ الأدنى مثلاً) ويقول ذلك.
+   */
+  const applyCoupon = async (code: string, quiet = false) => {
+    const trimmed = code.trim();
+    if (!trimmed || cartTotal <= 0) return;
+    const slug = (restaurant as any)?.slug || currentSlug || '';
+    try {
+      const data: any = await api.get(
+        `/coupons/validate/${encodeURIComponent(trimmed)}?orderTotal=${cartTotal}${slug ? `&slug=${encodeURIComponent(slug)}` : ''}`
+      );
+      const amount = Number(data?.discountAmount) || 0;
+      setCouponCode(trimmed.toUpperCase());
+      setDiscountAmount(amount);
+      if (!quiet) toast.success(`${t('طُبِّق الكوبون — خصم')} ${formatPrice(amount, currency)}`);
+    } catch (error: any) {
+      setCouponCode('');
+      setDiscountAmount(0);
+      toast.error(error?.response?.data?.error || t('كوبون غير صالح'));
+    }
+  };
+  useEffect(() => {
+    if (!couponCode) return;
+    if (cartTotal <= 0) {
+      setCouponCode('');
+      setDiscountAmount(0);
+      return;
+    }
+    void applyCoupon(couponCode, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cartTotal]);
+
+  /**
+   * كوبون النافذة المنبثقة. يلزمه حسابٌ وسلّةٌ فيها شيء، والزبون غالباً يضغط
+   * «طبّق» وسلّته فارغة — فيُحفظ الكود ويُطبَّق وحده حين تكتمل الشروط.
+   */
+  const [pendingCoupon, setPendingCoupon] = useState('');
+  const applyPopupCoupon = (code: string) => {
+    if (isAuthenticated && cart.length > 0) {
+      void applyCoupon(code);
+      setCartOpen(true);
+      return;
+    }
+    setPendingCoupon(code);
+    toast.success(
+      isAuthenticated
+        ? `${t('حفظنا الكوبون')} ${code} — ${t('يُطبَّق في سلّتك حين تضيف صنفاً')}`
+        : `${t('حفظنا الكوبون')} ${code} — ${t('سجّل دخولك عند الطلب ليُطبَّق')}`,
+      { duration: 5000 }
+    );
+  };
+  useEffect(() => {
+    if (!pendingCoupon || couponCode || !isAuthenticated || cart.length === 0) return;
+    const code = pendingCoupon;
+    setPendingCoupon('');
+    void applyCoupon(code);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingCoupon, couponCode, isAuthenticated, cart.length]);
+
   // مناطق التوصيل وأحياؤها — حين يضبطها المطعم تحلّ محلّ حقل العنوان النصّي
   // وتُحسب الأجرة على الخادم؛ وإلا يبقى التوصيل كما كان
   const deliveryAddr = useDeliveryAddress({
@@ -564,7 +628,9 @@ const RestaurantPublicMenu: React.FC<RestaurantPublicMenuProps> = ({
           notes: item.notes
         })),
         subtotal,
-        total: subtotal,
+        discountAmount: couponCode ? discountAmount : 0,
+        couponCode: couponCode || undefined,
+        total: Math.max(0, subtotal - (couponCode ? discountAmount : 0)),
         paymentMethod: (restaurant as any)?.paymentOptions?.methods?.includes(paymentMethod) ? paymentMethod : 'cash',
         orderType,
         // يُتجاهَل بصمت إن كان منتهياً أو لنشاطٍ آخر — الخادم يتحقّق
@@ -590,6 +656,8 @@ const RestaurantPublicMenu: React.FC<RestaurantPublicMenuProps> = ({
       clearCart();
       setCartOpen(false);
       setOrderNotes('');
+      setCouponCode('');
+      setDiscountAmount(0);
 
       if (isAuthenticated) fetchMyOrders();
 
@@ -676,7 +744,7 @@ const RestaurantPublicMenu: React.FC<RestaurantPublicMenuProps> = ({
     options: checkoutOptions,
     items: cart,
     currency,
-    total: cartTotal + (orderType === 'delivery' ? (deliveryAddr.enabled ? deliveryAddr.fee : settingsDeliveryFee) : 0),
+    total: Math.max(0, cartTotal - discountAmount) + (orderType === 'delivery' ? (deliveryAddr.enabled ? deliveryAddr.fee : settingsDeliveryFee) : 0),
     customerPhone,
     availableOrderTypes: tableId ? ['dine_in'] : ['takeaway', 'delivery'],
     orderType,
@@ -1194,8 +1262,7 @@ const RestaurantPublicMenu: React.FC<RestaurantPublicMenuProps> = ({
         onConfirm={handleConfirmOptions}
       />
 
-      {/* سلّة المطعم بلا حقل كوبون بعد: زرّ النافذة ينسخ الكود */}
-      <StorefrontPopup businessId={restaurant?.id} businessType="restaurant" currency={currency} />
+      <StorefrontPopup businessId={restaurant?.id} businessType="restaurant" currency={currency} onApplyCoupon={applyPopupCoupon} />
 
       {/* ==================== السلة ==================== */}
       <CartSheet
@@ -1243,6 +1310,22 @@ const RestaurantPublicMenu: React.FC<RestaurantPublicMenuProps> = ({
         extraMissing={checkoutExtras.missing}
         customerTitle={checkoutExtras.customerTitle}
         account={isAuthenticated && user && !checkoutExtras.giftOn ? { name: user.name, phone: (user as any).phone } : null}
+        discount={couponCode ? discountAmount : 0}
+        couponCode={couponCode}
+        onCouponApply={(code) => applyCoupon(code)}
+        onCouponRemove={() => {
+          setCouponCode('');
+          setDiscountAmount(0);
+        }}
+        couponLoginRequired={!isAuthenticated}
+        onLoginRequest={() => {
+          try {
+            localStorage.setItem('redirectAfterLogin', window.location.pathname + window.location.search);
+          } catch {
+            /* وضع التصفّح الخاص قد يمنع التخزين — الدخول يبقى ممكناً */
+          }
+          navigate('/user/login');
+        }}
       />
 
       {/* ==================== تمّ تسجيل الطلب ==================== */}

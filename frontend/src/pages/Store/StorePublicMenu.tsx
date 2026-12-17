@@ -811,7 +811,9 @@ const StorePublicMenu: React.FC<StorePublicMenuProps> = ({
     if (!trimmed) return;
     try {
       const data: any = await api.get(
-        `/coupons/validate/${encodeURIComponent(trimmed)}?orderTotal=${cartTotal}`
+        `/coupons/validate/${encodeURIComponent(trimmed)}?orderTotal=${cartTotal}${
+          (store as any)?.slug ? `&slug=${encodeURIComponent((store as any).slug)}` : ''
+        }`
       );
       setCouponCode(trimmed);
       setDiscountAmount(Number(data?.discountAmount) || 0);

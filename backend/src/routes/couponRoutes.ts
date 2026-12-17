@@ -13,7 +13,19 @@ import { checkPlanFeature } from '../middleware/checkPlan';
 
 const router = Router();
 
-// جميع المسارات تتطلب مصادقة
+/**
+ * @route   GET /api/coupons/validate/:code
+ * @desc    التحقق من كوبون في سلّة الزبون — عامّ
+ * @access  Public
+ *
+ * ⚠️ كان مسجَّلاً **بعد** `authenticate` و`checkPlanFeature('coupons')`،
+ * فكانت خطة **الزائر** هي التي تُفحص: الزبون المسجَّل لا خطة له، فكان كل
+ * كوبونٍ يردّ «لا تملك هذه الميزة» في كل متجر ومطعم. النشاط يُحدَّد من
+ * الـslug أو المضيف داخل المتحكّم، والردّ مقتطَع فلا يكشف بيانات الكوبون.
+ */
+router.get('/validate/:code', validateCoupon);
+
+// بقيّة المسارات لإدارة الكوبونات — للتاجر وفريقه
 router.use(authenticate);
 router.use(checkPlanFeature('coupons'));
 
@@ -31,12 +43,6 @@ router.get('/', authorizeStaff, getCoupons);
  */
 router.get('/:id', authorizeStaff, getCoupon);
 
-/**
- * @route   GET /api/coupons/validate/:code
- * @desc    التحقق من صحة كوبون
- * @access  Public/Private
- */
-router.get('/validate/:code', validateCoupon);
 
 /**
  * @route   POST /api/coupons
