@@ -869,3 +869,367 @@
     display: none;
   }
 }
+
+/* ===== صفحة الأقسام =====
+ *
+ * رأسٌ داكن بتوهّجٍ ليمونيّ ونقوشٍ خفيفة، ثم شبكة «بينتو»: كل قسمٍ بلاطةٌ
+ * بلونه، فيها أيقونته ظلّاً كبيراً وصورٌ حقيقية من منتجاته مروحيّة الشكل.
+ */
+.sc-head {
+  position: relative;
+  overflow: hidden;
+  color: var(--ss-on-dark);
+  padding: 18px 0 26px;
+  background:
+    radial-gradient(60% 90% at 10% 0%, rgba(200, 226, 53, 0.22), transparent 70%),
+    radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.07) 1px, transparent 0) 0 0 / 16px 16px,
+    var(--ss-forest-900);
+  border-radius: 0 0 28px 28px;
+}
+.sc-head h1 {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 900;
+  letter-spacing: -0.5px;
+}
+.sc-head p {
+  margin: 4px 0 16px;
+  color: var(--ss-on-dark-muted);
+  font-size: 13.5px;
+}
+.sc-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 16px;
+  padding: 0 14px;
+  max-width: 560px;
+  color: var(--ss-lime);
+  backdrop-filter: blur(6px);
+}
+.sc-search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  border: none;
+  outline: none;
+  background: none;
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+}
+.sc-search input::placeholder {
+  color: rgba(232, 245, 233, 0.6);
+}
+
+.sc-body {
+  padding-top: 16px;
+  padding-bottom: 28px;
+}
+.sc-govs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0 0 14px;
+}
+.sc-govs::-webkit-scrollbar {
+  display: none;
+}
+.sc-gov {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--ss-line);
+  background: var(--ss-white);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ss-ink-2);
+  cursor: pointer;
+}
+.sc-gov small {
+  opacity: 0.6;
+}
+.sc-gov[aria-pressed='true'] {
+  background: var(--ss-lime);
+  border-color: var(--ss-lime);
+  color: var(--ss-forest-900);
+}
+
+.sc-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  grid-auto-flow: dense;
+}
+@media (min-width: 720px) {
+  .sc-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+
+.sc-tile {
+  --tint: #ecf1ee;
+  --ink: #3f5550;
+  position: relative;
+  overflow: hidden;
+  min-height: 168px;
+  padding: 14px;
+  border: none;
+  border-radius: 24px;
+  background: linear-gradient(155deg, var(--tint) 0%, color-mix(in srgb, var(--tint) 55%, #fff) 100%);
+  color: var(--ss-ink);
+  font: inherit;
+  text-align: start;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  cursor: pointer;
+  isolation: isolate;
+  animation: sc-rise 0.5s var(--ss-ease) both;
+  animation-delay: calc(var(--n, 0) * 55ms);
+  transition: transform 0.2s var(--ss-ease), box-shadow 0.2s var(--ss-ease);
+}
+.sc-tile:hover {
+  box-shadow: 0 10px 28px -12px color-mix(in srgb, var(--ink) 55%, transparent);
+  transform: translateY(-2px);
+}
+.sc-tile:active {
+  transform: scale(0.97);
+}
+.sc-tile:focus-visible {
+  outline: 3px solid var(--ss-purple);
+  outline-offset: 2px;
+}
+.sc-tile.is-wide,
+.sc-tile.is-lead {
+  grid-column: span 2;
+}
+.sc-tile.is-lead {
+  min-height: 196px;
+  padding: 18px;
+}
+@media (min-width: 720px) {
+  .sc-tile.is-lead {
+    grid-row: span 2;
+    min-height: 352px;
+  }
+}
+
+/* الأيقونة ظلّاً ضخماً في الركن — هوية القسم قبل قراءة اسمه */
+.sc-water {
+  position: absolute;
+  z-index: -1;
+  inset-inline-end: -18px;
+  top: -14px;
+  font-size: 118px;
+  color: var(--ink);
+  opacity: 0.09;
+  transform: rotate(-12deg);
+}
+.sc-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 2px 8px -2px color-mix(in srgb, var(--ink) 35%, transparent);
+  margin-bottom: 8px;
+}
+.sc-kicker {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--ink);
+  background: #fff;
+  border-radius: 999px;
+  padding: 3px 10px;
+  margin-bottom: 8px;
+}
+.sc-name {
+  font-size: 16px;
+  font-weight: 900;
+  line-height: 1.35;
+  max-width: 70%;
+}
+.sc-tile.is-lead .sc-name {
+  font-size: 24px;
+  max-width: 55%;
+}
+.sc-count {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.sc-go {
+  margin-top: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+/* المروحة: صورٌ مستديرة الحواف بإطارٍ أبيض، تميل حول مركزٍ واحد */
+.sc-fan {
+  position: absolute;
+  inset-inline-end: 12px;
+  bottom: 12px;
+  width: 104px;
+  height: 78px;
+}
+.sc-fan img {
+  position: absolute;
+  bottom: 0;
+  inset-inline-end: calc(var(--i) * 22px);
+  width: 58px;
+  height: 58px;
+  object-fit: cover;
+  border-radius: 14px;
+  border: 3px solid #fff;
+  background: #fff;
+  box-shadow: 0 6px 14px -6px rgba(4, 42, 30, 0.45);
+  transform: rotate(calc((var(--i) - 1) * -9deg)) translateY(calc(var(--i) * -5px));
+  z-index: calc(3 - var(--i));
+  transition: transform 0.3s var(--ss-ease);
+}
+.sc-tile:hover .sc-fan img {
+  transform: rotate(calc((var(--i) - 1) * -14deg)) translateY(calc(var(--i) * -9px));
+}
+.sc-fan.is-big {
+  width: 170px;
+  height: 140px;
+  bottom: 18px;
+  inset-inline-end: 16px;
+}
+.sc-fan.is-big img {
+  width: 96px;
+  height: 96px;
+  border-radius: 20px;
+  inset-inline-end: calc(var(--i) * 36px);
+}
+/* بلاطة ضيّقة: الاسم أعلى والمروحة أسفل، لا تتراكب */
+.sc-tile:not(.is-wide):not(.is-lead) {
+  padding-bottom: 92px;
+}
+
+/* بلاطة المطاعم داكنة: تبرز بين البلاطات الفاتحة */
+.sc-tile.is-dark {
+  --ink: var(--ss-lime);
+  background:
+    radial-gradient(90% 80% at 100% 100%, rgba(200, 226, 53, 0.25), transparent 70%),
+    linear-gradient(160deg, var(--ss-forest-700), var(--ss-forest-900));
+  color: #fff;
+  padding-bottom: 14px;
+}
+.sc-tile.is-dark .sc-water {
+  opacity: 0.16;
+  inset-inline-end: auto;
+  inset-inline-start: auto;
+  left: -10px;
+  top: auto;
+  bottom: -18px;
+}
+.sc-tile.is-dark .sc-badge {
+  background: var(--ss-lime);
+  color: var(--ss-forest-900);
+}
+.sc-tile.is-dark .sc-count {
+  color: var(--ss-lime);
+  margin-top: auto;
+}
+
+.sc-skel {
+  min-height: 168px;
+  border-radius: 24px;
+  background: linear-gradient(90deg, var(--ss-paper-2), #f7faf6, var(--ss-paper-2));
+  background-size: 200% 100%;
+  animation: sq-shimmer 1.2s infinite linear;
+}
+.sc-skel.is-lead {
+  grid-column: span 2;
+  min-height: 196px;
+}
+
+.sc-kinds {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+}
+@media (min-width: 720px) {
+  .sc-kinds {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.sc-kind {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  border: 1px solid var(--ss-line);
+  background: var(--ss-white);
+  font: inherit;
+  text-align: start;
+  color: var(--ss-ink);
+  cursor: pointer;
+}
+.sc-kind > svg:first-child {
+  font-size: 24px;
+  color: var(--ss-forest-700);
+}
+.sc-kind > span {
+  flex: 1;
+  display: grid;
+}
+.sc-kind small {
+  color: var(--ss-muted);
+  font-size: 12px;
+}
+.sc-kind > svg:last-child {
+  color: var(--ss-muted);
+}
+.sc-kind.is-lime {
+  background: var(--ss-lime);
+  border-color: var(--ss-lime);
+  color: var(--ss-forest-900);
+}
+.sc-kind.is-lime > svg,
+.sc-kind.is-lime small {
+  color: var(--ss-forest-900);
+}
+
+@keyframes sc-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sc-tile,
+  .sc-fan img {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* الشريط السفلي بخمسة عناصر بعد إضافة «الأقسام» */
+@media (max-width: 719px) {
+  .sq-nav {
+    grid-template-columns: repeat(5, 1fr);
+  }
+}

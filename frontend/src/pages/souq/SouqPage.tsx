@@ -19,7 +19,7 @@ import {
   IoSearch, IoLocationOutline, IoStorefront, IoRestaurant, IoCheckmarkCircle, IoStar,
   IoArrowBack, IoCubeOutline, IoImageOutline, IoAdd,
   IoHome, IoHomeOutline, IoSearchOutline, IoStorefrontOutline, IoRestaurantOutline,
-  IoGridOutline, IoCafeOutline, IoShirtOutline, IoPhonePortraitOutline, IoSparklesOutline,
+  IoGrid, IoGridOutline, IoCafeOutline, IoShirtOutline, IoPhonePortraitOutline, IoSparklesOutline,
   IoBasketOutline, IoBedOutline, IoHappyOutline, IoMedkitOutline, IoBarbellOutline,
   IoBookOutline, IoGiftOutline, IoEllipsisHorizontal
 } from 'react-icons/io5';
@@ -32,6 +32,7 @@ import { getImageUrl, sizedImage } from '@/utils/imageHelpers';
 import { APP_DOMAIN } from '@/utils/subdomain';
 import { useSouqManifest } from '@/hooks/useSouqManifest';
 import InstallAppPrompt, { PromptTheme } from '@/components/storefront/InstallAppPrompt';
+import SouqCategories from './SouqCategories';
 
 // ===== الأنواع — تطابق services/souq.service.ts =====
 
@@ -260,6 +261,8 @@ const SouqPage: React.FC = () => {
   const kind = search.get('type') === 'store' || search.get('type') === 'restaurant' ? search.get('type')! : '';
   const inStock = search.get('instock') === '1';
   const sort = search.get('sort') === 'price_asc' || search.get('sort') === 'price_desc' ? search.get('sort')! : '';
+  /** صفحة «الأقسام» — من الشريط السفلي؛ في الرابط كي يعيدها زرّ الرجوع */
+  const showCats = search.get('view') === 'cats';
 
   const [draft, setDraft] = useState(q);
   useEffect(() => setDraft(q), [q]);
@@ -341,8 +344,8 @@ const SouqPage: React.FC = () => {
     if (meta) loadStores(1);
   }, [meta, loadStores]);
   useEffect(() => {
-    if (meta && tab === 'products') loadProducts(1);
-  }, [meta, tab, loadProducts]);
+    if (meta && tab === 'products' && !showCats) loadProducts(1);
+  }, [meta, tab, showCats, loadProducts]);
 
   const govName = meta?.governorates.find((g) => g.code === gov)?.name || '';
   const catName = meta?.categories.find((c) => c.code === cat)?.name || '';
@@ -390,6 +393,22 @@ const SouqPage: React.FC = () => {
         </div>
       </header>
 
+      {showCats && meta ? (
+        <SouqCategories
+          categories={meta.categories}
+          governorates={meta.governorates}
+          gov={gov}
+          govName={govName}
+          govCounts={stores?.facets?.governorates || {}}
+          businessCounts={stores?.facets?.categories || {}}
+          businessTotal={stores?.total ?? 0}
+          onPick={(code) => { go({ cat: code, tab: 'products', q: '' }); window.scrollTo({ top: 0 }); }}
+          onRestaurants={() => { go({ tab: 'stores', type: 'restaurant', cat: '' }); window.scrollTo({ top: 0 }); }}
+          onStores={() => { go({ tab: 'stores', type: 'store', cat: '' }); window.scrollTo({ top: 0 }); }}
+          onGov={(code) => navigate(code ? `/souq/${code}?view=cats` : '/souq?view=cats')}
+          onSearch={(text) => { go({ q: text, tab: 'products', cat: '' }); window.scrollTo({ top: 0 }); }}
+        />
+      ) : (<>
       <section className="sq-hero">
         <div className="ss-container">
           <span className="sq-eyebrow"><IoStorefront aria-hidden /> سوق شام ستورز</span>
@@ -530,6 +549,7 @@ const SouqPage: React.FC = () => {
           <Link to="/register" className="ss-btn ss-btn-primary">ابدأ مجاناً <IoArrowBack aria-hidden /></Link>
         </aside>
       </main>
+      </>)}
 
       <InstallAppPrompt
         enabled
@@ -543,23 +563,36 @@ const SouqPage: React.FC = () => {
       <nav className="sq-nav" aria-label="تنقّل السوق">
         <button
           type="button"
-          aria-current={tab === 'products' && !q && !cat ? 'page' : undefined}
+          aria-current={!showCats && tab === 'products' && !q && !cat ? 'page' : undefined}
           onClick={() => { navigate(gov ? `/souq/${gov}` : '/souq'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
         >
-          {tab === 'products' && !q && !cat ? <IoHome aria-hidden /> : <IoHomeOutline aria-hidden />}
+          {!showCats && tab === 'products' && !q && !cat ? <IoHome aria-hidden /> : <IoHomeOutline aria-hidden />}
           <span>الرئيسية</span>
         </button>
         <button
           type="button"
-          aria-current={tab === 'products' && (q || cat) ? 'page' : undefined}
-          onClick={() => { window.scrollTo({ top: 0, behavior: 'smooth' }); searchInput.current?.focus(); }}
+          aria-current={showCats ? 'page' : undefined}
+          onClick={() => { setSearch(new URLSearchParams({ view: 'cats' })); window.scrollTo({ top: 0 }); }}
+        >
+          {showCats ? <IoGrid aria-hidden /> : <IoGridOutline aria-hidden />}
+          <span>الأقسام</span>
+        </button>
+        <button
+          type="button"
+          aria-current={!showCats && tab === 'products' && (q || cat) ? 'page' : undefined}
+          onClick={() => {
+            // من صفحة الأقسام: ارجع إلى الرئيسية أوّلاً — حقل البحث فيها
+            if (showCats) navigate(gov ? `/souq/${gov}` : '/souq');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            window.setTimeout(() => searchInput.current?.focus(), showCats ? 150 : 0);
+          }}
         >
           <IoSearchOutline aria-hidden />
           <span>بحث</span>
         </button>
         <button
           type="button"
-          aria-current={tab === 'stores' && kind !== 'restaurant' ? 'page' : undefined}
+          aria-current={!showCats && tab === 'stores' && kind !== 'restaurant' ? 'page' : undefined}
           onClick={() => { go({ tab: 'stores', type: '' }); window.scrollTo({ top: 0 }); }}
         >
           <IoStorefrontOutline aria-hidden />
@@ -567,7 +600,7 @@ const SouqPage: React.FC = () => {
         </button>
         <button
           type="button"
-          aria-current={tab === 'stores' && kind === 'restaurant' ? 'page' : undefined}
+          aria-current={!showCats && tab === 'stores' && kind === 'restaurant' ? 'page' : undefined}
           onClick={() => { go({ tab: 'stores', type: 'restaurant' }); window.scrollTo({ top: 0 }); }}
         >
           <IoRestaurantOutline aria-hidden />
