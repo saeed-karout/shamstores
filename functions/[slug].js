@@ -17,7 +17,9 @@
 // **والفشل مفتوح دائماً:** أي خطأ يُعيد الصفحة كما هي بلا حقن. صفحةٌ بلا
 // وسوم أفضل من صفحةٍ لا تُخدَم.
 
-import { fetchSeo, injectSeo, tag } from './_seo.js';
+import { fetchSeo, injectSeo, tag, canonicalOriginOf, permanentRedirect } from './_seo.js';
+
+const APP_DOMAIN = 'shamstores.com';
 
 /**
  * مسارات التطبيق التي ليست متاجر.
@@ -45,15 +47,28 @@ export async function onRequestGet(context) {
       return tag(await next(), 'reserved');
     }
 
+    const url = new URL(request.url);
+    const data = await fetchSeo(slug, waitUntil, env);
+
+    // **نسخةٌ واحدة لكل متجر.** `shamstores.com/<slug>` كان يُخدم بنفس محتوى
+    // نطاق المتجر الفرعيّ ويُعلن نفسه أصلاً — فرأى جوجل نسختين واختار
+    // بنفسه («نسخة طبق الأصل، اختار Google صفحة أساسية غير اختيار
+    // المستخدم» في Search Console). الأصل هو ما يحسمه الخادم: النطاق
+    // الموثَّق ثمّ الفرعيّ، وهو ما في خريطة الموقع وما يربط إليه السوق.
+    //
+    // على نطاق الإنتاج وحده: معاينات `*.pages.dev` تبقى قابلةً للاختبار.
+    const canonicalOrigin = data ? canonicalOriginOf(data) : null;
+    if (canonicalOrigin && url.hostname === APP_DOMAIN && canonicalOrigin !== url.origin) {
+      return permanentRedirect(`${canonicalOrigin}/${url.search}`);
+    }
+
     const response = await next();
     const contentType = response.headers.get('content-type') || '';
     if (!contentType.includes('text/html')) return response;
-
-    const data = await fetchSeo(slug, waitUntil, env);
     if (!data) return tag(response, 'nodata');
 
-    const url = new URL(request.url);
-    return injectSeo(tag(response, 'hit'), data, `${url.origin}/${slug}`, url.origin);
+    const pageUrl = canonicalOrigin ? `${canonicalOrigin}/` : `${url.origin}/${slug}`;
+    return injectSeo(tag(response, 'hit'), data, pageUrl, url.origin);
   } catch (error) {
     // لا تُسقط الصفحة لأجل وسم: الزائر أهمّ من الزاحف
     console.error('SEO rewrite failed:', error);
