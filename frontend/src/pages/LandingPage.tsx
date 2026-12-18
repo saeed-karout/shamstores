@@ -8,20 +8,32 @@
 // ولمن تتاح من `content/platform.json` — فلا تَعِد الصفحة بما لا تفتحه
 // اللوحة. والنصّ نفسه يصل الزواحف عبر `functions/_platformSeo.js`.
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { IoArrowBack, IoChevronDown, IoOpenOutline } from 'react-icons/io5';
 import SiteShell, { PageHero, SiteCta } from '@/components/marketing/SiteShell';
 import platform from '@/content/platform.json';
 import landing from '@/content/landing.json';
+import governorates from '@/content/governorates.json';
+import PricingSection from '@/components/marketing/PricingSection';
+import { usePublicPlans } from '@/hooks/usePublicPlans';
+import { isLaunchPlan } from '@/utils/launchOffer';
 import NotFoundPage from './NotFoundPage';
 
 interface Section {
   title: string;
   paragraphs?: string[];
   steps?: string[];
+  list?: string[];
   features?: string[];
+  /** روابط المحافظات الأربع عشرة إلى /souq/<المحافظة> */
+  governorates?: boolean;
+  /** الخطط الحيّة من /api/plans — لا سعر مكتوب في المحتوى */
+  plans?: boolean;
+  table?: { head: string[]; rows: string[][] };
+  /** فقرات بعد الجدول */
+  after?: string[];
 }
 
 interface Landing {
@@ -33,7 +45,8 @@ interface Landing {
   sections: Section[];
   faqs: { q: string; a: string }[];
   demos: string[];
-  related?: string;
+  related?: { href: string; label: string }[];
+  english?: { title: string; paragraphs: string[] };
 }
 
 const pages = landing.pages as Record<string, Landing>;
@@ -44,7 +57,9 @@ const LandingPage: React.FC = () => {
   const { pathname } = useLocation();
   const page = pages[pathname.replace(/\/+$/, '') || '/'];
   if (!page) return <NotFoundPage />;
-  const related = page.related ? pages[page.related] : null;
+  const { plans, failed } = usePublicPlans();
+  const priced = useMemo(() => (plans ? plans.filter((p) => !isLaunchPlan(p)) : null), [plans]);
+  const launch = useMemo(() => !!plans?.some(isLaunchPlan), [plans]);
 
   return (
     <SiteShell>
@@ -60,36 +75,75 @@ const LandingPage: React.FC = () => {
         </div>
       </PageHero>
 
-      <div className="ss-container">
-        {page.sections.map((s, i) => (
-          <section key={s.title} className="sp-feat-section" aria-labelledby={`landing-${i}`}>
-            <div className="sp-feat-head">
-              <h2 id={`landing-${i}`}>{s.title}</h2>
-            </div>
-            {s.paragraphs?.map((t) => <p key={t} className="sp-note" style={{ fontSize: 16, marginBottom: 16 }}>{t}</p>)}
-            {s.steps && (
-              <ol className="sp-checklist" style={{ paddingInlineStart: 22 }}>
-                {s.steps.map((t) => <li key={t} className="sp-check" style={{ display: 'list-item' }}>{t}</li>)}
-              </ol>
-            )}
-            {s.features && (
-              <div className="sp-grid">
-                {s.features.map((name) => {
-                  const f = features.get(name);
-                  if (!f) return null;
-                  return (
-                    <article key={name} className="sp-card sp-feat">
-                      <h3>{f.name}</h3>
-                      <p>{f.detail}</p>
-                      <span className={`sp-badge is-${f.access}`}>{access[f.access]}</span>
-                    </article>
-                  );
-                })}
+      {page.sections.map((s, i) => (
+        <React.Fragment key={s.title}>
+          <div className="ss-container">
+            <section className="sp-feat-section" aria-labelledby={`landing-${i}`}>
+              <div className="sp-feat-head">
+                <h2 id={`landing-${i}`}>{s.title}</h2>
               </div>
-            )}
-          </section>
-        ))}
-      </div>
+              {s.paragraphs?.map((t) => <p key={t} className="lp-p">{t}</p>)}
+              {s.steps && (
+                <ol className="sp-checklist" style={{ paddingInlineStart: 22 }}>
+                  {s.steps.map((t) => <li key={t} className="sp-check" style={{ display: 'list-item' }}>{t}</li>)}
+                </ol>
+              )}
+              {s.list && <ul className="lp-list">{s.list.map((t) => <li key={t}>{t}</li>)}</ul>}
+              {s.governorates && (
+                <ul className="lp-govs">
+                  {governorates.map((g) => (
+                    <li key={g.code}><Link to={`/souq/${g.code}`}>{g.name}</Link></li>
+                  ))}
+                </ul>
+              )}
+              {s.plans && launch && (
+                <p className="lp-p">
+                  <strong>{platform.launch.name}:</strong> {platform.launch.headline}. {platform.launch.detail}
+                </p>
+              )}
+              {s.table && (
+                <div className="lp-table-wrap">
+                  <table className="lp-table">
+                    <thead>
+                      <tr>{s.table.head.map((h, j) => <th key={j} scope="col">{h}</th>)}</tr>
+                    </thead>
+                    <tbody>
+                      {s.table.rows.map(([label, ...cells]) => (
+                        <tr key={label}>
+                          <th scope="row">{label}</th>
+                          {cells.map((c, j) => <td key={j} data-label={s.table!.head[j + 1]}>{c}</td>)}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              {s.after?.map((t) => <p key={t} className="lp-p">{t}</p>)}
+              {s.features && (
+                <div className="sp-grid">
+                  {s.features.map((name) => {
+                    const f = features.get(name);
+                    if (!f) return null;
+                    return (
+                      <article key={name} className="sp-card sp-feat">
+                        <h3>{f.name}</h3>
+                        <p>{f.detail}</p>
+                        <span className={`sp-badge is-${f.access}`}>{access[f.access]}</span>
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+          </div>
+          {/* البطاقات نفسها التي في الرئيسية؛ تظهر هنا بلا انتظار التمرير */}
+          {s.plans && (
+            <div className="lp-plans">
+              <PricingSection plans={priced} failed={failed} />
+            </div>
+          )}
+        </React.Fragment>
+      ))}
 
       <section className="sp-section is-white" aria-labelledby="landing-faq">
         <div className="ss-container">
@@ -104,8 +158,6 @@ const LandingPage: React.FC = () => {
           ))}
           <p className="sp-note" style={{ marginTop: 16 }}>
             المزيد في <Link to="/faq">الأسئلة الشائعة</Link>
-            {related && <> · <Link to={page.related!}>{related.heading}</Link></>}
-            {' · '}<Link to="/souq">المتاجر حسب المحافظة في سوق شام ستورز</Link>
           </p>
         </div>
       </section>
@@ -128,6 +180,28 @@ const LandingPage: React.FC = () => {
           </div>
         </div>
       </section>
+
+      {page.related && (
+        <section className="sp-section is-white" aria-labelledby="landing-related">
+          <div className="ss-container">
+            <h2 id="landing-related" className="sp-h2">صفحات ذات صلة</h2>
+            <ul className="lp-related">
+              {page.related.map((r) => (
+                <li key={r.href}><Link to={r.href}>{r.label} <IoArrowBack aria-hidden /></Link></li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+
+      {page.english && (
+        <section className="sp-section" lang="en" dir="ltr" aria-labelledby="landing-en">
+          <div className="ss-container">
+            <h2 id="landing-en" className="sp-h2">{page.english.title}</h2>
+            {page.english.paragraphs.map((t) => <p key={t} className="lp-p">{t}</p>)}
+          </div>
+        </section>
+      )}
 
       <SiteCta />
     </SiteShell>

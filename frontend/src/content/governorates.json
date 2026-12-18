@@ -1,0 +1,72 @@
+[
+  {
+    "code": "damascus",
+    "name": "دمشق",
+    "nameEn": "Damascus"
+  },
+  {
+    "code": "rif-dimashq",
+    "name": "ريف دمشق",
+    "nameEn": "Rif Dimashq"
+  },
+  {
+    "code": "aleppo",
+    "name": "حلب",
+    "nameEn": "Aleppo"
+  },
+  {
+    "code": "homs",
+    "name": "حمص",
+    "nameEn": "Homs"
+  },
+  {
+    "code": "hama",
+    "name": "حماة",
+    "nameEn": "Hama"
+  },
+  {
+    "code": "latakia",
+    "name": "اللاذقية",
+    "nameEn": "Latakia"
+  },
+  {
+    "code": "tartus",
+    "name": "طرطوس",
+    "nameEn": "Tartus"
+  },
+  {
+    "code": "idlib",
+    "name": "إدلب",
+    "nameEn": "Idlib"
+  },
+  {
+    "code": "deir-ez-zor",
+    "name": "دير الزور",
+    "nameEn": "Deir ez-Zor"
+  },
+  {
+    "code": "raqqa",
+    "name": "الرقة",
+    "nameEn": "Raqqa"
+  },
+  {
+    "code": "hasakah",
+    "name": "الحسكة",
+    "nameEn": "Al-Hasakah"
+  },
+  {
+    "code": "daraa",
+    "name": "درعا",
+    "nameEn": "Daraa"
+  },
+  {
+    "code": "suwayda",
+    "name": "السويداء",
+    "nameEn": "As-Suwayda"
+  },
+  {
+    "code": "quneitra",
+    "name": "القنيطرة",
+    "nameEn": "Quneitra"
+  }
+]

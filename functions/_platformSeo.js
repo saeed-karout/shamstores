@@ -21,6 +21,7 @@ import { API_ORIGIN, escapeHtml, tag } from './_seo.js';
 import { INFO_PAGES } from './_infoPages.js';
 import faq from '../frontend/src/content/faq.json';
 import landing from '../frontend/src/content/landing.json';
+import governorates from '../frontend/src/content/governorates.json';
 
 const SITE = 'https://shamstores.com';
 
@@ -209,7 +210,35 @@ const buildFaqFallback = (page) =>
     NAV
   ]);
 
-const buildLandingFallback = (page) =>
+const paragraphs = (list) => (list || []).map((t) => `<p style="${MUTED}">${escapeHtml(t)}</p>`).join('');
+
+/** جدول المقارنة: صفّه الأول عناوين، وأوّل خليّة في كل صفّ عنوانُ ذلك الصفّ */
+const table = ({ head, rows }) =>
+  `<div style="overflow-x:auto"><table style="border-collapse:collapse;width:100%;${MUTED};font-size:14px"><thead><tr>${head
+    .map((h) => `<th scope="col" style="text-align:start;padding:8px;border-bottom:1px solid #2C5A4A;color:#E8F5E9">${escapeHtml(h)}</th>`)
+    .join('')}</tr></thead><tbody>${rows
+    .map(
+      ([label, ...cells]) =>
+        `<tr><th scope="row" style="text-align:start;padding:8px;border-bottom:1px solid #1B4337;color:#E8F5E9">${escapeHtml(label)}</th>${cells
+          .map((c) => `<td style="padding:8px;border-bottom:1px solid #1B4337">${escapeHtml(c)}</td>`)
+          .join('')}</tr>`
+    )
+    .join('')}</tbody></table></div>`;
+
+const governorateLinks = () =>
+  `<ul style="${MUTED};columns:2">${governorates
+    .map((g) => `<li><a href="/souq/${g.code}" style="${LINK}">${escapeHtml(g.name)}</a></li>`)
+    .join('')}</ul>`;
+
+/** ملخّص الخطط الحيّة — النصّ نفسه الذي تعرضه الرئيسية للزاحف */
+const plansSummary = (plans, launch) =>
+  [
+    plans.length ? definitions(plans.map((p) => [`${planName(p)}: ${monthly(p.price)}`, describePlan(p)])) : '',
+    launch ? `<p style="${MUTED}"><strong>${escapeHtml(platform.launch.name)}:</strong> ${escapeHtml(platform.launch.headline)}. ${escapeHtml(platform.launch.detail)}</p>` : '',
+    `<p><a href="/#pricing" style="${LINK}">تفاصيل الخطط والإضافات</a></p>`
+  ].join('');
+
+const buildLandingFallback = (page, plans = [], launch = false) =>
   wrap([
     heading1(page.heading),
     `<p style="${MUTED};margin:0">${escapeHtml(page.lead)}</p>`,
@@ -218,8 +247,13 @@ const buildLandingFallback = (page) =>
       section(
         s.title,
         [
-          ...(s.paragraphs || []).map((t) => `<p style="${MUTED}">${escapeHtml(t)}</p>`),
+          paragraphs(s.paragraphs),
           s.steps ? `<ol style="${MUTED}">${s.steps.map((t) => `<li>${escapeHtml(t)}</li>`).join('')}</ol>` : '',
+          s.list ? `<ul style="${MUTED}">${s.list.map((t) => `<li>${escapeHtml(t)}</li>`).join('')}</ul>` : '',
+          s.governorates ? governorateLinks() : '',
+          s.plans ? plansSummary(plans, launch) : '',
+          s.table ? table(s.table) : '',
+          paragraphs(s.after),
           s.features
             ? definitions(
                 s.features
@@ -239,6 +273,15 @@ const buildLandingFallback = (page) =>
         .map((d) => `<li><a href="https://${d.slug}.shamstores.com/" style="${LINK}">${escapeHtml(d.name)}</a> (${escapeHtml(d.kind)})</li>`)
         .join('')}</ul>`
     ),
+    page.related
+      ? section(
+          'صفحات ذات صلة',
+          `<ul>${page.related.map((r) => `<li><a href="${r.href}" style="${LINK}">${escapeHtml(r.label)}</a></li>`).join('')}</ul>`
+        )
+      : '',
+    page.english
+      ? `<section lang="en" dir="ltr" style="margin-top:34px"><h2 style="font-size:20px;margin:0">${escapeHtml(page.english.title)}</h2>${paragraphs(page.english.paragraphs)}</section>`
+      : '',
     NAV
   ]);
 
@@ -381,7 +424,8 @@ export const withPlatformSeo = async (request, response, env) => {
     const page = PAGES[path];
     const url = escapeHtml(`${SITE}${path}`);
     const sub = page.kind; // info | faq | landing — صفحاتٌ لا تخصّها الخطط
-    const allPlans = page.heading && !sub ? await fetchList('/api/plans', env) : [];
+    // صفحات الهبوط تعرض الخطط أيضاً: «كم تكلفة…» سؤالها الأوّل
+    const allPlans = page.heading && (!sub || sub === 'landing') ? await fetchList('/api/plans', env) : [];
     const plans = publicPlans(allPlans);
     const launch = launchActive(allPlans);
 
@@ -412,7 +456,7 @@ export const withPlatformSeo = async (request, response, env) => {
       // بيانات index.html المنظَّمة (المنظّمة والموقع) تبقى كما هي: صحيحةٌ هنا
       // أيضاً، وتُضاف بجانبها بيانات الصفحة نفسها. الخطط تخصّ الرئيسية.
       const fallback =
-        sub === 'faq' ? buildFaqFallback(page) : sub === 'landing' ? buildLandingFallback(page) : buildInfoFallback(page);
+        sub === 'faq' ? buildFaqFallback(page) : sub === 'landing' ? buildLandingFallback(page, plans, launch) : buildInfoFallback(page);
       rewriter
         .on('meta[name="description"]', content(page.description))
         .on('meta[property="og:description"]', content(page.description))

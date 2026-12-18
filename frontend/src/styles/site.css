@@ -347,3 +347,34 @@ a.sp-channel:hover { border-color: var(--ss-forest-400); }
   .sp-facts { grid-template-columns: 1fr 1fr; }
   .sp-cta-card { padding: 36px 18px; border-radius: 22px; }
 }
+
+/* ===== صفحات الهبوط: فقرات وجدول مقارنة ومحافظات وروابط ذات صلة =====
+ * بمتغيّرات الهوية لا بألوان ثابتة: الموقع التسويقي داكن (.ss-dark) */
+.lp-p { font-size: 16px; line-height: 1.95; color: var(--ss-ink-2, var(--ss-ink)); margin: 0 0 14px; max-width: 78ch; }
+.lp-list { margin: 0 0 16px; padding-inline-start: 22px; line-height: 1.9; color: var(--ss-ink-2, var(--ss-ink)); }
+.lp-govs { list-style: none; margin: 4px 0 22px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.lp-govs a { display: inline-block; padding: 7px 14px; border: 1px solid var(--ss-line); border-radius: 999px; color: var(--ss-ink); font-weight: 700; font-size: 14px; text-decoration: none; background: var(--dk-card, var(--ss-white)); }
+.lp-govs a:hover { border-color: var(--dk-accent, var(--ss-forest-900)); color: var(--dk-accent, var(--ss-forest-900)); }
+.lp-table-wrap { overflow-x: auto; margin: 8px 0 18px; border: 1px solid var(--ss-line); border-radius: 14px; background: var(--dk-card, var(--ss-white)); }
+.lp-table { width: 100%; min-width: 640px; border-collapse: collapse; font-size: 14px; line-height: 1.7; color: var(--ss-ink-2, var(--ss-ink)); }
+.lp-table th, .lp-table td { padding: 12px 14px; text-align: start; vertical-align: top; border-bottom: 1px solid var(--ss-line); }
+.lp-table thead th { color: var(--ss-ink); font-weight: 800; background: rgba(255, 255, 255, 0.04); }
+.lp-table thead th:last-child { color: var(--dk-accent, var(--ss-forest-900)); }
+.lp-table tbody th { font-weight: 800; color: var(--ss-ink); white-space: nowrap; }
+.lp-table td:last-child { font-weight: 700; color: var(--ss-ink); background: rgba(205, 239, 124, 0.07); }
+.lp-table tbody tr:last-child th, .lp-table tbody tr:last-child td { border-bottom: 0; }
+.lp-plans .ss-reveal { opacity: 1; transform: none; }
+/* على الهاتف: كل صفّ بطاقة، فلا يختفي عمود المنصّة في آخر التمرير الأفقي */
+@media (max-width: 719px) {
+  .lp-table { min-width: 0; }
+  .lp-table thead { display: none; }
+  .lp-table tr { display: block; padding: 12px 14px; border-bottom: 1px solid var(--ss-line); }
+  .lp-table tbody tr:last-child { border-bottom: 0; }
+  .lp-table tbody th { display: block; padding: 0 0 6px; border: 0; white-space: normal; }
+  .lp-table td { display: flex; gap: 12px; padding: 3px 0; border: 0; background: none; }
+  .lp-table td::before { content: attr(data-label); flex: 0 0 42%; color: var(--ss-muted); font-weight: 600; }
+  .lp-table td:last-child { background: none; color: var(--dk-accent, var(--ss-forest-900)); }
+}
+.lp-related { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.lp-related a { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 14px 16px; border: 1px solid var(--ss-line); border-radius: 12px; color: var(--ss-ink); font-weight: 700; text-decoration: none; background: var(--dk-card, var(--ss-white)); }
+.lp-related a:hover { border-color: var(--dk-accent, var(--ss-forest-900)); }
