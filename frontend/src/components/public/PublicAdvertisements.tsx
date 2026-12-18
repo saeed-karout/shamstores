@@ -5,6 +5,7 @@ import { getImageUrl } from '@/utils/imageHelpers';
 import BannerCarousel from '@/components/storefront/BannerCarousel';
 import { readThenRefresh } from '@/services/storefrontData';
 import { PRO_TIER_PLANS } from '@/utils/planLabels';
+import { isLaunchPlan } from '@/utils/launchOffer';
 import { SkeletonScope, SkeletonBlock } from '../common/Skeleton';
 
 export interface Advertisement {
@@ -31,6 +32,7 @@ interface PublicAdvertisementsProps {
   businessType?: 'restaurant' | 'store';
   currentPlan?: {
     name?: string;
+    slug?: string | null;
     hasCustomDomain?: boolean;
     hasOnlineOrders?: boolean;
   };
@@ -53,6 +55,10 @@ const PublicAdvertisements: React.FC<PublicAdvertisementsProps> = ({
 
   // ✅ التحقق مما إذا كان يجب إخفاء الإعلانات
   const shouldHideAds = () => {
+    // «باقة الانطلاق» تجربةٌ مجانية تحمل ميزات خطة الأعمال (ومنها النطاق
+    // الخاص)، لكنها ليست خطة مدفوعة: إعلانات المنصّة تبقى ظاهرةً عليها
+    if (isLaunchPlan(currentPlan)) return false;
+
     // إذا كانت الخطة مدفوعة (Pro أو Enterprise)، يمكن إخفاء الإعلانات
     const isPaidPlan = PRO_TIER_PLANS.has(currentPlan?.name || '') ||
                        currentPlan?.hasCustomDomain === true;
@@ -106,8 +112,11 @@ const PublicAdvertisements: React.FC<PublicAdvertisementsProps> = ({
       slides={advertisements.map((ad) => ({
         id: ad.id,
         imageUrl: getImageUrl(ad.imageUrl),
-        title: ad.title,
+        // بانرٌ مصمَّم يحمل نصّه داخله: العنوان يصير نصّاً بديلاً فقط، ولا
+        // يُرسم شريطٌ داكن فوق الصورة إلا حين يكتب المشرف وصفاً للإعلان
+        title: ad.description ? ad.title : null,
         subtitle: ad.description,
+        altText: ad.title,
         linkUrl: ad.linkUrl || null
       }))}
     />

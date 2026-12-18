@@ -17,6 +17,8 @@ export interface BannerSlide {
   imageUrl: string;
   title?: string | null;
   subtitle?: string | null;
+  /** نصّ بديل للصورة حين لا نريد عنواناً مرسوماً فوقها */
+  altText?: string | null;
   linkUrl?: string | null;
 }
 
@@ -45,6 +47,21 @@ const usePrefersReducedMotion = (): boolean => {
   return reduced;
 };
 
+/** شاشة لمسٍ بلا مؤشّر؟ هناك يُسحب البانر بالإصبع، والأسهم تغطّي طرفيه فقط. */
+const useTouchOnly = (): boolean => {
+  const [touch, setTouch] = useState(false);
+
+  useEffect(() => {
+    const query = window.matchMedia('(hover: none) and (pointer: coarse)');
+    setTouch(query.matches);
+    const onChange = (event: MediaQueryListEvent) => setTouch(event.matches);
+    query.addEventListener('change', onChange);
+    return () => query.removeEventListener('change', onChange);
+  }, []);
+
+  return touch;
+};
+
 const BannerCarousel: React.FC<BannerCarouselProps> = ({
   slides,
   autoPlayMs = 5000,
@@ -57,6 +74,7 @@ const BannerCarousel: React.FC<BannerCarouselProps> = ({
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
   const reducedMotion = usePrefersReducedMotion();
+  const touchOnly = useTouchOnly();
 
   const saveData = useSaveData();
 
@@ -168,7 +186,7 @@ const BannerCarousel: React.FC<BannerCarouselProps> = ({
               <Wrapper {...(linkProps as any)} style={{ display: 'block', position: 'relative' }}>
                 <img
                   src={slide.imageUrl}
-                  alt={slide.title || ''}
+                  alt={slide.altText || slide.title || ''}
                   loading={index === 0 ? 'eager' : 'lazy'}
                   decoding="async"
                   style={{
@@ -207,6 +225,8 @@ const BannerCarousel: React.FC<BannerCarouselProps> = ({
 
       {count > 1 && (
         <>
+          {!touchOnly && (
+          <>
           <button
             type="button"
             onClick={() => goTo((active - 1 + count) % count)}
@@ -224,6 +244,8 @@ const BannerCarousel: React.FC<BannerCarouselProps> = ({
           >
             <IoChevronBack size={18} />
           </button>
+          </>
+          )}
 
           <div
             style={{

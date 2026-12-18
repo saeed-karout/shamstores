@@ -1485,7 +1485,7 @@ const StorePublicMenu: React.FC<StorePublicMenuProps> = ({
                 businessId={store.id}
                 businessType="store"
                 currentPlan={store.plan}
-                limit={2}
+                limit={6}
                 position="bottom"
               />
             </div>
