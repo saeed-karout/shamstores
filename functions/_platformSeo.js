@@ -22,6 +22,8 @@ import { INFO_PAGES } from './_infoPages.js';
 import faq from '../frontend/src/content/faq.json';
 import landing from '../frontend/src/content/landing.json';
 import governorates from '../frontend/src/content/governorates.json';
+// «حلول حسب نوع نشاطك» — القائمة نفسها في الرئيسية وتذييل الموقع
+import solutions from '../frontend/src/content/solutions.json';
 
 const SITE = 'https://shamstores.com';
 
@@ -43,10 +45,11 @@ const PAGES = {
   // الأسئلة الشائعة: الأقسام نفسها التي تعرضها FaqPage.tsx
   '/faq': { title: faq.title, description: faq.description, heading: faq.heading, lead: faq.lead, kind: 'faq' },
   // صفحات الهبوط — content/landing.json، والميزات بأسمائها من platform.json
-  ...Object.fromEntries(Object.entries(landing.pages).map(([path, page]) => [path, { ...page, kind: 'landing' }])),
+  ...Object.fromEntries(Object.entries(landing.pages).map(([path, page]) => [path, { ...page, path, kind: 'landing' }])),
   // صفحات التعريف: نصّها هي لا نصّ المنصّة العامّ — انظر _infoPages.js
   ...Object.fromEntries(Object.entries(INFO_PAGES).map(([path, page]) => [path, { ...page, kind: 'info' }]))
 };
+
 
 const normalizePath = (pathname) => (pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname);
 
@@ -118,7 +121,10 @@ export const describePlan = (p) => {
     .join('، ');
 };
 
-const monthly = (price) => (Number(price) > 0 ? `${price}$ شهرياً` : 'مجاناً');
+const monthly = (price, pricing) =>
+  Number(price) > 0
+    ? `${price}$ شهرياً${pricing?.amountSyp ? ` (${Number(pricing.amountSyp).toLocaleString('en-US')} ل.س)` : ''}`
+    : 'مجاناً';
 
 // ==================== النصّ المقروء ====================
 
@@ -147,11 +153,22 @@ const buildFallback = (path, plans, launch) => {
       section(s.title, definitions(s.features.map((f) => [f.name, `${f.detail} (${platform.access[f.access]})`])))
     )
   ];
+  if (path === '/') {
+    parts.push(
+      section(
+        'حلول حسب نوع نشاطك',
+        `<dl style="margin:0">${solutions.map(
+          (item) =>
+            `<dt style="font-weight:700;margin-top:12px"><a href="${item.href}" style="${LINK}">${escapeHtml(item.label)}</a></dt><dd style="margin:0;${MUTED}">${escapeHtml(item.blurb)}</dd>`
+        ).join('')}</dl>`
+      )
+    );
+  }
   if (launch) {
     parts.push(section(`${platform.launch.name}: ${platform.launch.headline}`, `<p style="${MUTED}">${escapeHtml(platform.launch.detail)}</p>`));
   }
   if (plans.length) {
-    parts.push(section('الخطط', definitions(plans.map((p) => [`${planName(p)}: ${monthly(p.price)}`, describePlan(p)]))));
+    parts.push(section('الخطط', definitions(plans.map((p) => [`${planName(p)}: ${monthly(p.price, p.pricing)}`, describePlan(p)]))));
   }
   parts.push(
     path === '/platform'
@@ -197,7 +214,7 @@ export const faqGroups = () => [
 
 const FEATURES = new Map(platform.sections.flatMap((s) => s.features.map((f) => [f.name, f])));
 
-const NAV = `<p style="margin-top:34px"><a href="/" style="${LINK}">الرئيسية</a> · <a href="/platform" style="${LINK}">كل الميزات</a> · <a href="/menu-qr" style="${LINK}">منيو QR للمطاعم</a> · <a href="/online-store-syria" style="${LINK}">متجر إلكتروني في سوريا</a> · <a href="/souq" style="${LINK}">سوق شام ستورز</a> · <a href="/faq" style="${LINK}">الأسئلة الشائعة</a> · <a href="/about" style="${LINK}">من نحن</a> · <a href="/contact" style="${LINK}">تواصل معنا</a></p>`;
+const NAV = `<p style="margin-top:34px"><a href="/" style="${LINK}">الرئيسية</a> · <a href="/platform" style="${LINK}">كل الميزات</a> · <a href="/pricing" style="${LINK}">الأسعار</a> · <a href="/menu-qr" style="${LINK}">منيو QR للمطاعم</a> · <a href="/online-store-syria" style="${LINK}">متجر إلكتروني في سوريا</a> · <a href="/souq" style="${LINK}">سوق شام ستورز</a> · <a href="/faq" style="${LINK}">الأسئلة الشائعة</a> · <a href="/about" style="${LINK}">من نحن</a> · <a href="/contact" style="${LINK}">تواصل معنا</a></p>`;
 
 const heading1 = (text) => `<h1 style="font-size:clamp(26px,5vw,42px);line-height:1.4;margin:0 0 14px">${escapeHtml(text)}</h1>`;
 const wrap = (parts) => `<main style="${SHELL}"><div style="max-width:820px;margin:0 auto">${parts.join('')}</div></main>`;
@@ -230,49 +247,91 @@ const governorateLinks = () =>
     .map((g) => `<li><a href="/souq/${g.code}" style="${LINK}">${escapeHtml(g.name)}</a></li>`)
     .join('')}</ul>`;
 
+const launchText = () =>
+  `<p style="${MUTED}"><strong>${escapeHtml(platform.launch.name)}:</strong> ${escapeHtml(platform.launch.headline)}. ${escapeHtml(platform.launch.detail)}</p>`;
+
 /** ملخّص الخطط الحيّة — النصّ نفسه الذي تعرضه الرئيسية للزاحف */
-const plansSummary = (plans, launch) =>
+const plansSummary = (plans, launch, page) =>
   [
-    plans.length ? definitions(plans.map((p) => [`${planName(p)}: ${monthly(p.price)}`, describePlan(p)])) : '',
-    launch ? `<p style="${MUTED}"><strong>${escapeHtml(platform.launch.name)}:</strong> ${escapeHtml(platform.launch.headline)}. ${escapeHtml(platform.launch.detail)}</p>` : '',
-    `<p><a href="/#pricing" style="${LINK}">تفاصيل الخطط والإضافات</a></p>`
+    plans.length ? definitions(plans.map((p) => [`${planName(p)}: ${monthly(p.price, p.pricing)}`, describePlan(p)])) : '',
+    // صفحةٌ لها قسم «باقة الانطلاق» تذكرها هناك لا هنا
+    launch && !page.sections.some((s) => s.launch) ? launchText() : '',
+    page.path === '/pricing' ? '' : `<p><a href="/pricing" style="${LINK}">تفاصيل الخطط والإضافات</a></p>`
   ].join('');
 
-const buildLandingFallback = (page, plans = [], launch = false) =>
+/** متاجر حقيقية من قسم السوق — تُجلب على الحافّة، ولا تُذكر إن لم يوجد منها شيء */
+const fetchSouqBusinesses = async (souq, env) => {
+  if (!souq) return [];
+  const base = (env && env.API_ORIGIN) || API_ORIGIN;
+  const qs = new URLSearchParams({ cat: souq.cat, limit: '6', ...(souq.type ? { type: souq.type } : {}) });
+  try {
+    const response = await fetch(`${base}/api/souq/businesses?${qs}`, {
+      cf: { cacheTtl: 600, cacheEverything: true },
+      signal: AbortSignal.timeout(2500)
+    });
+    if (!response.ok) return [];
+    const body = await response.json();
+    return Array.isArray(body?.data?.items) ? body.data.items : [];
+  } catch {
+    return [];
+  }
+};
+
+const souqSection = (souq, businesses) =>
+  souq && businesses.length
+    ? section(
+        souq.title,
+        `<ul style="${MUTED}">${businesses
+          .map((b) => `<li><a href="${escapeHtml(b.url)}" style="${LINK}">${escapeHtml(b.name)}</a>${b.governorateName ? ` (${escapeHtml(b.governorateName)})` : ''}</li>`)
+          .join('')}</ul><p><a href="/souq?cat=${souq.cat}" style="${LINK}">كل هذا القسم في سوق شام ستورز</a></p>`
+      )
+    : '';
+
+const featureList = (names) =>
+  definitions(
+    names
+      .map((name) => FEATURES.get(name))
+      .filter(Boolean)
+      .map((f) => [f.name, `${f.detail} (${platform.access[f.access]})`])
+  );
+
+const landingSection = (s, page, plans, launch) =>
+  section(
+    s.title,
+    [
+      paragraphs(s.paragraphs),
+      s.steps ? `<ol style="${MUTED}">${s.steps.map((t) => `<li>${escapeHtml(t)}</li>`).join('')}</ol>` : '',
+      s.list ? `<ul style="${MUTED}">${s.list.map((t) => `<li>${escapeHtml(t)}</li>`).join('')}</ul>` : '',
+      s.governorates ? governorateLinks() : '',
+      s.launch ? launchText() : '',
+      s.plans ? plansSummary(plans, launch, page) : '',
+      s.table ? table(s.table) : '',
+      paragraphs(s.after),
+      s.features ? featureList(s.features) : ''
+    ].join('')
+  );
+
+const demosSection = (page) =>
+  page.demos.length
+    ? section(
+        'جرّب متجراً تجريبياً',
+        `<ul>${platform.demos
+          .filter((d) => page.demos.includes(d.slug))
+          .map((d) => `<li><a href="https://${d.slug}.shamstores.com/" style="${LINK}">${escapeHtml(d.name)}</a> (${escapeHtml(d.kind)})</li>`)
+          .join('')}</ul>`
+      )
+    : '';
+
+const buildLandingFallback = (page, plans = [], launch = false, businesses = []) =>
   wrap([
     heading1(page.heading),
     `<p style="${MUTED};margin:0">${escapeHtml(page.lead)}</p>`,
     `<p><a href="/register" style="${LINK}">ابدأ مجاناً</a> · <a href="/platform" style="${LINK}">كل الميزات</a></p>`,
-    ...page.sections.map((s) =>
-      section(
-        s.title,
-        [
-          paragraphs(s.paragraphs),
-          s.steps ? `<ol style="${MUTED}">${s.steps.map((t) => `<li>${escapeHtml(t)}</li>`).join('')}</ol>` : '',
-          s.list ? `<ul style="${MUTED}">${s.list.map((t) => `<li>${escapeHtml(t)}</li>`).join('')}</ul>` : '',
-          s.governorates ? governorateLinks() : '',
-          s.plans ? plansSummary(plans, launch) : '',
-          s.table ? table(s.table) : '',
-          paragraphs(s.after),
-          s.features
-            ? definitions(
-                s.features
-                  .map((name) => FEATURES.get(name))
-                  .filter(Boolean)
-                  .map((f) => [f.name, `${f.detail} (${platform.access[f.access]})`])
-              )
-            : ''
-        ].join('')
-      )
-    ),
+    // قسم «باقة الانطلاق» يغيب ما دام العرض موقوفاً — لا وعد بعرضٍ أُوقف
+    ...page.sections.map((s) => (s.launch && !launch ? '' : landingSection(s, page, plans, launch))),
     section('أسئلة شائعة', definitions(page.faqs.map((i) => [i.q, i.a]))),
-    section(
-      'جرّب متجراً تجريبياً',
-      `<ul>${platform.demos
-        .filter((d) => page.demos.includes(d.slug))
-        .map((d) => `<li><a href="https://${d.slug}.shamstores.com/" style="${LINK}">${escapeHtml(d.name)}</a> (${escapeHtml(d.kind)})</li>`)
-        .join('')}</ul>`
-    ),
+    souqSection(page.souq, businesses),
+    demosSection(page),
     page.related
       ? section(
           'صفحات ذات صلة',
@@ -425,7 +484,10 @@ export const withPlatformSeo = async (request, response, env) => {
     const url = escapeHtml(`${SITE}${path}`);
     const sub = page.kind; // info | faq | landing — صفحاتٌ لا تخصّها الخطط
     // صفحات الهبوط تعرض الخطط أيضاً: «كم تكلفة…» سؤالها الأوّل
-    const allPlans = page.heading && (!sub || sub === 'landing') ? await fetchList('/api/plans', env) : [];
+    const [allPlans, businesses] = await Promise.all([
+      page.heading && (!sub || sub === 'landing') ? fetchList('/api/plans', env) : [],
+      sub === 'landing' ? fetchSouqBusinesses(page.souq, env) : []
+    ]);
     const plans = publicPlans(allPlans);
     const launch = launchActive(allPlans);
 
@@ -456,7 +518,7 @@ export const withPlatformSeo = async (request, response, env) => {
       // بيانات index.html المنظَّمة (المنظّمة والموقع) تبقى كما هي: صحيحةٌ هنا
       // أيضاً، وتُضاف بجانبها بيانات الصفحة نفسها. الخطط تخصّ الرئيسية.
       const fallback =
-        sub === 'faq' ? buildFaqFallback(page) : sub === 'landing' ? buildLandingFallback(page, plans, launch) : buildInfoFallback(page);
+        sub === 'faq' ? buildFaqFallback(page) : sub === 'landing' ? buildLandingFallback(page, plans, launch, businesses) : buildInfoFallback(page);
       rewriter
         .on('meta[name="description"]', content(page.description))
         .on('meta[property="og:description"]', content(page.description))
@@ -523,8 +585,8 @@ export const buildLlmsText = (plans, addons, launch = false) => {
     '',
     `- [الصفحة الرئيسية](${SITE}/)`,
     `- [كل الميزات](${SITE}/platform)`,
-    `- [منيو QR للمطاعم والمقاهي](${SITE}/menu-qr)`,
-    `- [إنشاء متجر إلكتروني في سوريا](${SITE}/online-store-syria)`,
+    // صفحات الهبوط كلّها من landing.json: عنوانها الكامل يصف ما فيها
+    ...Object.entries(landing.pages).map(([path, page]) => `- [${page.heading}](${SITE}${path})`),
     `- [سوق شام ستورز](${SITE}/souq): دليل المتاجر والمطاعم حسب المحافظة`,
     `- [الأسئلة الشائعة](${SITE}/faq)`,
     `- [إنشاء حساب](${SITE}/register)`,

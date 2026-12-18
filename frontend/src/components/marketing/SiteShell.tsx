@@ -8,6 +8,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { IoMenu, IoClose, IoArrowBack, IoGrid } from 'react-icons/io5';
+import solutions from '@/content/solutions.json';
 import '@/styles/brand.css';
 import '@/styles/site.css';
 import '@/styles/dark-site.css';
@@ -16,7 +17,7 @@ import { useAuth } from '@/hooks/useAuth';
 
 const LINKS = [
   { to: '/platform', label: 'المميزات' },
-  { to: '/#pricing', label: 'الأسعار' },
+  { to: '/pricing', label: 'الأسعار' },
   { to: '/souq', label: 'السوق' },
   { to: '/faq', label: 'الأسئلة' },
   { to: '/about', label: 'من نحن' },
@@ -105,7 +106,7 @@ export const SiteFooter: React.FC = () => (
   <footer className="ss-footer">
     <div className="ss-container">
       <div className="ss-footer-grid">
-        <div style={{ display: 'grid', gap: 14, alignContent: 'start', gridColumn: 'span 2' }}>
+        <div className="ss-footer-brand">
           <BrandLogo tone="light" />
           <p style={{ maxWidth: 360, lineHeight: 1.9 }}>منصة متكاملة للتجارة الإلكترونية والمطاعم — صُمّمت للسوق السوري.</p>
         </div>
@@ -114,10 +115,18 @@ export const SiteFooter: React.FC = () => (
           <ul>
             <li><Link to="/platform">كل الميزات</Link></li>
             <li><Link to="/#templates">متاجر تجريبية</Link></li>
-            <li><Link to="/#pricing">الأسعار</Link></li>
+            <li><Link to="/pricing">الأسعار</Link></li>
             <li><Link to="/souq">سوق شام ستورز</Link></li>
             <li><Link to="/menu-qr">منيو QR للمطاعم</Link></li>
             <li><Link to="/online-store-syria">متجر إلكتروني في سوريا</Link></li>
+          </ul>
+        </div>
+        <div>
+          <h4>حلول</h4>
+          <ul>
+            {solutions.map((s) => (
+              <li key={s.href}><Link to={s.href}>{s.label}</Link></li>
+            ))}
           </ul>
         </div>
         <div>

@@ -22,6 +22,7 @@ import {
 import type { IconType } from 'react-icons';
 import { useAuth } from '@/hooks/useAuth';
 import { usePublicPlans } from '@/hooks/usePublicPlans';
+import solutions from '@/content/solutions.json';
 import '@/styles/brand.css';
 import '@/styles/home.css';
 import '@/styles/dark-site.css';
@@ -448,6 +449,21 @@ const HomePage: React.FC = () => {
                 </article>
               ))}
             </div>
+
+            {/* حلول حسب نوع النشاط — لكلّ منها صفحتها (content/solutions.json) */}
+            <div className="ss-kinds ss-reveal">
+              <h3 className="ss-h3">حلول حسب نوع نشاطك</h3>
+              <ul>
+                {solutions.map((s) => (
+                  <li key={s.href}>
+                    <Link to={s.href}>
+                      <strong>{s.label}</strong>
+                      <span>{s.blurb}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
         </section>
 
@@ -595,7 +611,7 @@ const HomePage: React.FC = () => {
       <footer className="ss-footer">
         <div className="ss-container">
           <div className="ss-footer-grid">
-            <div style={{ display: 'grid', gap: 14, alignContent: 'start', gridColumn: 'span 2' }}>
+            <div className="ss-footer-brand">
               <BrandLogo tone="light" />
               <p style={{ maxWidth: 360, lineHeight: 1.9 }}>منصة متكاملة للتجارة الإلكترونية والمطاعم — صُمّمت للسوق السوري.</p>
             </div>
@@ -609,6 +625,14 @@ const HomePage: React.FC = () => {
                 <li><Link to="/souq">سوق شام ستورز</Link></li>
                 <li><Link to="/menu-qr">منيو QR للمطاعم</Link></li>
                 <li><Link to="/online-store-syria">متجر إلكتروني في سوريا</Link></li>
+              </ul>
+            </div>
+            <div>
+              <h4>حلول</h4>
+              <ul>
+                {solutions.map((s) => (
+                  <li key={s.href}><Link to={s.href}>{s.label}</Link></li>
+                ))}
               </ul>
             </div>
             <div>

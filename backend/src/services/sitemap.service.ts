@@ -23,12 +23,20 @@ const SITE = 'https://shamstores.com';
  * لا صفحات دخولٍ ولا تسجيل: نماذج بلا محتوى يُبحث عنه، يعدّها الزاحف
  * رقيقةً فتُنقص ثقته بالخريطة كلها. وكانت `/user/login` بعنوان المنصّة العامّ.
  */
-const STATIC_PAGES: Array<{ path: string; priority: string; changefreq: string }> = [
+export const STATIC_PAGES: Array<{ path: string; priority: string; changefreq: string }> = [
   { path: '/', priority: '1.0', changefreq: 'weekly' },
   { path: '/platform', priority: '0.9', changefreq: 'monthly' },
   // صفحات الهبوط للكلمات المهمة — frontend/src/content/landing.json
   { path: '/menu-qr', priority: '0.9', changefreq: 'monthly' },
   { path: '/online-store-syria', priority: '0.9', changefreq: 'monthly' },
+  { path: '/pricing', priority: '0.8', changefreq: 'monthly' },
+  { path: '/restaurant-online-ordering', priority: '0.8', changefreq: 'monthly' },
+  { path: '/cafe-menu', priority: '0.7', changefreq: 'monthly' },
+  { path: '/clothing-store', priority: '0.7', changefreq: 'monthly' },
+  { path: '/electronics-store', priority: '0.7', changefreq: 'monthly' },
+  { path: '/beauty-store', priority: '0.7', changefreq: 'monthly' },
+  { path: '/pharmacy-online', priority: '0.7', changefreq: 'monthly' },
+  { path: '/grocery-online', priority: '0.7', changefreq: 'monthly' },
   // «سوق شام ستورز» — الصفحة العامّة الوحيدة التي تتغيّر يومياً على نطاق المنصّة
   { path: '/souq', priority: '0.9', changefreq: 'daily' },
   { path: '/about', priority: '0.6', changefreq: 'monthly' },

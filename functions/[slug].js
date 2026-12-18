@@ -38,7 +38,8 @@ const RESERVED = new Set([
   // ٤٠٤، يجب ألّا تفوت القائمةَ صفحةٌ حقيقية
   'forgot-password', 'help', 'reservations', 'verification', 'souq',
   // صفحات الهبوط — frontend/src/content/landing.json
-  'menu-qr', 'online-store-syria'
+  'menu-qr', 'online-store-syria', 'pricing', 'restaurant-online-ordering', 'cafe-menu',
+  'clothing-store', 'electronics-store', 'beauty-store', 'pharmacy-online', 'grocery-online'
 ]);
 
 export async function onRequestGet(context) {

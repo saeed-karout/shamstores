@@ -8,7 +8,7 @@
 // ولمن تتاح من `content/platform.json` — فلا تَعِد الصفحة بما لا تفتحه
 // اللوحة. والنصّ نفسه يصل الزواحف عبر `functions/_platformSeo.js`.
 
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { IoArrowBack, IoChevronDown, IoOpenOutline } from 'react-icons/io5';
@@ -19,6 +19,7 @@ import governorates from '@/content/governorates.json';
 import PricingSection from '@/components/marketing/PricingSection';
 import { usePublicPlans } from '@/hooks/usePublicPlans';
 import { isLaunchPlan } from '@/utils/launchOffer';
+import api from '@/services/api';
 import NotFoundPage from './NotFoundPage';
 
 interface Section {
@@ -34,6 +35,16 @@ interface Section {
   table?: { head: string[]; rows: string[][] };
   /** فقرات بعد الجدول */
   after?: string[];
+  /** «باقة الانطلاق» من platform.json — يغيب القسم كلّه ما دام العرض موقوفاً */
+  launch?: boolean;
+}
+
+interface SouqBusiness {
+  id: string;
+  name: string;
+  url: string;
+  logo?: string | null;
+  governorateName?: string | null;
 }
 
 interface Landing {
@@ -47,7 +58,26 @@ interface Landing {
   demos: string[];
   related?: { href: string; label: string }[];
   english?: { title: string; paragraphs: string[] };
+  /** متاجر حقيقية من قسمٍ في السوق — يجلبها الزاحف على الحافّة بالطلب نفسه */
+  souq?: { cat: string; type?: string; title: string };
 }
+
+/** متاجر القسم في السوق — لا شيء يُعرض إن كان القسم فارغاً */
+const useSouqBusinesses = (souq?: Landing['souq']) => {
+  const [items, setItems] = useState<SouqBusiness[]>([]);
+  useEffect(() => {
+    if (!souq) return;
+    let cancelled = false;
+    api
+      .get<any>('/souq/businesses', { cat: souq.cat, type: souq.type, limit: 6 })
+      .then((data: any) => !cancelled && setItems(Array.isArray(data?.items) ? data.items : []))
+      .catch(() => !cancelled && setItems([]));
+    return () => {
+      cancelled = true;
+    };
+  }, [souq?.cat, souq?.type]);
+  return items;
+};
 
 const pages = landing.pages as Record<string, Landing>;
 const access = platform.access as Record<string, string>;
@@ -56,10 +86,12 @@ const features = new Map(platform.sections.flatMap((s) => s.features.map((f) => 
 const LandingPage: React.FC = () => {
   const { pathname } = useLocation();
   const page = pages[pathname.replace(/\/+$/, '') || '/'];
-  if (!page) return <NotFoundPage />;
   const { plans, failed } = usePublicPlans();
   const priced = useMemo(() => (plans ? plans.filter((p) => !isLaunchPlan(p)) : null), [plans]);
   const launch = useMemo(() => !!plans?.some(isLaunchPlan), [plans]);
+  const businesses = useSouqBusinesses(page?.souq);
+  if (!page) return <NotFoundPage />;
+  const hasLaunchSection = page.sections.some((s) => s.launch);
 
   return (
     <SiteShell>
@@ -75,7 +107,7 @@ const LandingPage: React.FC = () => {
         </div>
       </PageHero>
 
-      {page.sections.map((s, i) => (
+      {page.sections.map((s, i) => (s.launch && !launch ? null : (
         <React.Fragment key={s.title}>
           <div className="ss-container">
             <section className="sp-feat-section" aria-labelledby={`landing-${i}`}>
@@ -96,7 +128,7 @@ const LandingPage: React.FC = () => {
                   ))}
                 </ul>
               )}
-              {s.plans && launch && (
+              {(s.launch || (s.plans && launch && !hasLaunchSection)) && (
                 <p className="lp-p">
                   <strong>{platform.launch.name}:</strong> {platform.launch.headline}. {platform.launch.detail}
                 </p>
@@ -143,7 +175,7 @@ const LandingPage: React.FC = () => {
             </div>
           )}
         </React.Fragment>
-      ))}
+      )))}
 
       <section className="sp-section is-white" aria-labelledby="landing-faq">
         <div className="ss-container">
@@ -162,24 +194,50 @@ const LandingPage: React.FC = () => {
         </div>
       </section>
 
-      <section className="sp-section" aria-labelledby="landing-demos">
-        <div className="ss-container">
-          <div className="sp-head is-center">
-            <h2 id="landing-demos" className="sp-h2">جرّب متجراً تجريبياً</h2>
+      {page.souq && businesses.length > 0 && (
+        <section className="sp-section" aria-labelledby="landing-souq">
+          <div className="ss-container">
+            <div className="sp-head is-center">
+              <h2 id="landing-souq" className="sp-h2">{page.souq.title}</h2>
+            </div>
+            <div className="sp-demos">
+              {businesses.map((b) => (
+                <a key={b.id} className="sp-demo" href={b.url} target="_blank" rel="noopener">
+                  <span>
+                    <strong>{b.name}</strong>
+                    {b.governorateName && <small>{b.governorateName}</small>}
+                  </span>
+                  <IoOpenOutline aria-hidden />
+                </a>
+              ))}
+            </div>
+            <p className="sp-note" style={{ marginTop: 16, textAlign: 'center' }}>
+              <Link to={`/souq?cat=${page.souq.cat}`}>كل هذا القسم في سوق شام ستورز</Link>
+            </p>
           </div>
-          <div className="sp-demos">
-            {platform.demos.filter((d) => page.demos.includes(d.slug)).map((d) => (
-              <a key={d.slug} className="sp-demo" href={`https://${d.slug}.shamstores.com/`} target="_blank" rel="noopener">
-                <span>
-                  <strong>{d.name}</strong>
-                  <small>{d.kind} · {d.template}</small>
-                </span>
-                <IoOpenOutline aria-hidden />
-              </a>
-            ))}
+        </section>
+      )}
+
+      {page.demos.length > 0 && (
+        <section className="sp-section" aria-labelledby="landing-demos">
+          <div className="ss-container">
+            <div className="sp-head is-center">
+              <h2 id="landing-demos" className="sp-h2">جرّب متجراً تجريبياً</h2>
+            </div>
+            <div className="sp-demos">
+              {platform.demos.filter((d) => page.demos.includes(d.slug)).map((d) => (
+                <a key={d.slug} className="sp-demo" href={`https://${d.slug}.shamstores.com/`} target="_blank" rel="noopener">
+                  <span>
+                    <strong>{d.name}</strong>
+                    <small>{d.kind} · {d.template}</small>
+                  </span>
+                  <IoOpenOutline aria-hidden />
+                </a>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {page.related && (
         <section className="sp-section is-white" aria-labelledby="landing-related">
