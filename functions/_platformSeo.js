@@ -27,7 +27,9 @@ const SITE = 'https://shamstores.com';
 const PAGES = {
   '/': {
     title: 'شام ستورز — منصة المتاجر الإلكترونية والمنيو الرقمي في سوريا',
-    heading: 'شام ستورز: منصة واحدة لمطعمك ومتجرك الإلكتروني',
+    // نصّ H1 في HomePage.tsx حرفياً: عنوانان مختلفان قبل التحميل وبعده
+    // يجعلان جوجل يختار أحدهما بلا قاعدة
+    heading: 'بِع أونلاين في سوريا بمتجرٍ يحمل اسمك',
     description:
       'منصة سورية لإنشاء متجر إلكتروني أو منيو QR: طلبات أونلاين، شام كاش ودفع عند الاستلام، شحن لكل المحافظات، كاشير ومخزون. ابدأ مجاناً بلا عمولة على المبيعات.'
   },
@@ -317,7 +319,13 @@ const buildGraph = (path, plans, launch) => {
         name: platform.name,
         alternateName: ['Sham Stores', 'ShamStores', 'شام ستور'],
         inLanguage: 'ar',
-        publisher: org
+        publisher: org,
+        // بحث السوق يعمل من الرابط (`/souq?q=`، انظر SouqPage.tsx)
+        potentialAction: {
+          '@type': 'SearchAction',
+          target: { '@type': 'EntryPoint', urlTemplate: `${SITE}/souq?q={search_term_string}` },
+          'query-input': 'required name=search_term_string'
+        }
       },
       {
         '@type': 'SoftwareApplication',

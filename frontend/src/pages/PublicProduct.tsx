@@ -56,6 +56,7 @@ import { activatePixels } from '@/services/pixels';
 import { localized } from '@/utils/localized';
 import BusinessStatusIndicators from '@/components/storefront/BusinessStatusIndicators';
 import type { BusinessStatusInput } from '@/utils/businessStatus';
+import { idFromParam, productParam, encodedProductParam } from '@/utils/productSlug';
 
 /**
  * ألوان الصفحة = ألوان التاجر.
@@ -300,7 +301,8 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
     if (code && !isSouqRef(code)) api.post('/affiliate/track', { code }).catch(() => undefined);
   }, [(store as any)?.id]);
 
-  const actualProductId = productIdParam || paramProductId;
+  // المسار «الاسم-المعرّف» أو المعرّف وحده (الروابط القديمة) — انظر productSlug.js
+  const actualProductId = idFromParam(productIdParam || paramProductId);
   const actualSlug = slug || propStoreData?.slug || '';
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -781,7 +783,8 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
       <StorefrontSeo
         business={store as any}
         type="store"
-        path={`/product/${product.id}`}
+        // مرمَّزاً كما تكتبه الحافّة في `canonical`
+        path={`/product/${encodedProductParam(product.id, product.name)}`}
         lang={language.lang}
         dir={language.dir}
         product={{
@@ -1135,6 +1138,7 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                   <button
                     onClick={decrementQuantity}
+                    aria-label={t('إنقاص الكمية')}
                     style={{ width: 40, height: 40, borderRadius: '50%', border: `1px solid ${C.border}`, background: C.surf, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: C.text, fontSize: 18 }}
                   >
                     -
@@ -1142,6 +1146,7 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
                   <span style={{ fontSize: 20, fontWeight: 600, width: 48, textAlign: 'center', color: C.text }}>{quantity}</span>
                   <button
                     onClick={incrementQuantity}
+                    aria-label={t('زيادة الكمية')}
                     style={{ width: 40, height: 40, borderRadius: '50%', border: `1px solid ${C.border}`, background: C.surf, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: C.text, fontSize: 18 }}
                   >
                     +
@@ -1200,6 +1205,7 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
               <div style={{ position: 'relative' }}>
                 <button
                   onClick={() => setShowShareMenu(!showShareMenu)}
+                  aria-label={t('مشاركة')}
                   style={{ padding: '12px 16px', borderRadius: 12, border: `1px solid ${C.border}`, background: C.surf, cursor: 'pointer' }}
                 >
                   <IoShare style={{ color: C.muted, fontSize: 20 }} />
@@ -1284,7 +1290,7 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
                 return (
                   <Link
                     key={item.id}
-                    to={`${getStorefrontPath(store.slug).replace(/\/$/, '')}/product/${item.id}`}
+                    to={`${getStorefrontPath(store.slug).replace(/\/$/, '')}/product/${productParam(item.id, item.name)}`}
                     style={{ background: C.card, borderRadius: 12, border: `1px solid ${C.border}`, overflow: 'hidden', textDecoration: 'none', display: 'block', transition: 'border-color 0.2s' }}
                   >
                     <div style={{ height: 160, overflow: 'hidden' }}>

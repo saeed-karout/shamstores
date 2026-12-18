@@ -95,7 +95,12 @@
             "name": "شام ستورز",
             "alternateName": ["Sham Stores", "ShamStores", "شام ستور"],
             "inLanguage": "ar",
-            "publisher": { "@id": "https://shamstores.com/#organization" }
+            "publisher": { "@id": "https://shamstores.com/#organization" },
+            "potentialAction": {
+              "@type": "SearchAction",
+              "target": { "@type": "EntryPoint", "urlTemplate": "https://shamstores.com/souq?q={search_term_string}" },
+              "query-input": "required name=search_term_string"
+            }
           },
           {
             "@type": "SoftwareApplication",

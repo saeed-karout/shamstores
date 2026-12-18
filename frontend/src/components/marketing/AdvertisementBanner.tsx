@@ -215,6 +215,7 @@ const AdvertisementBanner: React.FC<AdvertisementBannerProps> = ({
       {/* Previous Arrow */}
       {showArrows && ads.length > 1 && (
         <button
+          aria-label="الإعلان السابق"
           onClick={(e) => {
             e.stopPropagation();
             goToPrevious();
@@ -252,6 +253,7 @@ const AdvertisementBanner: React.FC<AdvertisementBannerProps> = ({
       {/* Next Arrow */}
       {showArrows && ads.length > 1 && (
         <button
+          aria-label="الإعلان التالي"
           onClick={(e) => {
             e.stopPropagation();
             goToNext();

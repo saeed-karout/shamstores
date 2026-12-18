@@ -146,6 +146,8 @@ const LandingShell: React.FC<ShopLayoutProps> = ({
           <>
             <img
               src={getImageUrl(coverImage)}
+              // @ts-expect-error — سمة قياسية لم تُضَف بعد إلى تعريفات React (كما في StorefrontLayout)
+              fetchpriority="high"
               alt=""
               style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
             />

@@ -12,6 +12,8 @@
 import prisma from './prisma';
 import { getDirectory } from './souq.service';
 import { resolveBusinessSeo } from './seo.service';
+// الرابط بالاسم نفسه الذي تحوّل إليه الحافّة — انظر productSlug.ts
+import { productParam } from '../utils/productSlug';
 
 const SITE = 'https://shamstores.com';
 
@@ -108,13 +110,13 @@ export const buildSitemap = async (): Promise<string> => {
     const [products, items] = await Promise.all([
       prisma.product.findMany({
         where: { isAvailable: true, store: { isActive: true } },
-        select: { id: true, storeId: true, updatedAt: true },
+        select: { id: true, name: true, storeId: true, updatedAt: true },
         orderBy: { updatedAt: 'desc' },
         take: room
       }),
       prisma.menuItem.findMany({
         where: { isAvailable: true, restaurant: { isActive: true } },
-        select: { id: true, restaurantId: true, updatedAt: true },
+        select: { id: true, name: true, restaurantId: true, updatedAt: true },
         orderBy: { updatedAt: 'desc' },
         take: room
       })
@@ -124,7 +126,7 @@ export const buildSitemap = async (): Promise<string> => {
     for (const product of products) {
       const origin = origins.get(`store:${product.storeId}`);
       if (!origin || added >= room) continue;
-      entries.push(urlEntry(`${origin}/product/${encodeURIComponent(product.id)}`, product.updatedAt, 'weekly', '0.6'));
+      entries.push(urlEntry(`${origin}/product/${encodeURIComponent(productParam(product.id, product.name))}`, product.updatedAt, 'weekly', '0.6'));
       added++;
     }
     // **الوجبة على مسار المنصّة لا على نطاق المطعم.** صفحتها المستقلّة لا
@@ -138,7 +140,7 @@ export const buildSitemap = async (): Promise<string> => {
       const slug = slugs.get(key);
       if (!origins.has(key) || !slug || added >= room) continue;
       entries.push(
-        urlEntry(`${SITE}/${encodeURIComponent(slug)}/item/${encodeURIComponent(item.id)}`, item.updatedAt, 'weekly', '0.5')
+        urlEntry(`${SITE}/${encodeURIComponent(slug)}/item/${encodeURIComponent(productParam(item.id, item.name))}`, item.updatedAt, 'weekly', '0.5')
       );
       added++;
     }

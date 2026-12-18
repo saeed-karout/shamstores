@@ -9,6 +9,15 @@
 import { lookupSeo, resolveHost, injectSeo, tag, canonicalOriginOf, permanentRedirect, notFound } from '../../functions/_seo.js';
 import { isPlatformPage, isLlmsPath, withPlatformSeo, serveLlms } from '../../functions/_platformSeo.js';
 import { isCacheable, withEdgeCache } from './edge-cache.js';
+import { idFromParam, productParam, encodedProductParam } from '../../frontend/src/utils/productSlug.js';
+
+const decodeParam = (value) => {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+};
 
 const APP_DOMAIN = 'shamstores.com';
 const CDN_HOST = `cdn.${APP_DOMAIN}`;
@@ -88,7 +97,9 @@ const withStorefrontSeo = async (request, response, hostname, ctx, env) => {
     const identifier = await storeIdentifier(hostname, waitUntil, env);
     if (!identifier) return response;
 
-    const productId = match[1] || match[2] || null;
+    const param = match[1] || match[2] || null;
+    // `كاميرا-فورية-cm…` أو المعرّف وحده (الروابط القديمة) — انظر productSlug.js
+    const productId = param ? idFromParam(param) : null;
     const isItem = Boolean(match[2]);
     const { data, missing } = await lookupSeo(identifier, waitUntil, env, productId);
     // نطاقٌ فرعيّ لا متجر وراءه (`xyz.shamstores.com`) كان يُخدم بحالة ٢٠٠
@@ -99,13 +110,26 @@ const withStorefrontSeo = async (request, response, hostname, ctx, env) => {
     // على النطاقات الفرعيّة وحدها — نطاقٌ مخصّص لم يُوثَّق بعد لا يُحوَّل عن
     // صاحبه وهو في منتصف ربطه. والوجبة لا مسار لها على النطاق المخصّص.
     const canonicalOrigin = canonicalOriginOf(data);
-    if (
+    const moveHost = Boolean(
       canonicalOrigin &&
       !isItem &&
       canonicalOrigin !== url.origin &&
       hostname.endsWith(`.${APP_DOMAIN}`)
-    ) {
-      return permanentRedirect(`${canonicalOrigin}${url.pathname}${url.search}`);
+    );
+
+    // رابط المنتج القانونيّ يحمل اسمه. المعرّف وحده (الروابط المفهرسة قبل
+    // الأسماء) أو اسمٌ قديم بعد تعديله يُحوَّلان إليه تحويلاً دائماً.
+    const product = data.product;
+    let canonicalPath = url.pathname;
+    if (product && param && idFromParam(param) === product.id) {
+      const wanted = productParam(product.id, product.name);
+      if (decodeParam(param) !== wanted) {
+        canonicalPath = `/${isItem ? 'item' : 'product'}/${encodedProductParam(product.id, product.name)}`;
+      }
+    }
+
+    if (moveHost || canonicalPath !== url.pathname) {
+      return permanentRedirect(`${moveHost ? canonicalOrigin : url.origin}${canonicalPath}${url.search}`);
     }
 
     // الوسم المعياريّ من أصل المتجر لا من مضيف الطلب. ورابط الطاولة (ما
@@ -114,7 +138,9 @@ const withStorefrontSeo = async (request, response, hostname, ctx, env) => {
     const path = url.pathname.startsWith('/table/') ? '/' : url.pathname;
     const pageUrl = isItem ? `${url.origin}${url.pathname}` : `${origin}${path}`;
     return injectSeo(tag(response, productId ? 'hit-product' : 'hit'), data, pageUrl, url.origin, {
-      storeHost: true
+      storeHost: true,
+      // وضع توفير البيانات يطلب نسخةً أصغر من الغلاف — فلا تحميل مسبق للأصل
+      preloadCover: !productId && request.headers.get('save-data') !== 'on'
     });
   } catch (error) {
     console.error('Storefront SEO failed:', error);

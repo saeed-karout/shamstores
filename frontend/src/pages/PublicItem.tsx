@@ -28,6 +28,7 @@ import toast from 'react-hot-toast';
 import { getImageUrl } from '@/utils/imageHelpers';
 import ProductGallery from '@/components/storefront/ProductGallery';
 import { motion, AnimatePresence } from 'framer-motion';
+import { idFromParam, encodedProductParam } from '@/utils/productSlug';
 
 const C = {
   bg: '#082E24', card: '#112E23', surf: '#0F3D31', accent: '#C8E235',
@@ -66,7 +67,7 @@ const PublicItem: React.FC = () => {
       setLoading(true);
       console.log('🔍 Fetching item with ID/token:', itemId);
 
-      const data = await api.get<MenuItem>(`/menu/share/${itemId}`);
+      const data = await api.get<MenuItem>(`/menu/share/${encodeURIComponent(idFromParam(itemId))}`);
       console.log('✅ Item data:', data);
 
       // معالجة المقاسات والإضافات
@@ -92,14 +93,11 @@ const PublicItem: React.FC = () => {
   };
 
   const shareItem = () => {
-    console.log('Item shareToken:', item?.shareToken);
+    // الرابط من المعرّف واسم الصنف — `shareToken` لا وجود له في قاعدة
+    // البيانات، فكان النسخ يفشل دائماً برسالة «رمز المشاركة غير متوفر»
+    if (!item) return;
 
-    if (!item?.shareToken) {
-      toast.error('رمز المشاركة غير متوفر لهذا العنصر');
-      return;
-    }
-
-    const url = `${window.location.origin}/${slug}/item/${item.shareToken}`;
+    const url = `${window.location.origin}/${slug}/item/${encodedProductParam(item.id, item.name)}`;
     navigator.clipboard.writeText(url);
     toast.success('✅ تم نسخ الرابط');
     setShowShareModal(false);
@@ -107,8 +105,7 @@ const PublicItem: React.FC = () => {
 
   const shareViaWhatsApp = () => {
     if (!item) return;
-    const shareToken = item.shareToken || item.id;
-    const url = `${window.location.origin}/${slug}/item/${shareToken}`;
+    const url = `${window.location.origin}/${slug}/item/${encodedProductParam(item.id, item.name)}`;
     const text = `تفحص هذا العنصر: ${item.name} - ${url}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
     setShowShareModal(false);
@@ -613,12 +610,14 @@ const PublicItem: React.FC = () => {
                       whileHover={{ scale: 1.1 }}
                       whileTap={{ scale: 0.9 }}
                       onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                      aria-label="إنقاص الكمية"
                       style={{ width: 40, height: 40, borderRadius: '50%', background: 'rgba(200,226,53,0.2)', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: C.text }}
                     >
                       <IoRemove size={20} />
                     </motion.button>
                     <span style={{ fontWeight: 700, fontSize: 20, width: 32, textAlign: 'center' }}>{quantity}</span>
                     <motion.button
+                      aria-label="زيادة الكمية"
                       whileHover={{ scale: 1.1 }}
                       whileTap={{ scale: 0.9 }}
                       onClick={() => setQuantity(quantity + 1)}

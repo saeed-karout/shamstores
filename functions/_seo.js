@@ -13,6 +13,8 @@
  * قواعد النطاق نفسه منعاً للحلقات. فيصل الطلب إلى أصول Pages ويلتقطه
  * `_redirects` فيُرجع `index.html` — ويفشل تحليل JSON على أوّل محرف.
  */
+import { encodedProductParam } from '../frontend/src/utils/productSlug.js';
+
 export const API_ORIGIN = 'https://shamstores-5fa37cec9e6e.herokuapp.com';
 
 export const escapeHtml = (value) =>
@@ -217,6 +219,21 @@ export const buildProductBreadcrumb = (data, pageUrl) => ({
   ]
 });
 
+/**
+ * رابط منتجٍ من قائمة المتجر — ليجد الزاحف طريقه من صفحة المتجر إلى كل
+ * منتج دون انتظار الجافاسكربت. المنتج على نطاق المتجر، والصنف على مسار
+ * المنصّة وحده (انظر _productSeo.js). خادمٌ قديم لا يُرسل `id` أو `slug`
+ * فلا رابط، والقائمة تبقى نصّاً كما كانت.
+ */
+export const listedProductUrl = (data, product, pageUrl) => {
+  if (!product || !product.id) return null;
+  const segment = encodedProductParam(product.id, product.name);
+  if (data.type === 'restaurant') {
+    return data.slug ? `https://shamstores.com/${encodeURIComponent(data.slug)}/item/${segment}` : null;
+  }
+  return `${canonicalOriginOf(data) || new URL(pageUrl).origin}/product/${segment}`;
+};
+
 export const buildJsonLd = (data, pageUrl) => {
   const seo = data.seo || {};
   const currency = data.currency === 'USD' ? 'USD' : 'SYP';
@@ -272,6 +289,7 @@ export const buildJsonLd = (data, pageUrl) => {
         item: {
           '@type': 'Product',
           name: product.name,
+          ...(listedProductUrl(data, product, pageUrl) ? { url: listedProductUrl(data, product, pageUrl) } : {}),
           ...(product.image ? { image: absolute(product.image, new URL(pageUrl).origin) } : {}),
           offers: {
             '@type': 'Offer',
@@ -303,9 +321,12 @@ export const buildFallbackHtml = (data, pageUrl) => {
   const list = items
     .map((product) => {
       const price = Number(product.price) || 0;
+      const href = listedProductUrl(data, product, pageUrl);
       return (
         `<li style="padding:10px 0;border-bottom:1px solid ${accent}22">` +
-        `<span style="color:${fg}">${escapeHtml(product.name)}</span>` +
+        (href
+          ? `<a href="${escapeHtml(href)}" style="color:${fg}">${escapeHtml(product.name)}</a>`
+          : `<span style="color:${fg}">${escapeHtml(product.name)}</span>`) +
         (price > 0
           ? ` <span style="color:${accent}">${price.toLocaleString('en-US')} ${currency}</span>`
           : '') +
@@ -413,6 +434,20 @@ export const injectSeo = (response, data, pageUrl, originForFallbackIcon, option
     : buildJsonLd(data, pageUrl);
   const jsonLd = JSON.stringify(ld).replace(/</g, '\\u003c');
 
+  // صورة الغلاف هي أكبر ما في أعلى واجهة المتجر (أكبر رسمٍ في الصفحة عند
+  // Lighthouse). التطبيق لا يطلبها إلا بعد تحميل الحزمة وجلب المتجر — والحافّة
+  // تعرف رابطها من الآن. **الرابط كما سيطلبه المتصفّح حرفياً:** getImageUrl
+  // يعيد الرابط المطلق كما هو، ويغيّر روابط r2.dev وimagedelivery — وتلك لا
+  // تُحمَّل مسبقاً، فتحميلٌ مسبقٌ لرابطٍ آخر صورةٌ مرّتين.
+  const coverPreload =
+    options.preloadCover &&
+    !product &&
+    typeof data.cover === 'string' &&
+    /^https:\/\//.test(data.cover) &&
+    !/\.r2\.dev|imagedelivery\.net/.test(data.cover)
+      ? data.cover
+      : null;
+
   let rewriter = new HTMLRewriter()
     .on('title', new SetText(title))
     .on('meta[name="description"]', new SetContent(description))
@@ -476,6 +511,7 @@ export const injectSeo = (response, data, pageUrl, originForFallbackIcon, option
         // وسمٍ معياريّ إطلاقاً.
         const safeUrl = escapeHtml(pageUrl);
         element.append(
+          (coverPreload ? `<link rel="preload" as="image" href="${escapeHtml(coverPreload)}" fetchpriority="high">` : '') +
           `<link rel="canonical" href="${safeUrl}">` +
             `<meta property="og:url" content="${safeUrl}">` +
             `<meta name="twitter:url" content="${safeUrl}">` +
