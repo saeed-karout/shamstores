@@ -10,7 +10,9 @@
 //
 // والفشل مفتوحٌ كما في `[slug].js`: أي خطأ يُعيد الصفحة كما هي.
 
-import { fetchSeo, injectSeo, tag } from './_seo.js';
+import { fetchSeo, injectSeo, tag, canonicalOriginOf, permanentRedirect } from './_seo.js';
+
+const APP_DOMAIN = 'shamstores.com';
 
 export const productSeoHandler = (kind) =>
   async function onRequestGet(context) {
@@ -20,15 +22,25 @@ export const productSeoHandler = (kind) =>
       const id = String(params.productId || params.itemId || '').trim();
       if (!slug || !id || slug.includes('.')) return tag(await next(), 'reserved');
 
+      const url = new URL(request.url);
+      const data = await fetchSeo(slug, waitUntil, env, id);
+
+      // المنتج له مسارٌ على نطاق المتجر (`/product/:id`) فهناك أصله، والتحويل
+      // دائم كما في `[slug].js`. **الوجبة لا:** صفحتها المستقلّة لا توجد إلا
+      // هنا على مسار المنصّة (انظر SouqPage.tsx)، فتبقى هذه أصلها.
+      const canonicalOrigin = data && kind === 'product' ? canonicalOriginOf(data) : null;
+      const canonicalUrl = canonicalOrigin ? `${canonicalOrigin}/product/${encodeURIComponent(id)}` : null;
+      if (canonicalUrl && url.hostname === APP_DOMAIN && canonicalOrigin !== url.origin) {
+        return permanentRedirect(`${canonicalUrl}${url.search}`);
+      }
+
       const response = await next();
       const contentType = response.headers.get('content-type') || '';
       if (!contentType.includes('text/html')) return response;
-
-      const data = await fetchSeo(slug, waitUntil, env, id);
       if (!data) return tag(response, 'nodata');
       // منتجٌ غير موجود أو موقوف: تبقى وسوم المتجر — أفضل من وسوم المنصّة
-      const url = new URL(request.url);
-      return injectSeo(tag(response, data.product ? `hit-${kind}` : 'hit-store'), data, `${url.origin}${url.pathname}`, url.origin);
+      const pageUrl = canonicalUrl || `${url.origin}${url.pathname}`;
+      return injectSeo(tag(response, data.product ? `hit-${kind}` : 'hit-store'), data, pageUrl, url.origin);
     } catch (error) {
       console.error('Product SEO rewrite failed:', error);
       return tag(await next(), `error:${String(error).slice(0, 60)}`);

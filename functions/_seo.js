@@ -55,6 +55,33 @@ export const fetchSeo = async (slug, waitUntil, env, productId) => {
   return body?.data?.found ? body.data : null;
 };
 
+/**
+ * أصل المتجر القانونيّ كما يحسمه الخادم في `seo.canonical`: نطاقه الموثَّق،
+ * وإلا نطاقه الفرعيّ. مصدرٌ واحد للحافّة والواجهة (StorefrontSeo.tsx) وخريطة
+ * الموقع، كي لا تقول كلّ نسخةٍ من الصفحة «أنا الأصل».
+ *
+ * `null` حين لا يرسله الخادم أو لا يصلح رابطاً — فيبقى السلوك القديم.
+ */
+export const canonicalOriginOf = (data) => {
+  try {
+    const url = new URL(data?.seo?.canonical);
+    if (url.protocol !== 'https:' || !/^[a-z0-9.-]+$/i.test(url.hostname)) return null;
+    return url.origin;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * تحويلٌ دائم إلى الرابط القانونيّ. الاستعلام يُحفظ (`?ref=souq` و`?add=`
+ * يحملان مصدر الزيارة والإضافة إلى السلّة).
+ */
+export const permanentRedirect = (location) =>
+  new Response(null, {
+    status: 301,
+    headers: { location, 'cache-control': 'public, max-age=3600', 'x-sham-seo': 'redirect' }
+  });
+
 /** صورة بمسارٍ مطلق — الرابط النسبيّ لا يُحلّ حين تُشارَك الصفحة خارج الموقع */
 const absolute = (url, origin) => {
   if (!url) return null;

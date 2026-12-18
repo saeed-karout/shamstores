@@ -6,7 +6,7 @@
 //
 // النشر:  npx wrangler deploy --cwd workers/subdomain-proxy
 
-import { fetchSeo, resolveHost, injectSeo, tag } from '../../functions/_seo.js';
+import { fetchSeo, resolveHost, injectSeo, tag, canonicalOriginOf, permanentRedirect } from '../../functions/_seo.js';
 import { isPlatformPage, isLlmsPath, withPlatformSeo, serveLlms } from '../../functions/_platformSeo.js';
 import { isCacheable, withEdgeCache } from './edge-cache.js';
 
@@ -89,10 +89,28 @@ const withStorefrontSeo = async (request, response, hostname, ctx, env) => {
     if (!identifier) return response;
 
     const productId = match[1] || match[2] || null;
+    const isItem = Boolean(match[2]);
     const data = await fetchSeo(identifier, waitUntil, env, productId);
     if (!data) return tag(response, 'nodata');
 
-    const pageUrl = `${url.origin}${url.pathname}`;
+    // متجرٌ له نطاقٌ موثَّق: نطاقه الفرعيّ نسخةٌ ثانية منه، فيُحوَّل إليه.
+    // على النطاقات الفرعيّة وحدها — نطاقٌ مخصّص لم يُوثَّق بعد لا يُحوَّل عن
+    // صاحبه وهو في منتصف ربطه. والوجبة لا مسار لها على النطاق المخصّص.
+    const canonicalOrigin = canonicalOriginOf(data);
+    if (
+      canonicalOrigin &&
+      !isItem &&
+      canonicalOrigin !== url.origin &&
+      hostname.endsWith(`.${APP_DOMAIN}`)
+    ) {
+      return permanentRedirect(`${canonicalOrigin}${url.pathname}${url.search}`);
+    }
+
+    // الوسم المعياريّ من أصل المتجر لا من مضيف الطلب. ورابط الطاولة (ما
+    // يطبعه رمز QR) هو قائمة المتجر نفسها — أصله جذر المتجر.
+    const origin = canonicalOrigin || url.origin;
+    const path = url.pathname.startsWith('/table/') ? '/' : url.pathname;
+    const pageUrl = isItem ? `${url.origin}${url.pathname}` : `${origin}${path}`;
     return injectSeo(tag(response, productId ? 'hit-product' : 'hit'), data, pageUrl, url.origin, {
       storeHost: true
     });
@@ -144,6 +162,13 @@ const route = async (request, env, ctx) => {
   //
   //    لا نعيد كتابة أي مسار هنا — أي طلب فرعي إلى shamstores.com من داخل
   //    Worker يخدم shamstores.com نفسه هو طلب إلى الذات، ومصدر حلقات.
+  //
+  //    www نسخةٌ ثانية من الموقع كلّه: تحويلٌ دائم إلى الجذر للتصفّح.
+  //    الـ API فوقه يبقى يعمل على www كي لا ينقطع زائرٌ فاتحٌ لصفحةٍ قديمة.
+  if (hostname === `www.${APP_DOMAIN}` && (request.method === 'GET' || request.method === 'HEAD')) {
+    url.hostname = APP_DOMAIN;
+    return permanentRedirect(url.toString());
+  }
   if (hostname === APP_DOMAIN || hostname === `www.${APP_DOMAIN}`) {
     if (request.method === 'GET' && isLlmsPath(pathname)) {
       const llms = await serveLlms(env);
