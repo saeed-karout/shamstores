@@ -617,7 +617,11 @@ export const getSeoSummary = async (req: Request, res: Response): Promise<void> 
           muted: hexOrDefault((business as any).mutedColor, '#9DC4AC'),
           accent: hexOrDefault((business as any).accentColor, '#C8E235')
         },
+        // `id` و`slug` لروابط المنتجات في النصّ المحقون (انظر listedProductUrl
+        // في functions/_seo.js)
+        slug: business.slug,
         products: items.map((row: any) => ({
+          id: row.id,
           name: row.name,
           nameEn: row.nameEn || null,
           price: Number(row.price) || 0,

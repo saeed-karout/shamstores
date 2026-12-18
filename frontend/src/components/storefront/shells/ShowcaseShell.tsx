@@ -165,6 +165,8 @@ const ShowcaseShell: React.FC<ShopLayoutProps> = ({
         {coverImage && (
           <img
             src={getImageUrl(coverImage)}
+            // @ts-expect-error — سمة قياسية لم تُضَف بعد إلى تعريفات React (كما في StorefrontLayout)
+            fetchpriority="high"
             alt=""
             style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
           />

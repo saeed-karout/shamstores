@@ -270,6 +270,7 @@ const TrackOrder: React.FC = () => {
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <button
               onClick={() => navigate(-1)}
+              aria-label="رجوع"
               style={{ padding: 8, background: C.surf, border: 'none', borderRadius: '50%', cursor: 'pointer', color: C.text }}
             >
               <IoArrowBack size={24} />

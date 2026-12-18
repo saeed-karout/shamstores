@@ -6,6 +6,7 @@ import { IoHeart, IoHeartOutline, IoCart, IoEye, IoShare, IoStar, IoStarOutline,
 import { getImageUrl } from '@/utils/imageHelpers';
 import toast from 'react-hot-toast';
 import { Link } from 'react-router-dom';
+import { productParam } from '@/utils/productSlug';
 
 interface Product {
   id: string;
@@ -48,8 +49,8 @@ const ProductCard: React.FC<ProductCardProps> = ({
   
   // تحديد رابط المنتج الصحيح
   const productLink = storeSlug || product.storeSlug
-    ? `/${storeSlug || product.storeSlug}/product/${product.id}`
-    : `/product/${product.id}`;
+    ? `/${storeSlug || product.storeSlug}/product/${productParam(product.id, product.name)}`
+    : `/product/${productParam(product.id, product.name)}`;
   
   const originalPrice = product.price;
   const finalPrice = product.discountedPrice || product.price;

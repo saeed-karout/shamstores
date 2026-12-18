@@ -67,6 +67,7 @@ import { track, setTrackScope } from '@/services/track';
 import { activatePixels } from '@/services/pixels';
 import { clearCheckoutDraft, readCheckoutDraft, writeCheckoutDraft } from '@/utils/checkoutDraft';
 import { getStorefrontPath } from '@/utils/storefrontPaths';
+import { productParam } from '@/utils/productSlug';
 
 // ==================== الأنواع ====================
 
@@ -1033,7 +1034,7 @@ const RestaurantPublicMenu: React.FC<RestaurantPublicMenuProps> = ({
                 {sortItems(searchResults).map((item) => (
                   <MenuItemListCard
                     key={item.id}
-                    href={`/${menuSlug}/item/${item.id}`}
+                    href={`/${menuSlug}/item/${productParam(item.id, item.name)}`}
                     item={item}
                     currency={currency}
                     quantityInCart={quantityByItemId.get(item.id) || 0}
@@ -1083,7 +1084,7 @@ const RestaurantPublicMenu: React.FC<RestaurantPublicMenuProps> = ({
                       {sortItems(category.menuItems || []).map((item) => (
                         <MenuItemListCard
                           key={item.id}
-                          href={`/${menuSlug}/item/${item.id}`}
+                          href={`/${menuSlug}/item/${productParam(item.id, item.name)}`}
                           item={item}
                           currency={currency}
                           quantityInCart={quantityByItemId.get(item.id) || 0}
@@ -1225,7 +1226,7 @@ const RestaurantPublicMenu: React.FC<RestaurantPublicMenuProps> = ({
                   {sortItems(searchResults).map((item) => (
                     <MenuItemListCard
                       key={item.id}
-                      href={`/${menuSlug}/item/${item.id}`}
+                      href={`/${menuSlug}/item/${productParam(item.id, item.name)}`}
                       item={item}
                       currency={currency}
                       quantityInCart={quantityByItemId.get(item.id) || 0}

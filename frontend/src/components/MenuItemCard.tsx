@@ -6,6 +6,7 @@ import { motion } from 'framer-motion';
 import { getImageUrl } from '@/utils/imageHelpers';
 import { MenuItem } from '../services/types';
 import { useTheme } from '@/context/ThemeContext'; // ✅ استخدم useTheme بدلاً من useContext
+import { productParam } from '@/utils/productSlug';
 
 interface MenuItemCardProps {
   item: MenuItem;
@@ -53,7 +54,7 @@ const MenuItemCard: React.FC<MenuItemCardProps> = ({
         whileHover={{ x: 5 }}
         className="rounded-2xl shadow-lg overflow-hidden hover:shadow-xl transition-all duration-300 group cursor-pointer"
         style={{ backgroundColor: cardBgColor }}
-        onClick={() => onNavigate(`/${slug}/item/${item.shareToken || item.id}`)}
+        onClick={() => onNavigate(`/${slug}/item/${productParam(item.id, item.name)}`)}
       >
         <div className="flex flex-row">
           {/* صورة */}
@@ -192,7 +193,7 @@ const MenuItemCard: React.FC<MenuItemCardProps> = ({
       whileHover={{ y: -5 }}
       className="rounded-3xl shadow-xl overflow-hidden hover:shadow-2xl transition-all duration-300 group cursor-pointer"
       style={{ backgroundColor: cardBgColor }}
-      onClick={() => onNavigate(`/${slug}/item/${item.shareToken || item.id}`)}
+      onClick={() => onNavigate(`/${slug}/item/${productParam(item.id, item.name)}`)}
     >
       <div className="relative h-48 overflow-hidden">
         {item.image ? (

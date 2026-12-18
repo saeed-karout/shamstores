@@ -33,6 +33,7 @@ import { APP_DOMAIN } from '@/utils/subdomain';
 import { useSouqManifest } from '@/hooks/useSouqManifest';
 import InstallAppPrompt, { PromptTheme } from '@/components/storefront/InstallAppPrompt';
 import SouqCategories from './SouqCategories';
+import { productParam } from '@/utils/productSlug';
 
 // ===== الأنواع — تطابق services/souq.service.ts =====
 
@@ -114,12 +115,13 @@ const businessHref = (b: BusinessRef): string =>
 
 const productHref = (p: ProductCard): string => {
   const b = p.business;
+  const segment = productParam(p.id, p.name);
   if (p.kind === 'product') {
-    return withRef(isLocal() ? `/${b.slug}/product/${p.id}` : `${trimSlash(b.url)}/product/${p.id}`);
+    return withRef(isLocal() ? `/${b.slug}/product/${segment}` : `${trimSlash(b.url)}/product/${segment}`);
   }
   // صفحة الصنف المستقلّة لا توجد إلا على مسار المنصّة (`/:slug/item/:id`) —
   // النطاق الفرعيّ والمخصّص يعرضان القائمة كاملة ولا مسار صنفٍ فيهما
-  return withRef(isLocal() ? `/${b.slug}/item/${p.id}` : `https://${APP_DOMAIN}/${b.slug}/item/${p.id}`);
+  return withRef(isLocal() ? `/${b.slug}/item/${segment}` : `https://${APP_DOMAIN}/${b.slug}/item/${segment}`);
 };
 
 /**

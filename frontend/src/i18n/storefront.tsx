@@ -405,6 +405,7 @@ const EN: Record<string, string> = {
   'إزالة من السلة': 'Remove from cart',
   'إنقاص الكمية': 'Decrease quantity',
   'زيادة الكمية': 'Increase quantity',
+  'مشاركة': 'Share',
   'آراء المشترين': 'Customer reviews',
 
   // ---------- معرض الصور ----------

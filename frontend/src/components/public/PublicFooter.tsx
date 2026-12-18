@@ -135,6 +135,16 @@ const PublicFooter: React.FC<PublicFooterProps> = ({
     { name: 'الأسئلة الشائعة', path: '/faq' },
   ];
 
+  /** اسم الشبكة لقارئ الشاشة ولجوجل — الأيقونة وحدها رابطٌ بلا اسم */
+  const socialNames: Record<string, string> = {
+    facebook: 'فيسبوك',
+    instagram: 'إنستغرام',
+    whatsapp: 'واتساب',
+    twitter: 'X',
+    youtube: 'يوتيوب',
+    tiktok: 'تيك توك'
+  };
+
   const socialIcons: Record<string, { icon: JSX.Element; color: string }> = {
     facebook: { icon: <IoLogoFacebook size={20} />, color: '#1877F2' },
     instagram: { icon: <IoLogoInstagram size={20} />, color: '#E4405F' },
@@ -342,6 +352,7 @@ const PublicFooter: React.FC<PublicFooterProps> = ({
                     href={normalizedUrl}
                     target="_blank"
                     rel="noopener noreferrer"
+                    aria-label={socialNames[platform] || platform}
                     style={styles.socialIcon}
                     onMouseEnter={(e) => {
                       e.currentTarget.style.background = social.color;

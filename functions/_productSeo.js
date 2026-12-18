@@ -11,27 +11,48 @@
 // والفشل مفتوحٌ كما في `[slug].js`: أي خطأ يُعيد الصفحة كما هي.
 
 import { lookupSeo, injectSeo, tag, canonicalOriginOf, permanentRedirect, notFound } from './_seo.js';
+import { idFromParam, productParam, encodedProductParam } from '../frontend/src/utils/productSlug.js';
 
 const APP_DOMAIN = 'shamstores.com';
+
+const decodeParam = (value) => {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+};
 
 export const productSeoHandler = (kind) =>
   async function onRequestGet(context) {
     const { request, params, next, waitUntil, env } = context;
     try {
       const slug = String(params.slug || '').trim();
-      const id = String(params.productId || params.itemId || '').trim();
+      const param = String(params.productId || params.itemId || '').trim();
+      // `كاميرا-فورية-cm…` أو المعرّف وحده (الروابط القديمة) — انظر productSlug.js
+      const id = idFromParam(param);
       if (!slug || !id || slug.includes('.')) return tag(await next(), 'reserved');
 
       const url = new URL(request.url);
       const { data, missing } = await lookupSeo(slug, waitUntil, env, id);
 
+      // الرابط القانونيّ يحمل اسم المنتج. رابطٌ بالمعرّف وحده (المفهرس قبل
+      // الأسماء) أو باسمٍ قديم بعد تعديله يُحوَّل إليه تحويلاً دائماً.
+      const product = data && data.product;
+      const wanted = product ? productParam(product.id, product.name) : null;
+      const segment = product ? encodedProductParam(product.id, product.name) : encodeURIComponent(id);
+      const renamed = Boolean(wanted) && idFromParam(param) === product.id && decodeParam(param) !== wanted;
+
       // المنتج له مسارٌ على نطاق المتجر (`/product/:id`) فهناك أصله، والتحويل
       // دائم كما في `[slug].js`. **الوجبة لا:** صفحتها المستقلّة لا توجد إلا
       // هنا على مسار المنصّة (انظر SouqPage.tsx)، فتبقى هذه أصلها.
       const canonicalOrigin = data && kind === 'product' ? canonicalOriginOf(data) : null;
-      const canonicalUrl = canonicalOrigin ? `${canonicalOrigin}/product/${encodeURIComponent(id)}` : null;
+      const canonicalUrl = canonicalOrigin ? `${canonicalOrigin}/product/${segment}` : null;
       if (canonicalUrl && url.hostname === APP_DOMAIN && canonicalOrigin !== url.origin) {
         return permanentRedirect(`${canonicalUrl}${url.search}`);
+      }
+      if (renamed && !canonicalUrl) {
+        return permanentRedirect(`${url.origin}/${encodeURIComponent(slug)}/${kind}/${segment}${url.search}`);
       }
 
       const response = await next();
@@ -41,7 +62,7 @@ export const productSeoHandler = (kind) =>
       if (missing) return notFound(response);
       if (!data) return tag(response, 'nodata');
       // منتجٌ غير موجود أو موقوف: تبقى وسوم المتجر — أفضل من وسوم المنصّة
-      const pageUrl = canonicalUrl || `${url.origin}${url.pathname}`;
+      const pageUrl = canonicalUrl || `${url.origin}/${encodeURIComponent(slug)}/${kind}/${segment}`;
       return injectSeo(tag(response, data.product ? `hit-${kind}` : 'hit-store'), data, pageUrl, url.origin);
     } catch (error) {
       console.error('Product SEO rewrite failed:', error);

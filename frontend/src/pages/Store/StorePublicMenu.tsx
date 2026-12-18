@@ -93,6 +93,7 @@ import { StorefrontI18nProvider, makeT } from '@/i18n/storefront';
 import { activatePixels } from '@/services/pixels';
 import { clearCheckoutDraft, readCheckoutDraft, writeCheckoutDraft } from '@/utils/checkoutDraft';
 import { getImageUrl, sizedImage } from '@/utils/imageHelpers';
+import { productParam } from '@/utils/productSlug';
 
 // ==================== الأنواع ====================
 
@@ -259,8 +260,10 @@ const StorePublicMenu: React.FC<StorePublicMenuProps> = ({
    * على المتجر من المضيف. وعلى النطاق الرئيسي يلزم. بناء الرابط بصيغة
    * واحدة كان سيُنتج 404 في أحد الوضعين.
    */
-  const productPath = (productId: string) =>
-    urlSlug ? `/${urlSlug}/product/${productId}` : `/product/${productId}`;
+  const productPath = (productId: string, name?: string) => {
+    const segment = productParam(productId, name);
+    return urlSlug ? `/${urlSlug}/product/${segment}` : `/product/${segment}`;
+  };
   const [identifier, setIdentifier] = useState<string | null | undefined>(currentSlug);
 
   // عملة العرض: اختيار الزائر إن بدّل، وإلا افتراضيّ التاجر. الكائن يحمل
@@ -868,13 +871,13 @@ const StorePublicMenu: React.FC<StorePublicMenuProps> = ({
     (product: StorefrontProduct) => (
       <ProductGridCard
         key={product.id}
-        href={productPath(product.id)}
+        href={productPath(product.id, product.name)}
         product={product}
         currency={currency}
         quantityInCart={quantityByProductId.get(product.id) || 0}
         onAdd={handleAdd}
         onQuantityChange={handleQuantityChange}
-        onOpen={(p) => navigate(productPath(p.id), { state: { fromStore: true } })}
+        onOpen={(p) => navigate(productPath(p.id, p.name), { state: { fromStore: true } })}
         isFavorite={favorites.has(product.id)}
         onToggleFavorite={(p) =>
           toggleFavorite({
