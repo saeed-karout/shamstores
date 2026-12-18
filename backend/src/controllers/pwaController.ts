@@ -627,9 +627,12 @@ export const getSeoSummary = async (req: Request, res: Response): Promise<void> 
     });
   } catch (error) {
     console.error('getSeoSummary failed:', error);
-    // الفشل يُقرأ «لا بيانات» لا خطأً: الحافّة تتخطّى الحقن وتخدم الصفحة
-    // كما هي، فعطلٌ هنا لا يُسقط المتجر
-    res.json({ success: true, data: { found: false } });
+    // خطأٌ لا «غير موجود»: الحافّة صارت تُرجع ٤٠٤ حين يقول الخادم
+    // `found: false`، فعطلٌ عابرٌ في قاعدة البيانات كان سيُعلن متجراً حقيقياً
+    // غير موجود. بحالة ٥٠٣ تتخطّى الحافّة الحقن وتخدم الصفحة كما هي، ولا
+    // تخزّن الردّ.
+    res.set('Cache-Control', 'no-store');
+    res.status(503).json({ success: false, error: 'seo summary unavailable' });
   }
 };
 

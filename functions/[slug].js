@@ -17,7 +17,7 @@
 // **والفشل مفتوح دائماً:** أي خطأ يُعيد الصفحة كما هي بلا حقن. صفحةٌ بلا
 // وسوم أفضل من صفحةٍ لا تُخدَم.
 
-import { fetchSeo, injectSeo, tag, canonicalOriginOf, permanentRedirect } from './_seo.js';
+import { lookupSeo, injectSeo, tag, canonicalOriginOf, permanentRedirect, notFound } from './_seo.js';
 
 const APP_DOMAIN = 'shamstores.com';
 
@@ -33,7 +33,10 @@ const RESERVED = new Set([
   'drivers', 'faq', 'features', 'finance', 'login', 'maintenance', 'marketing',
   'menu', 'orders', 'plans', 'privacy', 'profile', 'qr-codes', 'register',
   'settings', 'staff', 'tables', 'terms', 'favorites', 'my-orders', 'cart',
-  'checkout', 'search', 'store', 'restaurant', 'api', 'assets', 'icons', 'platform'
+  'checkout', 'search', 'store', 'restaurant', 'api', 'assets', 'icons', 'platform',
+  // صفحاتٌ أخرى من جزءٍ واحد في App.tsx — الآن وقد صار «ليس متجراً» يعني
+  // ٤٠٤، يجب ألّا تفوت القائمةَ صفحةٌ حقيقية
+  'forgot-password', 'help', 'reservations', 'verification', 'souq'
 ]);
 
 export async function onRequestGet(context) {
@@ -48,7 +51,7 @@ export async function onRequestGet(context) {
     }
 
     const url = new URL(request.url);
-    const data = await fetchSeo(slug, waitUntil, env);
+    const { data, missing } = await lookupSeo(slug, waitUntil, env);
 
     // **نسخةٌ واحدة لكل متجر.** `shamstores.com/<slug>` كان يُخدم بنفس محتوى
     // نطاق المتجر الفرعيّ ويُعلن نفسه أصلاً — فرأى جوجل نسختين واختار
@@ -65,6 +68,8 @@ export async function onRequestGet(context) {
     const response = await next();
     const contentType = response.headers.get('content-type') || '';
     if (!contentType.includes('text/html')) return response;
+    // الخادم متأكّدٌ أن لا متجر بهذا الاسم: ٤٠٤ لا نسخةٌ من الصفحة الرئيسية
+    if (missing) return notFound(response);
     if (!data) return tag(response, 'nodata');
 
     const pageUrl = canonicalOrigin ? `${canonicalOrigin}/` : `${url.origin}/${slug}`;

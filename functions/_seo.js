@@ -44,7 +44,15 @@ const cachedJson = async (url, waitUntil, timeoutMs = 2500) => {
   return response.json();
 };
 
-export const fetchSeo = async (slug, waitUntil, env, productId) => {
+/**
+ * بيانات المتجر، ومعها **هل الخادم متأكّدٌ أنه غير موجود**.
+ *
+ * `missing` لا يكون `true` إلا حين يردّ الخادم ردّاً سليماً يقول
+ * `found: false`. فشلُ الشبكة أو مهلةٌ أو خطأ ٥xx يعطي `missing: false`:
+ * لا نعرف — فتُخدم الصفحة كما هي. متجرٌ حقيقيّ يُعلَن «غير موجود» لعطلٍ
+ * عابر أسوأ بكثير من رابطٍ ميّت يُخدم بحالة ٢٠٠.
+ */
+export const lookupSeo = async (slug, waitUntil, env, productId) => {
   const base = (env && env.API_ORIGIN) || API_ORIGIN;
   // صفحة منتج: عنوانها وصورتها وسعرها من المنتج نفسه لا من المتجر
   const query = productId ? `?product=${encodeURIComponent(productId)}` : '';
@@ -52,7 +60,35 @@ export const fetchSeo = async (slug, waitUntil, env, productId) => {
     `${base}/api/public/${encodeURIComponent(slug)}/seo${query}`,
     waitUntil
   );
-  return body?.data?.found ? body.data : null;
+  if (body?.data?.found) return { data: body.data, missing: false };
+  return { data: null, missing: body?.success === true && body?.data?.found === false };
+};
+
+export const fetchSeo = async (slug, waitUntil, env, productId) =>
+  (await lookupSeo(slug, waitUntil, env, productId)).data;
+
+/**
+ * صفحة «غير موجود» بحالة ٤٠٤ حقيقية.
+ *
+ * كان كل رابطٍ ميّت (`/لا-يوجد`) يُرجع ٢٠٠ مع `index, follow` وعنوان
+ * المنصّة — «soft 404» في Search Console، وكلّ واحدٍ منها نسخةٌ مكرّرة من
+ * الصفحة الرئيسية. الجسم نفسه `index.html`: التطبيق يعرض للزائر صفحته،
+ * والزاحف يأخذ الحالة و`noindex`.
+ */
+export const notFound = (response) => {
+  const out = new Response(response.body, {
+    status: 404,
+    statusText: 'Not Found',
+    headers: response.headers
+  });
+  out.headers.set('x-sham-seo', 'not-found');
+  out.headers.set('cache-control', 'no-store');
+  out.headers.delete('etag');
+  out.headers.delete('last-modified');
+  return new HTMLRewriter()
+    .on('title', { element: (e) => e.setInnerContent('الصفحة غير موجودة — شام ستورز') })
+    .on('meta[name="robots"]', { element: (e) => e.setAttribute('content', 'noindex, follow') })
+    .transform(out);
 };
 
 /**

@@ -18,6 +18,7 @@
 
 import platform from '../frontend/src/content/platform.json';
 import { API_ORIGIN, escapeHtml, tag } from './_seo.js';
+import { INFO_PAGES } from './_infoPages.js';
 
 const SITE = 'https://shamstores.com';
 
@@ -34,7 +35,9 @@ const PAGES = {
     description:
       'قائمة كاملة بميزات شام ستورز: الدفع بشام كاش، التسعير بالدولار والبيع بالليرة، التوصيل والسائقون، الكاشير، الولاء، الكوبونات، النطاق الخاص، ولأي خطة تتاح كل ميزة.'
   },
-  '/faq': { title: 'الأسئلة الشائعة — شام ستورز' }
+  '/faq': { title: 'الأسئلة الشائعة — شام ستورز' },
+  // صفحات التعريف: نصّها هي لا نصّ المنصّة العامّ — انظر _infoPages.js
+  ...Object.fromEntries(Object.entries(INFO_PAGES).map(([path, page]) => [path, { ...page, info: true }]))
 };
 
 const normalizePath = (pathname) => (pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname);
@@ -156,6 +159,26 @@ const buildFallback = (path, plans, launch) => {
   return `<main style="${SHELL}"><div style="max-width:820px;margin:0 auto">${parts.join('')}</div></main>`;
 };
 
+/** صفحة تعريف: عنوانها ومقدّمتها وأقسامها، وروابط إلى بقيّة المنصّة */
+const buildInfoFallback = (page) => {
+  const parts = [
+    `<h1 style="font-size:clamp(26px,5vw,42px);line-height:1.4;margin:0 0 14px">${escapeHtml(page.heading)}</h1>`,
+    page.lead ? `<p style="${MUTED};margin:0">${escapeHtml(page.lead)}</p>` : '',
+    ...page.sections.map((s) =>
+      section(
+        s.title,
+        [
+          ...(s.paragraphs || []).map((t) => `<p style="${MUTED}">${escapeHtml(t)}</p>`),
+          s.list ? `<ul style="${MUTED}">${s.list.map((t) => `<li>${escapeHtml(t)}</li>`).join('')}</ul>` : '',
+          s.items ? definitions(s.items) : ''
+        ].join('')
+      )
+    ),
+    `<p style="margin-top:34px"><a href="/" style="${LINK}">الرئيسية</a> · <a href="/platform" style="${LINK}">كل الميزات</a> · <a href="/souq" style="${LINK}">سوق شام ستورز</a> · <a href="/about" style="${LINK}">من نحن</a> · <a href="/contact" style="${LINK}">تواصل معنا</a> · <a href="/terms" style="${LINK}">الشروط</a> · <a href="/privacy" style="${LINK}">الخصوصية</a></p>`
+  ];
+  return `<main style="${SHELL}"><div style="max-width:820px;margin:0 auto">${parts.join('')}</div></main>`;
+};
+
 // ==================== البيانات المنظَّمة ====================
 
 const buildGraph = (path, plans, launch) => {
@@ -243,7 +266,7 @@ export const withPlatformSeo = async (request, response, env) => {
     const path = normalizePath(new URL(request.url).pathname);
     const page = PAGES[path];
     const url = escapeHtml(`${SITE}${path}`);
-    const allPlans = page.heading ? await fetchList('/api/plans', env) : [];
+    const allPlans = page.heading && !page.info ? await fetchList('/api/plans', env) : [];
     const plans = publicPlans(allPlans);
     const launch = launchActive(allPlans);
 
@@ -262,7 +285,15 @@ export const withPlatformSeo = async (request, response, env) => {
           e.append(`<link rel="canonical" href="${url}"><meta property="og:url" content="${url}">`, { html: true })
       });
 
-    if (page.heading) {
+    if (page.info) {
+      // بيانات index.html المنظَّمة (المنظّمة والموقع) تبقى كما هي: صحيحةٌ هنا
+      // أيضاً. الخطط والأسئلة تخصّ الرئيسية فلا تُحقن.
+      rewriter
+        .on('meta[name="description"]', content(page.description))
+        .on('meta[property="og:description"]', content(page.description))
+        .on('meta[name="twitter:description"]', content(page.description))
+        .on('#root', { element: (e) => e.setInnerContent(buildInfoFallback(page), { html: true }) });
+    } else if (page.heading) {
       const jsonLd = JSON.stringify(buildGraph(path, plans, launch)).replace(/</g, '\\u003c');
       rewriter
         .on('meta[name="description"]', content(page.description))

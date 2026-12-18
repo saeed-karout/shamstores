@@ -6,7 +6,7 @@
 //
 // النشر:  npx wrangler deploy --cwd workers/subdomain-proxy
 
-import { fetchSeo, resolveHost, injectSeo, tag, canonicalOriginOf, permanentRedirect } from '../../functions/_seo.js';
+import { lookupSeo, resolveHost, injectSeo, tag, canonicalOriginOf, permanentRedirect, notFound } from '../../functions/_seo.js';
 import { isPlatformPage, isLlmsPath, withPlatformSeo, serveLlms } from '../../functions/_platformSeo.js';
 import { isCacheable, withEdgeCache } from './edge-cache.js';
 
@@ -90,7 +90,9 @@ const withStorefrontSeo = async (request, response, hostname, ctx, env) => {
 
     const productId = match[1] || match[2] || null;
     const isItem = Boolean(match[2]);
-    const data = await fetchSeo(identifier, waitUntil, env, productId);
+    const { data, missing } = await lookupSeo(identifier, waitUntil, env, productId);
+    // نطاقٌ فرعيّ لا متجر وراءه (`xyz.shamstores.com`) كان يُخدم بحالة ٢٠٠
+    if (missing) return notFound(response);
     if (!data) return tag(response, 'nodata');
 
     // متجرٌ له نطاقٌ موثَّق: نطاقه الفرعيّ نسخةٌ ثانية منه، فيُحوَّل إليه.
