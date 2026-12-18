@@ -10,7 +10,7 @@
 //
 // والفشل مفتوحٌ كما في `[slug].js`: أي خطأ يُعيد الصفحة كما هي.
 
-import { fetchSeo, injectSeo, tag, canonicalOriginOf, permanentRedirect } from './_seo.js';
+import { lookupSeo, injectSeo, tag, canonicalOriginOf, permanentRedirect, notFound } from './_seo.js';
 
 const APP_DOMAIN = 'shamstores.com';
 
@@ -23,7 +23,7 @@ export const productSeoHandler = (kind) =>
       if (!slug || !id || slug.includes('.')) return tag(await next(), 'reserved');
 
       const url = new URL(request.url);
-      const data = await fetchSeo(slug, waitUntil, env, id);
+      const { data, missing } = await lookupSeo(slug, waitUntil, env, id);
 
       // المنتج له مسارٌ على نطاق المتجر (`/product/:id`) فهناك أصله، والتحويل
       // دائم كما في `[slug].js`. **الوجبة لا:** صفحتها المستقلّة لا توجد إلا
@@ -37,6 +37,8 @@ export const productSeoHandler = (kind) =>
       const response = await next();
       const contentType = response.headers.get('content-type') || '';
       if (!contentType.includes('text/html')) return response;
+      // لا متجر بهذا الاسم أصلاً — المنتج المفقود في متجرٍ موجود يبقى أدناه
+      if (missing) return notFound(response);
       if (!data) return tag(response, 'nodata');
       // منتجٌ غير موجود أو موقوف: تبقى وسوم المتجر — أفضل من وسوم المنصّة
       const pageUrl = canonicalUrl || `${url.origin}${url.pathname}`;

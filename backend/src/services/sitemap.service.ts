@@ -15,14 +15,17 @@ import { resolveBusinessSeo } from './seo.service';
 
 const SITE = 'https://shamstores.com';
 
-/** صفحات المنصة الثابتة وأولويتها النسبية */
+/**
+ * صفحات المنصة الثابتة وأولويتها النسبية.
+ *
+ * لا صفحات دخولٍ ولا تسجيل: نماذج بلا محتوى يُبحث عنه، يعدّها الزاحف
+ * رقيقةً فتُنقص ثقته بالخريطة كلها. وكانت `/user/login` بعنوان المنصّة العامّ.
+ */
 const STATIC_PAGES: Array<{ path: string; priority: string; changefreq: string }> = [
   { path: '/', priority: '1.0', changefreq: 'weekly' },
   { path: '/platform', priority: '0.9', changefreq: 'monthly' },
-  { path: '/register', priority: '0.9', changefreq: 'monthly' },
   // «سوق شام ستورز» — الصفحة العامّة الوحيدة التي تتغيّر يومياً على نطاق المنصّة
   { path: '/souq', priority: '0.9', changefreq: 'daily' },
-  { path: '/user/login', priority: '0.5', changefreq: 'monthly' },
   { path: '/about', priority: '0.6', changefreq: 'monthly' },
   { path: '/contact', priority: '0.6', changefreq: 'monthly' },
   { path: '/faq', priority: '0.6', changefreq: 'monthly' },
@@ -78,12 +81,14 @@ export const buildSitemap = async (): Promise<string> => {
     // خريطةٌ تقول رابطاً والصفحة تقول غيره يجعل جوجل يتجاهل الاثنين.
     // ومن طلب التاجر إخفاءه (`noindex`) لا يُدرَج هو ولا منتجاته.
     const origins = new Map<string, string>();
+    const slugs = new Map<string, string>();
     for (const [type, list] of [['restaurant', restaurants], ['store', stores]] as const) {
       for (const business of list) {
         const seo = resolveBusinessSeo(business, type);
         if (seo.noindex) continue;
         const origin = seo.canonical.replace(/\/$/, '');
         origins.set(`${type}:${business.id}`, origin);
+        slugs.set(`${type}:${business.id}`, business.slug);
         // النطاق الفرعي هو العنوان القانوني للواجهة — وهو ما يضعه التاجر في
         // إعلاناته، فالفهرسة عليه لا على مسار فرعي في النطاق الرئيسي
         entries.push(urlEntry(`${origin}/`, business.updatedAt, 'daily', '0.7'));
@@ -119,10 +124,19 @@ export const buildSitemap = async (): Promise<string> => {
       entries.push(urlEntry(`${origin}/product/${encodeURIComponent(product.id)}`, product.updatedAt, 'weekly', '0.6'));
       added++;
     }
+    // **الوجبة على مسار المنصّة لا على نطاق المطعم.** صفحتها المستقلّة لا
+    // توجد إلا في `shamstores.com/<slug>/item/<id>` (انظر
+    // functions/[slug]/item و_productSeo.js) وهناك `canonical` نفسه. كانت
+    // الخريطة تضعها على `<sub>.shamstores.com/item/<id>` — والنطاق الفرعيّ لا
+    // مسار له بهذا الشكل، فيحوّل الزائر إلى الواجهة: رابطٌ في الخريطة
+    // يقول أصله غيره.
     for (const item of items) {
-      const origin = origins.get(`restaurant:${item.restaurantId}`);
-      if (!origin || added >= room) continue;
-      entries.push(urlEntry(`${origin}/item/${encodeURIComponent(item.id)}`, item.updatedAt, 'weekly', '0.5'));
+      const key = `restaurant:${item.restaurantId}`;
+      const slug = slugs.get(key);
+      if (!origins.has(key) || !slug || added >= room) continue;
+      entries.push(
+        urlEntry(`${SITE}/${encodeURIComponent(slug)}/item/${encodeURIComponent(item.id)}`, item.updatedAt, 'weekly', '0.5')
+      );
       added++;
     }
 
