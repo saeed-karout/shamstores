@@ -21,7 +21,7 @@ import {
 } from 'react-icons/io5';
 import type { IconType } from 'react-icons';
 import { useAuth } from '@/hooks/useAuth';
-import api from '@/services/api';
+import { usePublicPlans } from '@/hooks/usePublicPlans';
 import '@/styles/brand.css';
 import '@/styles/home.css';
 import '@/styles/dark-site.css';
@@ -92,27 +92,6 @@ const LAUNCH_STEPS = [
   { title: 'نفعّلها لك شهراً كاملاً', desc: 'بعد مراجعة الطلب تُفتح لك كل ميزات خطة الأعمال.' }
 ];
 
-// ===== الخطط الحيّة =====
-
-const usePlans = () => {
-  const [plans, setPlans] = useState<PublicPlan[] | null>(null);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    let cancelled = false;
-    api
-      .get('/plans')
-      .then((res: any) => {
-        const list: PublicPlan[] = Array.isArray(res) ? res : res?.data || [];
-        if (!cancelled) setPlans(list.filter(Boolean));
-      })
-      .catch(() => !cancelled && setFailed(true));
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-  return { plans, failed };
-};
-
 // ===== الصفحة =====
 
 /** ما يستقرّ عليه ثلج الشتاء (يفعّله المشرف): نافذة اللوحة والبطاقات وأزرار البطل */
@@ -135,7 +114,7 @@ const HomePage: React.FC = () => {
   const demo = HERO_DEMOS[demoIdx];
   const demoPrev = HERO_DEMOS[(demoIdx + HERO_DEMOS.length - 1) % HERO_DEMOS.length];
   const demoNext = HERO_DEMOS[(demoIdx + 1) % HERO_DEMOS.length];
-  const { plans, failed: plansFailed } = usePlans();
+  const { plans, failed: plansFailed } = usePublicPlans();
 
   useReveal();
 
