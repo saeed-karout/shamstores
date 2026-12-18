@@ -19,6 +19,8 @@
 import platform from '../frontend/src/content/platform.json';
 import { API_ORIGIN, escapeHtml, tag } from './_seo.js';
 import { INFO_PAGES } from './_infoPages.js';
+import faq from '../frontend/src/content/faq.json';
+import landing from '../frontend/src/content/landing.json';
 
 const SITE = 'https://shamstores.com';
 
@@ -35,9 +37,12 @@ const PAGES = {
     description:
       'قائمة كاملة بميزات شام ستورز: الدفع بشام كاش، التسعير بالدولار والبيع بالليرة، التوصيل والسائقون، الكاشير، الولاء، الكوبونات، النطاق الخاص، ولأي خطة تتاح كل ميزة.'
   },
-  '/faq': { title: 'الأسئلة الشائعة — شام ستورز' },
+  // الأسئلة الشائعة: الأقسام نفسها التي تعرضها FaqPage.tsx
+  '/faq': { title: faq.title, description: faq.description, heading: faq.heading, lead: faq.lead, kind: 'faq' },
+  // صفحات الهبوط — content/landing.json، والميزات بأسمائها من platform.json
+  ...Object.fromEntries(Object.entries(landing.pages).map(([path, page]) => [path, { ...page, kind: 'landing' }])),
   // صفحات التعريف: نصّها هي لا نصّ المنصّة العامّ — انظر _infoPages.js
-  ...Object.fromEntries(Object.entries(INFO_PAGES).map(([path, page]) => [path, { ...page, info: true }]))
+  ...Object.fromEntries(Object.entries(INFO_PAGES).map(([path, page]) => [path, { ...page, kind: 'info' }]))
 };
 
 const normalizePath = (pathname) => (pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname);
@@ -179,6 +184,107 @@ const buildInfoFallback = (page) => {
   return `<main style="${SHELL}"><div style="max-width:820px;margin:0 auto">${parts.join('')}</div></main>`;
 };
 
+/** أقسام الأسئلة الشائعة كما تبنيها FaqPage.tsx: العامّة أوّلاً، وسؤال «باقة الانطلاق» أوّل الخطط */
+export const faqGroups = () => [
+  { id: 'general', title: 'أسئلة عامة', items: platform.faqs },
+  ...faq.groups.map((g) =>
+    g.id === 'plans' && platform.launch?.faq ? { ...g, items: [platform.launch.faq, ...g.items] } : g
+  )
+];
+
+const FEATURES = new Map(platform.sections.flatMap((s) => s.features.map((f) => [f.name, f])));
+
+const NAV = `<p style="margin-top:34px"><a href="/" style="${LINK}">الرئيسية</a> · <a href="/platform" style="${LINK}">كل الميزات</a> · <a href="/menu-qr" style="${LINK}">منيو QR للمطاعم</a> · <a href="/online-store-syria" style="${LINK}">متجر إلكتروني في سوريا</a> · <a href="/souq" style="${LINK}">سوق شام ستورز</a> · <a href="/faq" style="${LINK}">الأسئلة الشائعة</a> · <a href="/about" style="${LINK}">من نحن</a> · <a href="/contact" style="${LINK}">تواصل معنا</a></p>`;
+
+const heading1 = (text) => `<h1 style="font-size:clamp(26px,5vw,42px);line-height:1.4;margin:0 0 14px">${escapeHtml(text)}</h1>`;
+const wrap = (parts) => `<main style="${SHELL}"><div style="max-width:820px;margin:0 auto">${parts.join('')}</div></main>`;
+
+const buildFaqFallback = (page) =>
+  wrap([
+    heading1(page.heading),
+    `<p style="${MUTED};margin:0">${escapeHtml(page.lead)}</p>`,
+    ...faqGroups().map((g) => section(g.title, definitions(g.items.map((i) => [i.q, i.a])))),
+    NAV
+  ]);
+
+const buildLandingFallback = (page) =>
+  wrap([
+    heading1(page.heading),
+    `<p style="${MUTED};margin:0">${escapeHtml(page.lead)}</p>`,
+    `<p><a href="/register" style="${LINK}">ابدأ مجاناً</a> · <a href="/platform" style="${LINK}">كل الميزات</a></p>`,
+    ...page.sections.map((s) =>
+      section(
+        s.title,
+        [
+          ...(s.paragraphs || []).map((t) => `<p style="${MUTED}">${escapeHtml(t)}</p>`),
+          s.steps ? `<ol style="${MUTED}">${s.steps.map((t) => `<li>${escapeHtml(t)}</li>`).join('')}</ol>` : '',
+          s.features
+            ? definitions(
+                s.features
+                  .map((name) => FEATURES.get(name))
+                  .filter(Boolean)
+                  .map((f) => [f.name, `${f.detail} (${platform.access[f.access]})`])
+              )
+            : ''
+        ].join('')
+      )
+    ),
+    section('أسئلة شائعة', definitions(page.faqs.map((i) => [i.q, i.a]))),
+    section(
+      'جرّب متجراً تجريبياً',
+      `<ul>${platform.demos
+        .filter((d) => page.demos.includes(d.slug))
+        .map((d) => `<li><a href="https://${d.slug}.shamstores.com/" style="${LINK}">${escapeHtml(d.name)}</a> (${escapeHtml(d.kind)})</li>`)
+        .join('')}</ul>`
+    ),
+    NAV
+  ]);
+
+/** مسار التنقّل: الرئيسية ثم الصفحة — يظهر في نتيجة البحث بدل الرابط الخام */
+export const breadcrumbFor = (path, name) => ({
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: platform.name, item: `${SITE}/` },
+    { '@type': 'ListItem', position: 2, name, item: `${SITE}${path}` }
+  ]
+});
+
+/** بيانات الصفحات الفرعية: تُضاف بجانب بيانات index.html (المنظّمة والموقع) ولا تستبدلها */
+const buildPageGraph = (path, page) => {
+  const url = `${SITE}${path}`;
+  const questions =
+    page.kind === 'faq' ? faqGroups().flatMap((g) => g.items) : page.kind === 'landing' ? page.faqs : null;
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebPage',
+        '@id': url,
+        url,
+        name: page.title,
+        description: page.description,
+        inLanguage: 'ar',
+        isPartOf: { '@id': `${SITE}/#website` },
+        breadcrumb: breadcrumbFor(path, page.heading)
+      },
+      ...(questions
+        ? [
+            {
+              '@type': 'FAQPage',
+              '@id': `${url}#faq`,
+              inLanguage: 'ar',
+              mainEntity: questions.map((i) => ({
+                '@type': 'Question',
+                name: i.q,
+                acceptedAnswer: { '@type': 'Answer', text: i.a }
+              }))
+            }
+          ]
+        : [])
+    ]
+  };
+};
+
 // ==================== البيانات المنظَّمة ====================
 
 const buildGraph = (path, plans, launch) => {
@@ -266,7 +372,8 @@ export const withPlatformSeo = async (request, response, env) => {
     const path = normalizePath(new URL(request.url).pathname);
     const page = PAGES[path];
     const url = escapeHtml(`${SITE}${path}`);
-    const allPlans = page.heading && !page.info ? await fetchList('/api/plans', env) : [];
+    const sub = page.kind; // info | faq | landing — صفحاتٌ لا تخصّها الخطط
+    const allPlans = page.heading && !sub ? await fetchList('/api/plans', env) : [];
     const plans = publicPlans(allPlans);
     const launch = launchActive(allPlans);
 
@@ -282,17 +389,27 @@ export const withPlatformSeo = async (request, response, env) => {
       .on('meta[name="twitter:title"]', content(page.title))
       .on('head', {
         element: (e) =>
-          e.append(`<link rel="canonical" href="${url}"><meta property="og:url" content="${url}">`, { html: true })
+          e.append(
+            `<link rel="canonical" href="${url}"><meta property="og:url" content="${url}">` +
+              // مقاس صورة المشاركة يُعلَن هنا لا في index.html: صفحات المتاجر
+              // تستبدل الصورة بصورتها فيصير المقاس الثابت كذباً
+              `<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">` +
+              `<meta property="og:image:alt" content="شام ستورز: متجرك الإلكتروني ومنيو رقمي لمطعمك">` +
+              (sub ? `<script type="application/ld+json">${JSON.stringify(buildPageGraph(path, page)).replace(/</g, '\\u003c')}</script>` : ''),
+            { html: true }
+          )
       });
 
-    if (page.info) {
+    if (sub) {
       // بيانات index.html المنظَّمة (المنظّمة والموقع) تبقى كما هي: صحيحةٌ هنا
-      // أيضاً. الخطط والأسئلة تخصّ الرئيسية فلا تُحقن.
+      // أيضاً، وتُضاف بجانبها بيانات الصفحة نفسها. الخطط تخصّ الرئيسية.
+      const fallback =
+        sub === 'faq' ? buildFaqFallback(page) : sub === 'landing' ? buildLandingFallback(page) : buildInfoFallback(page);
       rewriter
         .on('meta[name="description"]', content(page.description))
         .on('meta[property="og:description"]', content(page.description))
         .on('meta[name="twitter:description"]', content(page.description))
-        .on('#root', { element: (e) => e.setInnerContent(buildInfoFallback(page), { html: true }) });
+        .on('#root', { element: (e) => e.setInnerContent(fallback, { html: true }) });
     } else if (page.heading) {
       const jsonLd = JSON.stringify(buildGraph(path, plans, launch)).replace(/</g, '\\u003c');
       rewriter
@@ -354,6 +471,8 @@ export const buildLlmsText = (plans, addons, launch = false) => {
     '',
     `- [الصفحة الرئيسية](${SITE}/)`,
     `- [كل الميزات](${SITE}/platform)`,
+    `- [منيو QR للمطاعم والمقاهي](${SITE}/menu-qr)`,
+    `- [إنشاء متجر إلكتروني في سوريا](${SITE}/online-store-syria)`,
     `- [سوق شام ستورز](${SITE}/souq): دليل المتاجر والمطاعم حسب المحافظة`,
     `- [الأسئلة الشائعة](${SITE}/faq)`,
     `- [إنشاء حساب](${SITE}/register)`,

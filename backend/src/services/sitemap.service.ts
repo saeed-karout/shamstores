@@ -24,6 +24,9 @@ const SITE = 'https://shamstores.com';
 const STATIC_PAGES: Array<{ path: string; priority: string; changefreq: string }> = [
   { path: '/', priority: '1.0', changefreq: 'weekly' },
   { path: '/platform', priority: '0.9', changefreq: 'monthly' },
+  // صفحات الهبوط للكلمات المهمة — frontend/src/content/landing.json
+  { path: '/menu-qr', priority: '0.9', changefreq: 'monthly' },
+  { path: '/online-store-syria', priority: '0.9', changefreq: 'monthly' },
   // «سوق شام ستورز» — الصفحة العامّة الوحيدة التي تتغيّر يومياً على نطاق المنصّة
   { path: '/souq', priority: '0.9', changefreq: 'daily' },
   { path: '/about', priority: '0.6', changefreq: 'monthly' },
@@ -140,11 +143,14 @@ export const buildSitemap = async (): Promise<string> => {
       added++;
     }
 
-    // صفحات المحافظات في السوق — ما فيه متاجر فقط: صفحةٌ فارغة في الخريطة
-    // يعدّها الزاحف محتوىً رقيقاً فيخفض ثقته بالباقي
-    const souqGovernorates = new Set(
-      (await getDirectory()).map((b) => b.governorate).filter((g): g is string => !!g)
-    );
+    // صفحات المحافظات في السوق — ما فيه ثلاثة متاجر فأكثر: صفحةٌ بمتجرٍ أو
+    // اثنين يعدّها الزاحف محتوىً رقيقاً فيخفض ثقته بالباقي، وهي noindex
+    // على الحافّة حتى تمتلئ (SOUQ_MIN_STORES في functions/_souqSeo.js)
+    const perGovernorate = new Map<string, number>();
+    for (const b of await getDirectory()) {
+      if (b.governorate) perGovernorate.set(b.governorate, (perGovernorate.get(b.governorate) || 0) + 1);
+    }
+    const souqGovernorates = [...perGovernorate].filter(([, n]) => n >= 3).map(([code]) => code);
     for (const code of souqGovernorates) {
       entries.push(urlEntry(`${SITE}/souq/${code}`, null, 'daily', '0.7'));
     }

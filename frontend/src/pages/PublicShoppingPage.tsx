@@ -5,7 +5,7 @@ import { useFavorites } from '@/hooks/useFavorites';
 import type { CartItem } from '@/services/types';
 import { useStorefrontBusiness } from '@/services/storefrontData';
 import { formatPrice } from '@/utils/currency';
-import { getImageUrl } from '@/utils/imageHelpers';
+import { getImageUrl, sizedImage } from '@/utils/imageHelpers';
 import { applyStorefrontTheme, sf } from '@/utils/storefrontTheme';
 import { getStorefrontPath } from '@/utils/storefrontPaths';
 import StorefrontSeo from '@/components/storefront/StorefrontSeo';
@@ -172,7 +172,7 @@ const EmptyState: React.FC<{ message: string; homePath: string; buttonStyle: Rea
 
 const ItemImage: React.FC<{ image?: string; name: string }> = ({ image, name }) => (
   image
-    ? <img src={getImageUrl(image)} alt={name} width={72} height={72} style={{ width: 72, height: 72, borderRadius: 12, objectFit: 'cover', flexShrink: 0 }} />
+    ? <img src={getImageUrl(sizedImage(image, 'sm'))} alt={name} width={72} height={72} style={{ width: 72, height: 72, borderRadius: 12, objectFit: 'cover', flexShrink: 0 }} />
     : <div aria-hidden="true" style={{ width: 72, height: 72, borderRadius: 12, background: sf.surface, display: 'grid', placeItems: 'center', flexShrink: 0 }}>🛍️</div>
 );
 

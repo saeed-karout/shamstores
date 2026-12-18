@@ -628,6 +628,8 @@ const HomePage: React.FC = () => {
                 <li><button onClick={() => go('templates')}>متاجر تجريبية</button></li>
                 <li><button onClick={() => go('pricing')}>الأسعار</button></li>
                 <li><Link to="/souq">سوق شام ستورز</Link></li>
+                <li><Link to="/menu-qr">منيو QR للمطاعم</Link></li>
+                <li><Link to="/online-store-syria">متجر إلكتروني في سوريا</Link></li>
               </ul>
             </div>
             <div>

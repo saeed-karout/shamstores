@@ -116,6 +116,8 @@ export const SiteFooter: React.FC = () => (
             <li><Link to="/#templates">متاجر تجريبية</Link></li>
             <li><Link to="/#pricing">الأسعار</Link></li>
             <li><Link to="/souq">سوق شام ستورز</Link></li>
+            <li><Link to="/menu-qr">منيو QR للمطاعم</Link></li>
+            <li><Link to="/online-store-syria">متجر إلكتروني في سوريا</Link></li>
           </ul>
         </div>
         <div>

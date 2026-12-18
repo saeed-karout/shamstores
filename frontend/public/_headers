@@ -21,6 +21,11 @@
 /*.svg
   Cache-Control: public, max-age=31536000, immutable
 
+# الخطوط بأسماء ثابتة لا بصمة فيها، فشهرٌ لا سنة
+/webfonts/*
+  Cache-Control: public, max-age=2592000
+  Access-Control-Allow-Origin: *
+
 # لقطات الصفحة الرئيسية تُستبدَل بالاسم نفسه حين تتغيّر الواجهة، فلا تُخزَّن سنة
 /images/showcase/*
   Cache-Control: public, max-age=604800

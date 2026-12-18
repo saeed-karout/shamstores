@@ -52,8 +52,42 @@ export const hasVariants = (url?: string | null): boolean => !!url && VARIANT_RE
  */
 export const sizedImage = (url?: string | null, size: ImageSize = 'md'): string => {
   if (!url) return '';
+  // صور Unsplash (حسابات العرض ومتاجر نسخت روابطها) تُطلب بالعرض الذي تُعرض
+  // به: رابطٌ بعرض 2000 في بطاقةٍ عرضها 200 كان أثقل ما في صفحة المتجر
+  if (url.startsWith(UNSPLASH) && size !== 'orig') return unsplashAt(url, size === 'sm' ? 400 : 900);
   if (!VARIANT_RE.test(url)) return url;
   return url.replace(VARIANT_RE, `__v_${size}.webp`);
+};
+
+const UNSPLASH = 'https://images.unsplash.com/';
+
+/** صورة Unsplash بعرضٍ محدّد وجودةٍ للشاشة وصيغةٍ يختارها المتصفّح */
+const unsplashAt = (url: string, width: number): string => {
+  try {
+    const parsed = new URL(url);
+    parsed.searchParams.set('w', String(width));
+    parsed.searchParams.set('q', '70');
+    parsed.searchParams.set('auto', 'format');
+    return parsed.toString();
+  } catch {
+    return url;
+  }
+};
+
+/**
+ * `srcset` لصورة بطاقة: نسختا الخادم (400 و900) أو عروض Unsplash.
+ * الهاتف بشاشةٍ كثيفة يأخذ الأوضح، والحاسوب بشبكةٍ صغيرة يأخذ الأخفّ.
+ * `undefined` لرابطٍ لا نعرف له مقاسات — فيبقى `src` وحده.
+ */
+export const cardSrcSet = (url?: string | null): string | undefined => {
+  if (!url || isSaveDataActive()) return undefined;
+  if (VARIANT_RE.test(url)) {
+    return `${getImageUrl(sizedImage(url, 'sm'))} 400w, ${getImageUrl(sizedImage(url, 'md'))} 900w`;
+  }
+  if (url.startsWith(UNSPLASH)) {
+    return [320, 480, 800].map((w) => `${unsplashAt(url, w)} ${w}w`).join(', ');
+  }
+  return undefined;
 };
 
 /**

@@ -24,7 +24,7 @@ import { IoHeart, IoHeartOutline, IoAddOutline, IoBagHandleOutline } from 'react
 import { sf } from '@/utils/storefrontTheme';
 import { sd } from '@/utils/storefrontDesign';
 import { useDesign } from '@/utils/storefrontDesignContext';
-import { getImageUrl, sizedImage } from '@/utils/imageHelpers';
+import { getImageUrl, sizedImage, cardSrcSet } from '@/utils/imageHelpers';
 import { formatPrice } from '@/utils/currency';
 import type { CurrencyInput } from '@/utils/currency';
 import { getVisualBadges } from '@/utils/catalogBadges';
@@ -357,8 +357,11 @@ const ProductGridCard: React.FC<Props> = ({
         {src ? (
           <img
             src={src}
+            srcSet={cardSrcSet(cover)}
+            sizes="(max-width: 640px) 50vw, 300px"
             alt={product.name}
             loading="lazy"
+            decoding="async"
             style={{
               position: 'absolute',
               inset: 0,

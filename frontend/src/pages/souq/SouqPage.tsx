@@ -543,8 +543,12 @@ const SouqPage: React.FC = () => {
 
         <aside className="sq-cta">
           <div>
-            <h2>عندك متجر أو مطعم؟</h2>
-            <p>أنشئ واجهتك في دقائق، وتظهر في السوق لزبائن محافظتك تلقائياً.</p>
+            {/* النصّ نفسه في functions/_souqSeo.js لمن لا ينفّذ جافاسكربت */}
+            <h2>{govName ? `عندك متجر أو مطعم في ${govName}؟` : 'عندك متجر أو مطعم؟'}</h2>
+            <p>
+              أنشئ واجهتك في دقائق، واضبط أجرة التوصيل لكل حيّ{govName ? ` في ${govName}` : ''}، وتظهر في السوق لزبائن محافظتك تلقائياً.
+              {' '}<Link to="/online-store-syria">متجر إلكتروني</Link> · <Link to="/menu-qr">منيو QR للمطاعم</Link>
+            </p>
           </div>
           <Link to="/register" className="ss-btn ss-btn-primary">ابدأ مجاناً <IoArrowBack aria-hidden /></Link>
         </aside>

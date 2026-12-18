@@ -36,7 +36,9 @@ const RESERVED = new Set([
   'checkout', 'search', 'store', 'restaurant', 'api', 'assets', 'icons', 'platform',
   // صفحاتٌ أخرى من جزءٍ واحد في App.tsx — الآن وقد صار «ليس متجراً» يعني
   // ٤٠٤، يجب ألّا تفوت القائمةَ صفحةٌ حقيقية
-  'forgot-password', 'help', 'reservations', 'verification', 'souq'
+  'forgot-password', 'help', 'reservations', 'verification', 'souq',
+  // صفحات الهبوط — frontend/src/content/landing.json
+  'menu-qr', 'online-store-syria'
 ]);
 
 export async function onRequestGet(context) {
