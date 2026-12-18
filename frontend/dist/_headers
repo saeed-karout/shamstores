@@ -21,6 +21,15 @@
 /*.svg
   Cache-Control: public, max-age=31536000, immutable
 
+# الخطوط بأسماء ثابتة لا بصمة فيها، فشهرٌ لا سنة
+/webfonts/*
+  Cache-Control: public, max-age=2592000
+  Access-Control-Allow-Origin: *
+
+# لقطات الصفحة الرئيسية تُستبدَل بالاسم نفسه حين تتغيّر الواجهة، فلا تُخزَّن سنة
+/images/showcase/*
+  Cache-Control: public, max-age=604800
+
 # عامل الخدمة **بعد** قاعدة /*.js عمداً: قواعد Cloudflare تُطبَّق بالترتيب
 # والأخيرة تغلب. ولولا هذا الاستثناء لخُزّن العامل سنةً كاملة `immutable` —
 # فلا يصل إليه إصلاحٌ أبداً، وهو الملفّ الذي يستقبل كل إشعارات الطلبات.
@@ -33,5 +42,9 @@
 # تغييرُ الاسم أو الأيقونة لا يصل إلى هاتفٍ خزّن البيان سنةً، ويبقى المتجر
 # مثبَّتاً باسمٍ قديم بلا سبيلٍ لتصحيحه إلا حذفه وإعادة تثبيته.
 /manifest.webmanifest
+  Cache-Control: public, max-age=3600
+  Content-Type: application/manifest+json; charset=utf-8
+
+/souq.webmanifest
   Cache-Control: public, max-age=3600
   Content-Type: application/manifest+json; charset=utf-8

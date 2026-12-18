@@ -15,7 +15,7 @@ import { sf } from '@/utils/storefrontTheme';
 import { sd } from '@/utils/storefrontDesign';
 import { formatPrice } from '@/utils/currency';
 import type { CurrencyInput } from '@/utils/currency';
-import { getImageUrl } from '@/utils/imageHelpers';
+import { getImageUrl, sizedImage } from '@/utils/imageHelpers';
 import QuantityStepper from './QuantityStepper';
 import OldSypHint from './OldSypHint';
 import { useT } from '@/i18n/storefront';
@@ -127,7 +127,8 @@ const MenuItemListCard: React.FC<MenuItemListCardProps> = ({
       >
         {item.image ? (
           <img
-            src={getImageUrl(item.image)}
+            // مربّعٌ بعرض 112: النسخة الصغيرة (400) تكفي حتى شاشةً كثافتها ثلاثة أضعاف
+            src={getImageUrl(sizedImage(item.image, 'sm'))}
             alt={item.name}
             loading="lazy"
             decoding="async"

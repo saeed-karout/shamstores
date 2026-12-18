@@ -203,6 +203,20 @@ export const buildWebSiteJsonLd = (data, pageUrl) => {
  * الطريقة المشروعة لإخبار المحرّك بما في الصفحة — بديلاً عن حشو أسماء
  * المنتجات في نصٍّ مخفيّ، وهو ما يُعاقَب عليه.
  */
+/**
+ * مسار التنقّل لصفحة منتج: المتجر ثم المنتج. يظهر في نتيجة البحث «اسم
+ * المتجر › المنتج» بدل الرابط الخام. جذر المتجر من رابطه القانونيّ (نطاقه
+ * الفرعيّ أو الخاصّ) لا من رابط الصفحة: صفحة الوجبة على نطاق المنصّة.
+ */
+export const buildProductBreadcrumb = (data, pageUrl) => ({
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: data.name, item: `${canonicalOriginOf(data) || new URL(pageUrl).origin}/` },
+    { '@type': 'ListItem', position: 2, name: data.product.name, item: pageUrl }
+  ]
+});
+
 export const buildJsonLd = (data, pageUrl) => {
   const seo = data.seo || {};
   const currency = data.currency === 'USD' ? 'USD' : 'SYP';
@@ -394,7 +408,9 @@ export const injectSeo = (response, data, pageUrl, originForFallbackIcon, option
 
   // لا ترميز HTML داخل وسم script — يُفسد JSON. والخطر الوحيد وسمُ إغلاقٍ
   // داخل اسم منتج، وترميز «أصغر من» بيونيكود يمنعه
-  const ld = product ? [buildProductJsonLd(data, pageUrl)] : buildJsonLd(data, pageUrl);
+  const ld = product
+    ? [buildProductJsonLd(data, pageUrl), buildProductBreadcrumb(data, pageUrl)]
+    : buildJsonLd(data, pageUrl);
   const jsonLd = JSON.stringify(ld).replace(/</g, '\\u003c');
 
   let rewriter = new HTMLRewriter()

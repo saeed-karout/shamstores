@@ -13,6 +13,13 @@ import { API_ORIGIN, escapeHtml, clamp, tag } from './_seo.js';
 
 const SITE = 'https://shamstores.com';
 
+/**
+ * أقلّ عددٍ من المتاجر لتُفهرَس صفحة محافظة. صفحةٌ بمتجرٍ أو اثنين قائمةٌ
+ * رقيقة يعدّها جوجل منخفضة الجودة فيخفض ثقته بالباقي — تعمل للزائر، وتدخل
+ * الفهرس حين تمتلئ. الرقم نفسه في backend/src/services/sitemap.service.ts.
+ */
+export const SOUQ_MIN_STORES = 3;
+
 const fetchDirectory = async (gov, waitUntil, env) => {
   const base = (env && env.API_ORIGIN) || API_ORIGIN;
   const url = `${base}/api/souq/businesses?limit=40${gov ? `&gov=${encodeURIComponent(gov)}` : ''}`;
@@ -56,21 +63,32 @@ export const souqSeoHandler = (getGov) => async (context) => {
     const items = Array.isArray(data.items) ? data.items : [];
     // اسم المحافظة من أوّل متجرٍ فيها — لا نسخة ثالثة من القائمة هنا
     const govName = gov ? items.find((b) => b.governorate === gov)?.governorateName || null : null;
-    // محافظةٌ بلا متاجر أو برمزٍ مجهول (الخادم يتجاهل المجهول فيُرجع الكل):
-    // الصفحة تعمل، لكن لا تُفهرَس نسخةً مكرّرة من /souq
-    const thin = Boolean(gov) && !govName;
+    // محافظةٌ بلا متاجر أو برمزٍ مجهول (الخادم يتجاهل المجهول فيُرجع الكل)،
+    // أو بأقلّ من SOUQ_MIN_STORES: الصفحة تعمل، لكن لا تُفهرَس
+    const storeCount = Number(data.total) || items.length;
+    const thin = Boolean(gov) && (!govName || storeCount < SOUQ_MIN_STORES);
 
     const title = govName
       ? `متاجر ومطاعم ${govName} — سوق شام ستورز`
       : 'سوق شام ستورز — متاجر ومطاعم سوريا في مكانٍ واحد';
     const description = clamp(
       govName
-        ? `تسوّق من ${data.total || items.length} متجراً ومطعماً في ${govName}: ${items.slice(0, 5).map((b) => b.name).join('، ')}. اطلب مباشرةً من التاجر.`
+        ? `تسوّق من متاجر ${govName} ومطاعمها: ${items.slice(0, 5).map((b) => b.name).join('، ')}. اطلب مباشرةً من التاجر.`
         : `ابحث عن المنتجات وقارن بين متاجر سوريا ومطاعمها حسب المحافظة، واطلب مباشرةً من التاجر عبر واجهته.`,
       158
     );
     const pageUrl = `${SITE}/souq${gov ? `/${gov}` : ''}`;
 
+    const crumbs = [
+      { name: 'شام ستورز', url: `${SITE}/` },
+      { name: 'سوق شام ستورز', url: `${SITE}/souq` },
+      ...(govName ? [{ name: govName, url: pageUrl }] : [])
+    ];
+    const breadcrumb = {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: c.url }))
+    };
     const ld = {
       '@context': 'https://schema.org',
       '@type': 'ItemList',
@@ -91,7 +109,7 @@ export const souqSeoHandler = (getGov) => async (context) => {
         }
       }))
     };
-    const jsonLd = JSON.stringify(ld).replace(/</g, '\\u003c');
+    const jsonLd = JSON.stringify([ld, breadcrumb]).replace(/</g, '\\u003c');
 
     const list = items
       .map(
@@ -108,6 +126,10 @@ export const souqSeoHandler = (getGov) => async (context) => {
       `<h1 style="font-size:22px;margin:0 0 10px">${escapeHtml(title)}</h1>` +
       `<p style="color:#9DC4AC;line-height:1.9;margin:0 0 18px">${escapeHtml(description)}</p>` +
       (list ? `<ul style="list-style:none;padding:0;margin:0">${list}</ul>` : '') +
+      `<h2 style="font-size:18px;margin:26px 0 6px">${escapeHtml(govName ? `عندك متجر أو مطعم في ${govName}؟` : 'عندك متجر أو مطعم؟')}</h2>` +
+      `<p style="color:#9DC4AC;line-height:1.9;margin:0">${escapeHtml(
+        `أنشئ واجهتك في دقائق، واضبط أجرة التوصيل لكل حيّ${govName ? ` في ${govName}` : ''}، وتظهر في السوق لزبائن محافظتك تلقائياً.`
+      )} <a href="/online-store-syria" style="color:#CDEF7C">متجر إلكتروني</a> · <a href="/menu-qr" style="color:#CDEF7C">منيو QR للمطاعم</a> · <a href="/register" style="color:#CDEF7C">ابدأ مجاناً</a></p>` +
       `<p style="color:#9DC4AC;margin:22px 0 0;font-size:13px">جارٍ تحميل السوق…</p>` +
       `</div></div>`;
 

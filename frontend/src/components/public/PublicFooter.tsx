@@ -24,6 +24,7 @@ import {
 import { Link } from 'react-router-dom';
 import { useT } from '@/i18n/storefront';
 import { normalizeSocialUrl, type SocialPlatform } from '@/utils/socialLinks';
+import { toWaNumber } from '@/utils/whatsapp';
 import { getStorefrontPath } from '@/utils/storefrontPaths';
 
 interface SocialLinks {
@@ -322,12 +323,16 @@ const PublicFooter: React.FC<PublicFooterProps> = ({
             )}
             <div style={styles.socialLinks}>
               {Object.entries(socialLinks).map(([platform, url]) => {
+                // واتساب رقمٌ لا رابط: `https://0944…` كان يفتح صفحةً لا وجود لها
+                const waNumber = platform === 'whatsapp' && !url?.trim().startsWith('http') ? toWaNumber(url) : null;
                 const normalizedUrl =
                   platform === 'facebook' || platform === 'instagram'
                     ? normalizeSocialUrl(url, platform as SocialPlatform)
-                    : url?.trim()
-                      ? url.startsWith('http') ? url : `https://${url}`
-                      : null;
+                    : platform === 'whatsapp' && !url?.trim().startsWith('http')
+                      ? waNumber ? `https://wa.me/${waNumber}` : null
+                      : url?.trim()
+                        ? url.startsWith('http') ? url : `https://${url}`
+                        : null;
                 if (!normalizedUrl) return null;
                 const social = socialIcons[platform];
                 if (!social) return null;
