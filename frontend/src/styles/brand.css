@@ -882,10 +882,62 @@
   grid-template-columns: repeat(2, 1fr);
 }
 
+/* عمود الشعار: سطرٌ كامل على الهاتف، وعمودٌ أعرض بجانب الروابط على الشاشة الواسعة */
+.ss-footer-brand {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  grid-column: span 2;
+}
+
 @media (min-width: 900px) {
   .ss-footer-grid {
-    grid-template-columns: 1.6fr repeat(3, 1fr);
+    grid-template-columns: 1.6fr repeat(4, 1fr);
   }
+  .ss-footer-brand {
+    grid-column: auto;
+  }
+}
+
+/* ===== «حلول حسب نوع نشاطك» في الرئيسية ===== */
+.ss-kinds {
+  margin-top: 40px;
+}
+
+.ss-kinds ul {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+}
+
+.ss-kinds a {
+  display: grid;
+  gap: 6px;
+  height: 100%;
+  padding: 16px 18px;
+  border: 1px solid var(--ss-line);
+  border-radius: 14px;
+  background: var(--dk-card, var(--ss-white));
+  color: var(--ss-ink);
+  text-decoration: none;
+  transition: border-color 0.2s;
+}
+
+.ss-kinds a:hover {
+  border-color: var(--dk-accent, var(--ss-forest-900));
+}
+
+.ss-kinds strong {
+  font-weight: 800;
+}
+
+.ss-kinds span {
+  color: var(--ss-muted);
+  font-size: 14px;
+  line-height: 1.7;
 }
 
 .ss-footer h4 {

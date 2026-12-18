@@ -277,6 +277,14 @@ const MainApp: React.FC = () => {
         <Route path="/platform" element={<PlatformPage />} />
         <Route path="/menu-qr" element={<LandingPage />} />
         <Route path="/online-store-syria" element={<LandingPage />} />
+        <Route path="/pricing" element={<LandingPage />} />
+        <Route path="/restaurant-online-ordering" element={<LandingPage />} />
+        <Route path="/cafe-menu" element={<LandingPage />} />
+        <Route path="/clothing-store" element={<LandingPage />} />
+        <Route path="/electronics-store" element={<LandingPage />} />
+        <Route path="/beauty-store" element={<LandingPage />} />
+        <Route path="/pharmacy-online" element={<LandingPage />} />
+        <Route path="/grocery-online" element={<LandingPage />} />
         <Route path="/souq" element={<SouqPage />} />
         <Route path="/souq/:gov" element={<SouqPage />} />
         <Route path="/delivery/login" element={<DeliveryLogin />} />

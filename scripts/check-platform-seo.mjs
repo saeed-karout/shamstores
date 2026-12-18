@@ -25,8 +25,15 @@ const PLANS = [
   { slug: 'business', name: 'Business', price: 25, isActive: true, maxProducts: 99999, maxMenuItems: 99999, maxOrders: 99999, maxUsers: 10, hasOnlineOrders: true, hasTableQr: true, hasCustomDomain: true, features: ['pos', 'pwa'] }
 ];
 
+// متاجر وهمية لقسمٍ واحد؛ الأقسام الأخرى فارغة فيغيب قسمها من الصفحة
+const SOUQ = { fashion: [{ id: 'b1', name: 'متجر تجربة للأزياء', url: 'https://fashion-test.shamstores.com/', governorateName: 'حلب' }] };
+let launchOn = true;
+const json = (data) => new Response(JSON.stringify(data), { headers: { 'content-type': 'application/json' } });
+
 globalThis.fetch = async (url) => {
-  if (String(url).endsWith('/api/plans')) return new Response(JSON.stringify({ data: PLANS }), { headers: { 'content-type': 'application/json' } });
+  const u = new URL(String(url));
+  if (u.pathname === '/api/plans') return json({ data: launchOn ? PLANS : PLANS.filter((p) => p.slug !== 'trial-coupon') });
+  if (u.pathname === '/api/souq/businesses') return json({ success: true, data: { items: SOUQ[u.searchParams.get('cat')] || [] } });
   if (String(url).endsWith('/api/public/addons')) return new Response(JSON.stringify({ data: [] }), { headers: { 'content-type': 'application/json' } });
   return new Response('not found', { status: 404 });
 };
@@ -87,6 +94,9 @@ const dir = mkdtempSync(join(tmpdir(), 'platform-seo-'));
 const out = join(dir, 'platform.mjs');
 await build({ entryPoints: [join(ROOT, 'functions/_platformSeo.js')], bundle: true, format: 'esm', platform: 'neutral', outfile: out, logLevel: 'error' });
 const { withPlatformSeo } = await import(pathToFileURL(out).href);
+const slugOut = join(dir, 'slug.mjs');
+await build({ entryPoints: [join(ROOT, 'functions/[slug].js')], bundle: true, format: 'esm', platform: 'neutral', outfile: slugOut, logLevel: 'error' });
+const slugFn = await import(pathToFileURL(slugOut).href);
 rmSync(dir, { recursive: true, force: true });
 
 const INDEX = readFileSync(join(ROOT, 'frontend/index.html'), 'utf8');
@@ -98,9 +108,24 @@ const render = async (path) => {
 // ---------- الفحوص ----------
 
 const landing = JSON.parse(readFileSync(join(ROOT, 'frontend/src/content/landing.json'), 'utf8'));
+// العبارة التي يجب أن يحملها H1، والحدّ الأدنى لكلمات النصّ المحقون
+const TARGETS = {
+  '/online-store-syria': ['متجر إلكتروني في سوريا', 1200],
+  '/menu-qr': ['منيو إلكتروني QR', 1200],
+  '/pricing': ['أسعار', 800],
+  '/restaurant-online-ordering': ['طلبات مطعمك أونلاين', 1000],
+  '/cafe-menu': ['منيو إلكتروني', 800],
+  '/clothing-store': ['متجر ملابس أونلاين', 800],
+  '/electronics-store': ['متجر إلكترونيات أونلاين', 800],
+  '/beauty-store': ['متجر تجميل وعطور أونلاين', 800],
+  '/pharmacy-online': ['متجر أونلاين لصيدليتك', 600],
+  '/grocery-online': ['بقالتك أونلاين', 800]
+};
 const CASES = [
-  { path: '/online-store-syria', phrase: 'متجر إلكتروني في سوريا', minWords: 1200, faq: true, landing: true },
-  { path: '/menu-qr', phrase: 'منيو إلكتروني QR', minWords: 1200, faq: true, landing: true },
+  ...Object.keys(landing.pages).map((path) => {
+    if (!TARGETS[path]) throw new Error(`no target phrase for ${path}`);
+    return { path, phrase: TARGETS[path][0], minWords: TARGETS[path][1], faq: true, landing: true };
+  }),
   { path: '/faq', faq: true },
   { path: '/about' },
   { path: '/' }
@@ -144,14 +169,53 @@ for (const c of CASES) {
     check(h1s[0]?.includes(c.phrase), `H1 has «${c.phrase}»`);
     const n = words(text(root));
     check(n >= c.minWords, `words in injected text ${n} (min ${c.minWords})`);
-    check((root.match(/href="\/souq\/[a-z-]+"/g) || []).length >= 14, 'links to the 14 governorates');
-    check(/الأساسية|النموّ: 9\$ شهرياً/.test(root) && root.includes('الأعمال: 25$ شهرياً'), 'live plans listed');
-    check(/<table[\s\S]*<th scope="row"/.test(root), 'comparison table');
-    check(root.includes('lang="en"'), 'English section');
-    check(page.faqs.length >= 10 && page.faqs.length <= 12, `${page.faqs.length} FAQs`);
-    check(page.related.every((r) => root.includes(`href="${r.href}"`)), 'related links');
+    const has = (key) => page.sections.some((s) => s[key]);
+    if (has('governorates')) check((root.match(/href="\/souq\/[a-z-]+"/g) || []).length >= 14, 'links to the 14 governorates');
+    if (has('plans')) check(root.includes('النموّ: 9$ شهرياً') && root.includes('الأعمال: 25$ شهرياً'), 'live plans listed');
+    if (has('table')) check(/<table[\s\S]*<th scope="row"/.test(root), 'comparison table');
+    if (page.english) check(root.includes('lang="en"'), 'English section');
+    check(page.faqs.length >= 4 && page.faqs.length <= 12, `${page.faqs.length} FAQs`);
+    check(page.related.length >= 3 && page.related.every((r) => root.includes(`href="${r.href}"`)), `${page.related.length} related links`);
+    if (page.souq) {
+      const shown = root.includes(page.souq.title);
+      check(shown === !!SOUQ[page.souq.cat], `souq stores ${shown ? 'shown' : 'hidden'} for ${page.souq.cat}`);
+    }
+    if (has('launch')) check(root.includes('باقة الانطلاق'), 'launch offer shown while active');
   }
 }
+// العرض الموقوف لا يُذكر
+launchOn = false;
+{
+  console.log('\n/pricing with the launch offer stopped');
+  const { html } = await render('/pricing');
+  const root = html.split('<div id="root">')[1] || '';
+  check(!root.includes('باقة الانطلاق'), 'launch offer hidden');
+  launchOn = true;
+}
+
+// مسارٌ من جزءٍ واحد يمرّ بـ functions/[slug].js أيضاً: المحجوز يُمرَّر، لا ٤٠٤
+console.log('\nfunctions/[slug].js');
+for (const path of Object.keys(landing.pages)) {
+  const slug = path.slice(1);
+  let passed = false;
+  const res = await slugFn.onRequestGet({
+    request: new Request(`https://shamstores.com${path}`),
+    params: { slug },
+    env: {},
+    waitUntil: () => {},
+    next: async () => {
+      passed = true;
+      return new RealResponse(INDEX, { headers: { 'content-type': 'text/html' } });
+    }
+  });
+  check(passed && res.status === 200 && res.headers.get('x-sham-seo') === 'reserved', `${path} reserved, not 404`);
+}
+
+const solutions = JSON.parse(readFileSync(join(ROOT, 'frontend/src/content/solutions.json'), 'utf8'));
+check(solutions.every((s) => landing.pages[s.href]), 'every solution link has a page');
+const home = (await render('/')).html;
+check(solutions.every((s) => home.includes(`href="${s.href}"`)), 'home links every solution');
+
 for (const [title, paths] of titles) check(paths.length === 1, `title unique: ${title.slice(0, 40)}… ${paths.join(', ')}`);
 
 console.log(failed ? `\n${failed} check(s) failed` : '\nall checks passed');

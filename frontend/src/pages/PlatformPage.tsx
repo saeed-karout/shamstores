@@ -56,7 +56,7 @@ const PlatformPage: React.FC = () => (
     >
       <div className="sp-hero-actions">
         <Link to="/register" className="ss-btn ss-btn-forest">أنشئ متجرك مجاناً <IoArrowBack /></Link>
-        <Link to="/#pricing" className="ss-btn ss-btn-ghost">قارن الخطط</Link>
+        <Link to="/pricing" className="ss-btn ss-btn-ghost">قارن الخطط</Link>
       </div>
       <nav className="sp-chips" aria-label="أقسام الميزات">
         {platform.sections.map((s) => (
