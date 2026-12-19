@@ -17,13 +17,15 @@
 // **والفشل مفتوح:** أي خطأ يُعيد الصفحة كما وصلت.
 
 import platform from '../frontend/src/content/platform.json';
-import { API_ORIGIN, escapeHtml, tag } from './_seo.js';
+import { API_ORIGIN, escapeHtml, tag, notFound } from './_seo.js';
 import { INFO_PAGES } from './_infoPages.js';
 import faq from '../frontend/src/content/faq.json';
 import landing from '../frontend/src/content/landing.json';
 import governorates from '../frontend/src/content/governorates.json';
 // «حلول حسب نوع نشاطك» — القائمة نفسها في الرئيسية وتذييل الموقع
 import solutions from '../frontend/src/content/solutions.json';
+// الأدلّة — content/guides، والمسوّدة noindex وخارج كل قائمة (انظر index.js هناك)
+import { GUIDES_META, guideBySlug, publishedGuides } from '../frontend/src/content/guides/index.js';
 
 const SITE = 'https://shamstores.com';
 
@@ -53,7 +55,26 @@ const PAGES = {
 
 const normalizePath = (pathname) => (pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname);
 
-export const isPlatformPage = (pathname) => Object.hasOwn(PAGES, normalizePath(pathname));
+/** `/guides/<slug>` — مسارٌ من جزأين لا يمرّ بـ functions/[slug].js؛ الدليل المجهول ٤٠٤ هنا */
+const guideSlugOf = (path) => (path.startsWith('/guides/') ? path.slice('/guides/'.length) : null);
+
+const GUIDES_INDEX = { ...GUIDES_META, path: '/guides', kind: 'guides' };
+
+/** صفحة المنصّة لمسارٍ ما، أو null: الأدلّة تُقرأ من content/guides لا من PAGES */
+const pageFor = (path) => {
+  if (path === '/guides') return GUIDES_INDEX;
+  const slug = guideSlugOf(path);
+  if (slug !== null) {
+    const guide = guideBySlug(slug);
+    return guide ? { ...guide, path, heading: guide.h1, kind: 'guide' } : null;
+  }
+  return Object.hasOwn(PAGES, path) ? PAGES[path] : null;
+};
+
+export const isPlatformPage = (pathname) => {
+  const path = normalizePath(pathname);
+  return Object.hasOwn(PAGES, path) || path === '/guides' || path.startsWith('/guides/');
+};
 export const isLlmsPath = (pathname) => pathname === '/llms.txt' || pathname === '/llms-full.txt';
 
 // ==================== الخطط الحيّة ====================
@@ -214,7 +235,8 @@ export const faqGroups = () => [
 
 const FEATURES = new Map(platform.sections.flatMap((s) => s.features.map((f) => [f.name, f])));
 
-const NAV = `<p style="margin-top:34px"><a href="/" style="${LINK}">الرئيسية</a> · <a href="/platform" style="${LINK}">كل الميزات</a> · <a href="/pricing" style="${LINK}">الأسعار</a> · <a href="/menu-qr" style="${LINK}">منيو QR للمطاعم</a> · <a href="/online-store-syria" style="${LINK}">متجر إلكتروني في سوريا</a> · <a href="/souq" style="${LINK}">سوق شام ستورز</a> · <a href="/faq" style="${LINK}">الأسئلة الشائعة</a> · <a href="/about" style="${LINK}">من نحن</a> · <a href="/contact" style="${LINK}">تواصل معنا</a></p>`;
+// «الأدلّة» تظهر في التنقّل حين يُنشر أوّل دليل — قبلها الفهرس فارغ وnoindex
+const NAV = `<p style="margin-top:34px"><a href="/" style="${LINK}">الرئيسية</a> · <a href="/platform" style="${LINK}">كل الميزات</a> · <a href="/pricing" style="${LINK}">الأسعار</a> · <a href="/menu-qr" style="${LINK}">منيو QR للمطاعم</a> · <a href="/online-store-syria" style="${LINK}">متجر إلكتروني في سوريا</a> · <a href="/souq" style="${LINK}">سوق شام ستورز</a>${publishedGuides.length ? ` · <a href="/guides" style="${LINK}">الأدلة</a>` : ''} · <a href="/faq" style="${LINK}">الأسئلة الشائعة</a> · <a href="/about" style="${LINK}">من نحن</a> · <a href="/contact" style="${LINK}">تواصل معنا</a></p>`;
 
 const heading1 = (text) => `<h1 style="font-size:clamp(26px,5vw,42px);line-height:1.4;margin:0 0 14px">${escapeHtml(text)}</h1>`;
 const wrap = (parts) => `<main style="${SHELL}"><div style="max-width:820px;margin:0 auto">${parts.join('')}</div></main>`;
@@ -344,6 +366,123 @@ const buildLandingFallback = (page, plans = [], launch = false, businesses = [])
     NAV
   ]);
 
+// ==================== الأدلّة ====================
+
+const guidesSection = (list, title) =>
+  list.length
+    ? section(
+        title,
+        `<dl style="margin:0">${list
+          .map(
+            (g) =>
+              `<dt style="font-weight:700;margin-top:12px"><a href="/guides/${g.slug}" style="${LINK}">${escapeHtml(g.h1)}</a></dt><dd style="margin:0;${MUTED}">${escapeHtml(g.description)}</dd>`
+          )
+          .join('')}</dl>`
+      )
+    : '';
+
+/** مسار تنقّلٍ ظاهر: الرئيسية › الأدلة › الدليل — البيانات نفسها في BreadcrumbList */
+const visibleTrail = (items) =>
+  `<nav aria-label="مسار التنقّل" style="${MUTED};font-size:14px;margin-bottom:10px">${items
+    .map(([href, name]) => (href ? `<a href="${href}" style="${LINK}">${escapeHtml(name)}</a>` : escapeHtml(name)))
+    .join(' › ')}</nav>`;
+
+const guideSectionHtml = (s) =>
+  section(
+    s.h2,
+    [
+      paragraphs(s.paragraphs),
+      s.steps ? `<ol style="${MUTED}">${s.steps.map((t) => `<li>${escapeHtml(t)}</li>`).join('')}</ol>` : '',
+      s.list ? `<ul style="${MUTED}">${s.list.map((t) => `<li>${escapeHtml(t)}</li>`).join('')}</ul>` : '',
+      s.governorates ? governorateLinks() : '',
+      paragraphs(s.after),
+      s.link ? `<p><a href="${s.link.href}" style="${LINK}">${escapeHtml(s.link.text)}</a></p>` : ''
+    ].join('')
+  );
+
+/** الدليل كاملاً — كل نصّه لا ملخّصه، فهو نفسه ما تعرضه GuidesPage.tsx */
+const buildGuideFallback = (guide) =>
+  wrap([
+    visibleTrail([['/', platform.name], ['/guides', 'الأدلة'], [null, guide.h1]]),
+    heading1(guide.h1),
+    `<p style="${MUTED};font-size:14px;margin:0 0 10px">آخر تحديث: <time datetime="${guide.updated}">${guide.updated}</time></p>`,
+    `<p style="${MUTED};margin:0">${escapeHtml(guide.lead)}</p>`,
+    ...guide.sections.map(guideSectionHtml),
+    section('أسئلة شائعة', definitions(guide.faqs.map((i) => [i.q, i.a]))),
+    section(
+      'اقرأ أيضاً',
+      `<ul>${guide.related.map((r) => `<li><a href="${r.href}" style="${LINK}">${escapeHtml(r.label)}</a></li>`).join('')}</ul>`
+    ),
+    NAV
+  ]);
+
+const buildGuidesFallback = (page) =>
+  wrap([
+    visibleTrail([['/', platform.name], [null, 'الأدلة']]),
+    heading1(page.heading),
+    `<p style="${MUTED};margin:0">${escapeHtml(page.lead)}</p>`,
+    publishedGuides.length ? guidesSection(publishedGuides, 'كل الأدلة') : `<p style="${MUTED};margin-top:24px">${escapeHtml(page.empty)}</p>`,
+    NAV
+  ]);
+
+const crumbs = (items) => ({
+  '@type': 'BreadcrumbList',
+  itemListElement: items.map(([path, name], i) => ({ '@type': 'ListItem', position: i + 1, name, item: `${SITE}${path}` }))
+});
+
+const buildGuideGraph = (path, guide) => {
+  const url = `${SITE}${path}`;
+  const org = { '@id': `${SITE}/#organization` };
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Article',
+        '@id': `${url}#article`,
+        headline: guide.h1,
+        description: guide.description,
+        inLanguage: 'ar',
+        datePublished: guide.date,
+        dateModified: guide.updated,
+        author: org,
+        publisher: org,
+        image: `${SITE}/images/og-shamstores.jpg`,
+        mainEntityOfPage: { '@type': 'WebPage', '@id': url, url, name: guide.title, isPartOf: { '@id': `${SITE}/#website` } }
+      },
+      crumbs([['/', platform.name], ['/guides', 'الأدلة'], [path, guide.h1]]),
+      {
+        '@type': 'FAQPage',
+        '@id': `${url}#faq`,
+        inLanguage: 'ar',
+        mainEntity: guide.faqs.map((i) => ({ '@type': 'Question', name: i.q, acceptedAnswer: { '@type': 'Answer', text: i.a } }))
+      }
+    ]
+  };
+};
+
+const buildGuidesGraph = (page) => {
+  const url = `${SITE}/guides`;
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'CollectionPage',
+        '@id': url,
+        url,
+        name: page.title,
+        description: page.description,
+        inLanguage: 'ar',
+        isPartOf: { '@id': `${SITE}/#website` },
+        breadcrumb: crumbs([['/', platform.name], ['/guides', 'الأدلة']]),
+        mainEntity: {
+          '@type': 'ItemList',
+          itemListElement: publishedGuides.map((g, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE}/guides/${g.slug}`, name: g.h1 }))
+        }
+      }
+    ]
+  };
+};
+
 /** مسار التنقّل: الرئيسية ثم الصفحة — يظهر في نتيجة البحث بدل الرابط الخام */
 export const breadcrumbFor = (path, name) => ({
   '@type': 'BreadcrumbList',
@@ -388,6 +527,9 @@ const buildPageGraph = (path, page) => {
     ]
   };
 };
+
+const graphFor = (path, page) =>
+  page.kind === 'guide' ? buildGuideGraph(path, page) : page.kind === 'guides' ? buildGuidesGraph(page) : buildPageGraph(path, page);
 
 // ==================== البيانات المنظَّمة ====================
 
@@ -480,9 +622,13 @@ export const withPlatformSeo = async (request, response, env) => {
     if (!(response.headers.get('content-type') || '').includes('text/html')) return response;
 
     const path = normalizePath(new URL(request.url).pathname);
-    const page = PAGES[path];
+    const page = pageFor(path);
+    // `/guides/<اسمٌ لا دليل به>`: ٤٠٤ لا نسخةٌ من الصفحة الرئيسية
+    if (!page) return notFound(response);
     const url = escapeHtml(`${SITE}${path}`);
-    const sub = page.kind; // info | faq | landing — صفحاتٌ لا تخصّها الخطط
+    const sub = page.kind; // info | faq | landing | guide | guides — صفحاتٌ لا تخصّها الخطط
+    // المسوّدة تُفتح للمراجعة ولا تُفهرس، والفهرس الفارغ كذلك
+    const noindex = (sub === 'guide' && page.draft) || (sub === 'guides' && !publishedGuides.length);
     // صفحات الهبوط تعرض الخطط أيضاً: «كم تكلفة…» سؤالها الأوّل
     const [allPlans, businesses] = await Promise.all([
       page.heading && (!sub || sub === 'landing') ? fetchList('/api/plans', env) : [],
@@ -496,6 +642,7 @@ export const withPlatformSeo = async (request, response, env) => {
     // «لم يتغيّر» وقد تغيّرت الأسعار
     out.headers.delete('etag');
     out.headers.delete('last-modified');
+    if (noindex) out.headers.set('x-robots-tag', 'noindex, follow');
 
     const rewriter = new HTMLRewriter()
       .on('title', { element: (e) => e.setInnerContent(page.title) })
@@ -509,7 +656,7 @@ export const withPlatformSeo = async (request, response, env) => {
               // تستبدل الصورة بصورتها فيصير المقاس الثابت كذباً
               `<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">` +
               `<meta property="og:image:alt" content="شام ستورز: متجرك الإلكتروني ومنيو رقمي لمطعمك">` +
-              (sub ? `<script type="application/ld+json">${JSON.stringify(buildPageGraph(path, page)).replace(/</g, '\\u003c')}</script>` : ''),
+              (sub ? `<script type="application/ld+json">${JSON.stringify(graphFor(path, page)).replace(/</g, '\\u003c')}</script>` : ''),
             { html: true }
           )
       });
@@ -518,7 +665,16 @@ export const withPlatformSeo = async (request, response, env) => {
       // بيانات index.html المنظَّمة (المنظّمة والموقع) تبقى كما هي: صحيحةٌ هنا
       // أيضاً، وتُضاف بجانبها بيانات الصفحة نفسها. الخطط تخصّ الرئيسية.
       const fallback =
-        sub === 'faq' ? buildFaqFallback(page) : sub === 'landing' ? buildLandingFallback(page, plans, launch, businesses) : buildInfoFallback(page);
+        sub === 'faq'
+          ? buildFaqFallback(page)
+          : sub === 'landing'
+          ? buildLandingFallback(page, plans, launch, businesses)
+          : sub === 'guide'
+          ? buildGuideFallback(page)
+          : sub === 'guides'
+          ? buildGuidesFallback(page)
+          : buildInfoFallback(page);
+      if (noindex) rewriter.on('meta[name="robots"]', content('noindex, follow'));
       rewriter
         .on('meta[name="description"]', content(page.description))
         .on('meta[property="og:description"]', content(page.description))
@@ -588,6 +744,9 @@ export const buildLlmsText = (plans, addons, launch = false) => {
     // صفحات الهبوط كلّها من landing.json: عنوانها الكامل يصف ما فيها
     ...Object.entries(landing.pages).map(([path, page]) => `- [${page.heading}](${SITE}${path})`),
     `- [سوق شام ستورز](${SITE}/souq): دليل المتاجر والمطاعم حسب المحافظة`,
+    // الأدلّة المنشورة وحدها — المسوّدة لا تُذكر
+    ...(publishedGuides.length ? [`- [الأدلة](${SITE}/guides): شروحات البيع أونلاين في سوريا خطوة بخطوة`] : []),
+    ...publishedGuides.map((g) => `- [${g.h1}](${SITE}/guides/${g.slug})`),
     `- [الأسئلة الشائعة](${SITE}/faq)`,
     `- [إنشاء حساب](${SITE}/register)`,
     `- [تواصل معنا](${SITE}/contact)`,

@@ -9,7 +9,7 @@
 //   node scripts/check-platform-seo.mjs
 
 import { build } from '../frontend/node_modules/esbuild/lib/main.js';
-import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { readFileSync, readdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -93,7 +93,10 @@ globalThis.Response = class extends RealResponse {
 const dir = mkdtempSync(join(tmpdir(), 'platform-seo-'));
 const out = join(dir, 'platform.mjs');
 await build({ entryPoints: [join(ROOT, 'functions/_platformSeo.js')], bundle: true, format: 'esm', platform: 'neutral', outfile: out, logLevel: 'error' });
-const { withPlatformSeo } = await import(pathToFileURL(out).href);
+const { withPlatformSeo, isPlatformPage } = await import(pathToFileURL(out).href);
+const guidesOut = join(dir, 'guides.mjs');
+await build({ entryPoints: [join(ROOT, 'frontend/src/content/guides/index.js')], bundle: true, format: 'esm', platform: 'neutral', outfile: guidesOut, logLevel: 'error' });
+const { GUIDES, publishedGuides } = await import(pathToFileURL(guidesOut).href);
 const slugOut = join(dir, 'slug.mjs');
 await build({ entryPoints: [join(ROOT, 'functions/[slug].js')], bundle: true, format: 'esm', platform: 'neutral', outfile: slugOut, logLevel: 'error' });
 const slugFn = await import(pathToFileURL(slugOut).href);
@@ -102,7 +105,7 @@ rmSync(dir, { recursive: true, force: true });
 const INDEX = readFileSync(join(ROOT, 'frontend/index.html'), 'utf8');
 const render = async (path) => {
   const res = await withPlatformSeo(new Request(`https://shamstores.com${path}`), new RealResponse(INDEX, { headers: { 'content-type': 'text/html' } }), {});
-  return { status: res.status, html: await res.text(), seo: res.headers.get('x-sham-seo') };
+  return { status: res.status, html: await res.text(), seo: res.headers.get('x-sham-seo'), res };
 };
 
 // ---------- الفحوص ----------
@@ -121,7 +124,20 @@ const TARGETS = {
   '/pharmacy-online': ['متجر أونلاين لصيدليتك', 600],
   '/grocery-online': ['بقالتك أونلاين', 800]
 };
+// الأدلّة: العبارة في H1، والحدّ الأدنى لكلمات النصّ المحقون (1,200 في الخطة)
+const GUIDE_TARGETS = {
+  'how-to-create-online-store-syria': 'متجراً إلكترونياً في سوريا',
+  'online-payment-syria': 'طرق الدفع للمتجر الإلكتروني في سوريا',
+  'how-to-make-qr-menu': 'منيو QR',
+  'usd-pricing-syp-sales': 'التسعير بالدولار والبيع بالليرة',
+  'delivery-fees-syria': 'أجرة التوصيل',
+  'whatsapp-vs-online-store': 'واتساب أم متجر إلكتروني'
+};
 const CASES = [
+  ...GUIDES.map((g) => {
+    if (!GUIDE_TARGETS[g.slug]) throw new Error(`no target phrase for guide ${g.slug}`);
+    return { path: `/guides/${g.slug}`, phrase: GUIDE_TARGETS[g.slug], minWords: 1200, faq: true, guide: g };
+  }),
   ...Object.keys(landing.pages).map((path) => {
     if (!TARGETS[path]) throw new Error(`no target phrase for ${path}`);
     return { path, phrase: TARGETS[path][0], minWords: TARGETS[path][1], faq: true, landing: true };
@@ -141,7 +157,8 @@ const words = (s) => s.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).lengt
 
 const titles = new Map();
 for (const c of CASES) {
-  const { status, html, seo } = await render(c.path);
+  const { status, html, seo, res } = await render(c.path);
+  c.res = res;
   console.log(`\n${c.path}`);
   check(status === 200 && seo === 'platform', `status ${status}, x-sham-seo ${seo}`);
   const title = (html.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || '';
@@ -161,6 +178,27 @@ for (const c of CASES) {
   }
   if (c.path !== '/') check(types.includes('BreadcrumbList'), 'BreadcrumbList');
   if (c.faq) check(types.includes('FAQPage'), 'FAQPage');
+  if (c.guide) {
+    const g = c.guide;
+    check(types.includes('Article'), 'Article');
+    check(title.length >= 50 && title.length <= 60, `title length ${title.length}`);
+    const desc = (html.match(/<meta\s+name="description"\s+content="([^"]*)"/) || [])[1] || '';
+    check(desc.length >= 140 && desc.length <= 160, `description length ${desc.length}`);
+    check(h1s[0]?.includes(c.phrase), `H1 has «${c.phrase}»`);
+    const n = words(text(root));
+    check(n >= c.minWords && n <= 2200, `words in injected text ${n} (${c.minWords}–2,000 plus navigation)`);
+    const robots = (html.match(/<meta\s+name="robots"\s+content="([^"]*)"/) || [])[1] || '';
+    const header = c.res.headers.get('x-robots-tag') || '';
+    if (g.draft) check(robots.startsWith('noindex') && header.startsWith('noindex'), `draft is noindex (meta «${robots}», header «${header}»)`);
+    else check(!robots.startsWith('noindex') && !header, 'published guide is indexable');
+    check(root.includes(`href="${g.landing}"`), `links its landing page ${g.landing}`);
+    check(g.related.every((r) => root.includes(`href="${r.href}"`)), `${g.related.length} related links`);
+    const known = (href) => landing.pages[href] || GUIDES.some((x) => `/guides/${x.slug}` === href) || isPlatformPage(href);
+    check(g.related.every((r) => known(r.href)), 'every related link is a real page');
+    check(g.related.some((r) => r.href.startsWith('/guides/') && r.href !== c.path), 'links another guide');
+    check(g.faqs.length >= 4 && g.faqs.length <= 8, `${g.faqs.length} FAQs`);
+    check(!/\[للمراجعة\]/.test(root), 'no visible review markers');
+  }
   if (c.landing) {
     const page = landing.pages[c.path];
     check(title.length >= 50 && title.length <= 60, `title length ${title.length}`);
@@ -195,7 +233,7 @@ launchOn = false;
 
 // مسارٌ من جزءٍ واحد يمرّ بـ functions/[slug].js أيضاً: المحجوز يُمرَّر، لا ٤٠٤
 console.log('\nfunctions/[slug].js');
-for (const path of Object.keys(landing.pages)) {
+for (const path of [...Object.keys(landing.pages), '/guides']) {
   const slug = path.slice(1);
   let passed = false;
   const res = await slugFn.onRequestGet({
@@ -209,6 +247,48 @@ for (const path of Object.keys(landing.pages)) {
     }
   });
   check(passed && res.status === 200 && res.headers.get('x-sham-seo') === 'reserved', `${path} reserved, not 404`);
+}
+
+// الفهرس: لا مسوّدة فيه، وهو noindex ما دام لا دليل منشوراً
+{
+  console.log('\n/guides');
+  const { status, html, seo, res } = await render('/guides');
+  check(status === 200 && seo === 'platform', `status ${status}, x-sham-seo ${seo}`);
+  const root = html.split('<div id="root">')[1] || '';
+  check((root.match(/<h1[^>]*>/g) || []).length === 1, 'one H1');
+  const title = (html.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || '';
+  check(title.length >= 50 && title.length <= 60, `title length ${title.length}`);
+  titles.set(title, [...(titles.get(title) || []), '/guides']);
+  const desc = (html.match(/<meta\s+name="description"\s+content="([^"]*)"/) || [])[1] || '';
+  check(desc.length >= 140 && desc.length <= 160, `description length ${desc.length}`);
+  check((html.match(/<link rel="canonical" href="([^"]+)"/) || [])[1] === 'https://shamstores.com/guides', 'canonical');
+  const ld = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+  check(ld.some((j) => (j['@graph'] || []).some((n) => n['@type'] === 'CollectionPage' && n.breadcrumb?.['@type'] === 'BreadcrumbList')), 'CollectionPage + BreadcrumbList');
+  for (const g of GUIDES) {
+    const listed = root.includes(`href="/guides/${g.slug}"`);
+    check(listed === !g.draft, `${g.slug} ${g.draft ? 'draft not listed' : 'listed'}`);
+  }
+  const robots = (html.match(/<meta\s+name="robots"\s+content="([^"]*)"/) || [])[1] || '';
+  const indexable = publishedGuides.length > 0;
+  check(robots.startsWith('noindex') === !indexable && !!res.headers.get('x-robots-tag') === !indexable, `index ${indexable ? 'indexable' : 'noindex while empty'}`);
+  const nav = (html.match(/href="\/guides"/g) || []).length;
+  check(indexable || nav <= 1, 'NAV hides «الأدلة» until a guide is published');
+}
+
+// دليلٌ لا وجود له: ٤٠٤ لا نسخةٌ من الصفحة الرئيسية
+for (const path of ['/guides/nope', '/guides/online-store-license-syria', '/guides/how-to-make-qr-menu/extra']) {
+  const { status, html, seo } = await render(path);
+  check(status === 404 && seo === 'not-found' && /noindex/.test(html), `${path} → 404 (${status}, ${seo})`);
+}
+
+// كل ملفّ دليلٍ في المجلّد مُدرَجٌ في index.js، إلا الملفّ الفارغ الذي ينتظر مختصاً
+{
+  const files = readdirSync(join(ROOT, 'frontend/src/content/guides')).filter((f) => f.endsWith('.json') && !f.startsWith('_'));
+  for (const f of files) {
+    const g = JSON.parse(readFileSync(join(ROOT, 'frontend/src/content/guides', f), 'utf8'));
+    const listed = GUIDES.some((x) => x.slug === g.slug);
+    check(g.placeholder ? !listed && g.draft === true : listed, `${f} ${g.placeholder ? 'placeholder, not served' : 'in index.js'}`);
+  }
 }
 
 const solutions = JSON.parse(readFileSync(join(ROOT, 'frontend/src/content/solutions.json'), 'utf8'));

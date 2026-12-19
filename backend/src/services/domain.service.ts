@@ -30,7 +30,9 @@ export const RESERVED_SUBDOMAINS = new Set([
   'souq', 'platform',
   // صفحات الهبوط على المنصّة: متجرٌ بالاسم نفسه كان سيحجبها أو يُحجَب بها
   'menu-qr', 'online-store-syria', 'pricing', 'restaurant-online-ordering', 'cafe-menu',
-  'clothing-store', 'electronics-store', 'beauty-store', 'pharmacy-online', 'grocery-online'
+  'clothing-store', 'electronics-store', 'beauty-store', 'pharmacy-online', 'grocery-online',
+  // قسم الأدلّة: /guides
+  'guides'
 ]);
 
 /** مسارات الواجهة التي يجب ألا تُفسَّر كمعرّف نشاط تجاري */
@@ -38,7 +40,8 @@ export const RESERVED_PATHS = new Set([
   'terms', 'privacy', 'about', 'faq', 'contact',
   'login', 'register', 'dashboard', 'admin', 'user', 'track', 'api', 'souq', 'platform',
   'menu-qr', 'online-store-syria', 'pricing', 'restaurant-online-ordering', 'cafe-menu',
-  'clothing-store', 'electronics-store', 'beauty-store', 'pharmacy-online', 'grocery-online'
+  'clothing-store', 'electronics-store', 'beauty-store', 'pharmacy-online', 'grocery-online',
+  'guides'
 ]);
 
 export const isReservedSubdomain = (subdomain: string): boolean =>

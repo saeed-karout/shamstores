@@ -94,6 +94,8 @@ const HomePage = lazy(() => import('./pages/HomePage'));
 const PlatformPage = lazy(() => import('./pages/PlatformPage'));
 // صفحات الهبوط للكلمات المهمة — مساراتها في content/landing.json
 const LandingPage = lazy(() => import('./pages/LandingPage'));
+// الأدلّة — content/guides
+const GuidesPage = lazy(() => import('./pages/GuidesPage'));
 const PublicMenu = lazy(() => import('./pages/PublicMenu'));
 const PublicStorefrontRoute = lazy(() => import('./components/PublicStorefrontRoute'));
 const PublicShoppingPage = lazy(() => import('./pages/PublicShoppingPage'));
@@ -285,6 +287,8 @@ const MainApp: React.FC = () => {
         <Route path="/beauty-store" element={<LandingPage />} />
         <Route path="/pharmacy-online" element={<LandingPage />} />
         <Route path="/grocery-online" element={<LandingPage />} />
+        <Route path="/guides" element={<GuidesPage />} />
+        <Route path="/guides/:slug" element={<GuidesPage />} />
         <Route path="/souq" element={<SouqPage />} />
         <Route path="/souq/:gov" element={<SouqPage />} />
         <Route path="/delivery/login" element={<DeliveryLogin />} />

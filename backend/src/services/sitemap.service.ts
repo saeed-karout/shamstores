@@ -46,6 +46,14 @@ export const STATIC_PAGES: Array<{ path: string; priority: string; changefreq: s
   { path: '/privacy', priority: '0.3', changefreq: 'yearly' }
 ];
 
+/**
+ * الأدلّة المنشورة — frontend/src/content/guides. **المسوّدة لا تُدرج** (هي
+ * noindex على الحافّة). حين يُنشر دليل (draft: false) يُضاف هنا بتاريخ
+ * `updated` نفسه؛ اختبار backend/tests/landingContent.test.ts يتأكد من التطابق.
+ * و/guides نفسها تدخل الخريطة مع أوّل دليلٍ منشور، فقبله هي فهرسٌ فارغ.
+ */
+export const GUIDE_PAGES: Array<{ slug: string; updated: string }> = [];
+
 /** الحد الأقصى لروابط ملف واحد في معيار sitemap هو ٥٠ ألفاً */
 const MAX_URLS = 45000;
 
@@ -73,6 +81,13 @@ export const buildSitemap = async (): Promise<string> => {
   const entries: string[] = STATIC_PAGES.map(({ path, priority, changefreq }) =>
     urlEntry(`${SITE}${path}`, null, changefreq, priority)
   );
+  if (GUIDE_PAGES.length) {
+    const newest = GUIDE_PAGES.map((g) => g.updated).sort().pop();
+    entries.push(urlEntry(`${SITE}/guides`, newest ? new Date(newest) : null, 'weekly', '0.7'));
+    for (const g of GUIDE_PAGES) {
+      entries.push(urlEntry(`${SITE}/guides/${g.slug}`, new Date(g.updated), 'monthly', '0.7'));
+    }
+  }
 
   try {
     const businessSelect = {
