@@ -378,3 +378,17 @@ a.sp-channel:hover { border-color: var(--ss-forest-400); }
 .lp-related { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
 .lp-related a { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 14px 16px; border: 1px solid var(--ss-line); border-radius: 12px; color: var(--ss-ink); font-weight: 700; text-decoration: none; background: var(--dk-card, var(--ss-white)); }
 .lp-related a:hover { border-color: var(--dk-accent, var(--ss-forest-900)); }
+
+/* ==================== الأدلّة — pages/GuidesPage.tsx ==================== */
+.gd-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 18px; margin-top: 14px; font-size: 14px; color: var(--ss-muted); }
+.gd-trail a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.gd-trail a:hover { color: var(--dk-accent, var(--ss-forest-900)); }
+.gd-article { max-width: 860px; }
+.gd-lead { font-size: 17.5px; padding-top: 36px; }
+.gd-article .sp-feat-section { padding: 34px 0; }
+.gd-cta { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; color: var(--dk-accent, var(--ss-forest-900)); text-decoration: underline; text-underline-offset: 4px; }
+.gd-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+.gd-cards a { display: flex; flex-direction: column; gap: 8px; height: 100%; padding: 18px; border: 1px solid var(--ss-line); border-radius: 14px; background: var(--dk-card, var(--ss-white)); color: var(--ss-ink); text-decoration: none; }
+.gd-cards a:hover { border-color: var(--dk-accent, var(--ss-forest-900)); }
+.gd-cards strong { font-size: 16.5px; font-weight: 800; line-height: 1.6; }
+.gd-cards span { font-size: 14px; line-height: 1.85; color: var(--ss-muted); }

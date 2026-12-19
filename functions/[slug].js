@@ -39,7 +39,9 @@ const RESERVED = new Set([
   'forgot-password', 'help', 'reservations', 'verification', 'souq',
   // صفحات الهبوط — frontend/src/content/landing.json
   'menu-qr', 'online-store-syria', 'pricing', 'restaurant-online-ordering', 'cafe-menu',
-  'clothing-store', 'electronics-store', 'beauty-store', 'pharmacy-online', 'grocery-online'
+  'clothing-store', 'electronics-store', 'beauty-store', 'pharmacy-online', 'grocery-online',
+  // قسم الأدلّة — frontend/src/content/guides (و/guides/<slug> من جزأين لا يمرّ من هنا)
+  'guides'
 ]);
 
 export async function onRequestGet(context) {
