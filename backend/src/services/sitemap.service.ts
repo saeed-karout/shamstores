@@ -57,7 +57,14 @@ export const STATIC_PAGES: Array<{ path: string; priority: string; changefreq: s
  * `updated` نفسه؛ اختبار backend/tests/landingContent.test.ts يتأكد من التطابق.
  * و/guides نفسها تدخل الخريطة مع أوّل دليلٍ منشور، فقبله هي فهرسٌ فارغ.
  */
-export const GUIDE_PAGES: Array<{ slug: string; updated: string }> = [];
+export const GUIDE_PAGES: Array<{ slug: string; updated: string }> = [
+  { slug: 'how-to-create-online-store-syria', updated: '2026-12-22' },
+  { slug: 'how-to-make-qr-menu', updated: '2026-12-22' },
+  { slug: 'online-payment-syria', updated: '2026-12-22' },
+  { slug: 'usd-pricing-syp-sales', updated: '2026-12-22' },
+  { slug: 'delivery-fees-syria', updated: '2026-12-22' },
+  { slug: 'whatsapp-vs-online-store', updated: '2026-12-22' }
+];
 
 /** الحد الأقصى لروابط ملف واحد في معيار sitemap هو ٥٠ ألفاً */
 const MAX_URLS = 45000;
