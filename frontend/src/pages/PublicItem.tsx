@@ -318,6 +318,8 @@ const PublicItem: React.FC = () => {
                   onClick={() => setIsFavorite(!isFavorite)}
                   style={{ padding: 8, background: 'transparent', border: 'none', cursor: 'pointer', borderRadius: '50%' }}
                   title="المفضلة"
+                  aria-label={isFavorite ? 'إزالة من المفضلة' : 'إضافة إلى المفضلة'}
+                  aria-pressed={isFavorite}
                 >
                   {isFavorite ? (
                     <IoHeart style={{ color: C.red, fontSize: 22 }} />
@@ -332,6 +334,7 @@ const PublicItem: React.FC = () => {
                   onClick={() => setShowShareModal(true)}
                   style={{ padding: 8, background: 'transparent', border: 'none', cursor: 'pointer', borderRadius: '50%' }}
                   title="مشاركة"
+                  aria-label="مشاركة"
                 >
                   <IoShare style={{ fontSize: 22, color: C.muted }} />
                 </motion.button>
