@@ -70,8 +70,7 @@
          الأرقام هنا حقيقية — الخطة المجانية موجودة فعلاً. لا تُضَف تقييمات
          ولا أعداد مستخدمين مُختلقة: البيانات المنظَّمة الكاذبة تُسقط الموقع
          من نتائج البحث المنسّقة، ولا تُصلَح بسهولة بعد ذلك.
-         TODO: sameAs في Organization بروابط الحسابات الرسمية حين تُعرف
-         (وفي SOCIAL_PROFILES في functions/_platformSeo.js). -->
+         sameAs والهاتف من src/content/social.json: عدّلهما معاً. -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -88,6 +87,18 @@
               "@type": "Country",
               "name": "سوريا",
               "alternateName": "الجمهورية العربية السورية"
+            },
+            "sameAs": [
+              "https://www.facebook.com/Shamstores",
+              "https://www.instagram.com/shamstores.sy",
+              "https://www.threads.com/@shamstores.sy"
+            ],
+            "contactPoint": {
+              "@type": "ContactPoint",
+              "contactType": "customer support",
+              "telephone": "+963957608833",
+              "url": "https://shamstores.com/contact",
+              "availableLanguage": ["ar", "en"]
             }
           },
           {

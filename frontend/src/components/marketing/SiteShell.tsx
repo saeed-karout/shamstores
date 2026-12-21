@@ -8,6 +8,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { IoMenu, IoClose, IoArrowBack, IoGrid } from 'react-icons/io5';
+import SocialLinks from './SocialLinks';
 import solutions from '@/content/solutions.json';
 import { hasPublishedGuides } from '@/content/guides/links.js';
 import '@/styles/brand.css';
@@ -110,6 +111,7 @@ export const SiteFooter: React.FC = () => (
         <div className="ss-footer-brand">
           <BrandLogo tone="light" />
           <p style={{ maxWidth: 360, lineHeight: 1.9 }}>منصة متكاملة للتجارة الإلكترونية والمطاعم — صُمّمت للسوق السوري.</p>
+          <SocialLinks />
         </div>
         <div>
           <h4>المنتج</h4>

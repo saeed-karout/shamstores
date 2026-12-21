@@ -22,6 +22,7 @@ import {
 import type { IconType } from 'react-icons';
 import { useAuth } from '@/hooks/useAuth';
 import { usePublicPlans } from '@/hooks/usePublicPlans';
+import SocialLinks from '@/components/marketing/SocialLinks';
 import solutions from '@/content/solutions.json';
 import { hasPublishedGuides } from '@/content/guides/links.js';
 import '@/styles/brand.css';
@@ -615,6 +616,7 @@ const HomePage: React.FC = () => {
             <div className="ss-footer-brand">
               <BrandLogo tone="light" />
               <p style={{ maxWidth: 360, lineHeight: 1.9 }}>منصة متكاملة للتجارة الإلكترونية والمطاعم — صُمّمت للسوق السوري.</p>
+              <SocialLinks />
             </div>
             <div>
               <h4>المنتج</h4>

@@ -113,6 +113,7 @@ const render = async (path) => {
 
 // ---------- الفحوص ----------
 
+const social = JSON.parse(readFileSync(join(ROOT, 'frontend/src/content/social.json'), 'utf8'));
 const landing = JSON.parse(readFileSync(join(ROOT, 'frontend/src/content/landing.json'), 'utf8'));
 // العبارة التي يجب أن يحملها H1، والحدّ الأدنى لكلمات النصّ المحقون
 const TARGETS = {
@@ -179,6 +180,11 @@ for (const c of CASES) {
   } catch (e) {
     check(false, `JSON-LD parses: ${e.message}`);
   }
+  const org = ld.flatMap((j) => JSON.parse(j)['@graph'] || []).find((n) => n['@type'] === 'Organization');
+  check(
+    JSON.stringify(org?.sameAs) === JSON.stringify(social.profiles.map((p) => p.href)) && org?.contactPoint?.telephone === social.whatsapp.phone,
+    'Organization has the official profiles and phone'
+  );
   if (c.path !== '/') check(types.includes('BreadcrumbList'), 'BreadcrumbList');
   if (c.faq) check(types.includes('FAQPage'), 'FAQPage');
   if (c.guide) {

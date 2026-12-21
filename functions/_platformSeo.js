@@ -24,16 +24,17 @@ import landing from '../frontend/src/content/landing.json';
 import governorates from '../frontend/src/content/governorates.json';
 // «حلول حسب نوع نشاطك» — القائمة نفسها في الرئيسية وتذييل الموقع
 import solutions from '../frontend/src/content/solutions.json';
+// الحسابات الرسمية — في تذييل الموقع أيضاً (SocialLinks.tsx)
+import social from '../frontend/src/content/social.json';
 // الأدلّة — content/guides، والمسوّدة noindex وخارج كل قائمة (انظر index.js هناك)
 import { GUIDES_META, guideBySlug, publishedGuides } from '../frontend/src/content/guides/index.js';
 import { guideLinks, relatedLinks } from '../frontend/src/content/guides/links.js';
 
 const SITE = 'https://shamstores.com';
 
-// TODO: روابط حسابات شام ستورز الرسمية (فيسبوك، إنستغرام، تيليغرام…). لا
-// رابط لها في المستودع، فلا تُخمَّن. حين تُعرف تُكتب هنا، وفي `sameAs` داخل
-// Organization في frontend/index.html (الصفحات غير الرئيسية تقرأ ذاك).
-const SOCIAL_PROFILES = [];
+// `sameAs` نفسها مكتوبة في Organization في frontend/index.html (الصفحات غير
+// الرئيسية تقرأ ذاك)؛ scripts/check-platform-seo.mjs يتأكد من التطابق.
+const SOCIAL_PROFILES = social.profiles.map((p) => p.href);
 
 const PAGES = {
   '/': {
@@ -244,7 +245,7 @@ export const faqGroups = () => [
 const FEATURES = new Map(platform.sections.flatMap((s) => s.features.map((f) => [f.name, f])));
 
 // «الأدلّة» تظهر في التنقّل حين يُنشر أوّل دليل — قبلها الفهرس فارغ وnoindex
-const NAV = `<p style="margin-top:34px"><a href="/" style="${LINK}">الرئيسية</a> · <a href="/platform" style="${LINK}">كل الميزات</a> · <a href="/pricing" style="${LINK}">الأسعار</a> · <a href="/menu-qr" style="${LINK}">منيو QR للمطاعم</a> · <a href="/online-store-syria" style="${LINK}">متجر إلكتروني في سوريا</a> · <a href="/souq" style="${LINK}">سوق شام ستورز</a>${publishedGuides.length ? ` · <a href="/guides" style="${LINK}">الأدلة</a>` : ''} · <a href="/faq" style="${LINK}">الأسئلة الشائعة</a> · <a href="/about" style="${LINK}">من نحن</a> · <a href="/contact" style="${LINK}">تواصل معنا</a></p>`;
+const NAV = `<p style="margin-top:34px"><a href="/" style="${LINK}">الرئيسية</a> · <a href="/platform" style="${LINK}">كل الميزات</a> · <a href="/pricing" style="${LINK}">الأسعار</a> · <a href="/menu-qr" style="${LINK}">منيو QR للمطاعم</a> · <a href="/online-store-syria" style="${LINK}">متجر إلكتروني في سوريا</a> · <a href="/souq" style="${LINK}">سوق شام ستورز</a>${publishedGuides.length ? ` · <a href="/guides" style="${LINK}">الأدلة</a>` : ''} · <a href="/faq" style="${LINK}">الأسئلة الشائعة</a> · <a href="/about" style="${LINK}">من نحن</a> · <a href="/contact" style="${LINK}">تواصل معنا</a></p><p>${[...social.profiles, { name: 'واتساب', href: social.whatsapp.href }].map((p) => `<a href="${p.href}" style="${LINK}">شام ستورز على ${p.name}</a>`).join(' · ')}</p>`;
 
 const heading1 = (text) => `<h1 style="font-size:clamp(26px,5vw,42px);line-height:1.4;margin:0 0 14px">${escapeHtml(text)}</h1>`;
 const wrap = (parts) => `<main style="${SHELL}"><div style="max-width:820px;margin:0 auto">${parts.join('')}</div></main>`;
@@ -565,10 +566,11 @@ const buildGraph = (path, plans, launch) => {
         logo: `${SITE}/images/logo-width1.png`,
         description: platform.summary,
         areaServed: { '@type': 'Country', name: 'سوريا' },
-        ...(SOCIAL_PROFILES.length ? { sameAs: SOCIAL_PROFILES } : {}),
+        sameAs: SOCIAL_PROFILES,
         contactPoint: {
           '@type': 'ContactPoint',
           contactType: 'customer support',
+          telephone: social.whatsapp.phone,
           url: `${SITE}/contact`,
           availableLanguage: ['ar', 'en']
         }
@@ -767,6 +769,8 @@ export const buildLlmsText = (plans, addons, launch = false) => {
     `- [الأسئلة الشائعة](${SITE}/faq)`,
     `- [إنشاء حساب](${SITE}/register)`,
     `- [تواصل معنا](${SITE}/contact)`,
+    ...social.profiles.map((p) => `- [شام ستورز على ${p.name}](${p.href})`),
+    `- [واتساب ${social.whatsapp.phone}](${social.whatsapp.href})`,
     `- [خريطة الموقع](${SITE}/sitemap.xml)`,
     '',
     '## ملاحظات للاقتباس',

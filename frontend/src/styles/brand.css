@@ -899,6 +899,33 @@
   }
 }
 
+/* حسابات المنصّة الرسمية تحت الشعار */
+.ss-footer .ss-footer-brand .ss-social {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 10px;
+}
+
+.ss-footer .ss-footer-brand .ss-social a {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  font-size: 20px;
+  color: inherit;
+  border: 1px solid rgba(205, 239, 124, 0.22);
+  transition: color 0.2s, border-color 0.2s;
+}
+
+.ss-footer .ss-footer-brand .ss-social a:hover,
+.ss-footer .ss-footer-brand .ss-social a:focus-visible {
+  color: #cdef7c;
+  border-color: #cdef7c;
+}
+
 /* ===== «حلول حسب نوع نشاطك» في الرئيسية ===== */
 .ss-kinds {
   margin-top: 40px;
