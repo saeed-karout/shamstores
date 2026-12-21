@@ -19,7 +19,6 @@ Disallow: /dashboard$
 Disallow: /delivery/
 Disallow: /driver/
 Disallow: /staff/
-Disallow: /api/
 Disallow: /track/
 Disallow: /orders/
 Disallow: /*/table/

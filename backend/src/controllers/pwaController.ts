@@ -346,7 +346,7 @@ export const getStoreIcon = async (req: Request, res: Response): Promise<void> =
  * النطاق نفسه، وكان يردّ صفحة HTML. فكان يعرض أيقونة المنصّة لكل متجر.
  *
  * الحافّة تخدمها على `/favicon.ico` و`/favicon-48.png` … من نطاق المتجر
- * نفسه، لأن `/api/` محظورٌ في robots.txt فلا يجلبها الزاحف من هنا مباشرةً.
+ * نفسه، لأن ردود `/api/` تحمل ترويسة noindex (انظر الـ Worker).
  */
 export const getStoreFavicon = async (req: Request, res: Response): Promise<void> => {
   try {

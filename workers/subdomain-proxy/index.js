@@ -59,7 +59,7 @@ const STOREFRONT_PATH = /^\/(?:$|product\/([^/]+)\/?$|item\/([^/]+)\/?$|table\/[
  * `/apple-touch-icon.png`.
  *
  * **لماذا على نطاق المتجر:** جوجل يقرأ أيقونة النتيجة من صفحة المتجر
- * الرئيسية ويجلبها بزاحفه، و`/api/` محظور عليه في robots.txt. وحين يفشل
+ * الرئيسية ويجلبها بزاحفه، و`/api/` يردّ بترويسة noindex. وحين يفشل
  * يرجع إلى `/favicon.ico` — وكان يردّ صفحة HTML فيضع أيقونة المنصّة.
  */
 const FAVICON_PATH = /^\/(?:favicon\.ico|favicon-(48|96|144|192)\.png|apple-touch-icon(?:-precomposed)?\.png)$/;
@@ -148,6 +148,21 @@ const withStorefrontSeo = async (request, response, hostname, ctx, env) => {
   }
 };
 
+/**
+ * ردود الـ API تُجلب ولا تُفهرس.
+ *
+ * كان `/api/` محظوراً في robots.txt، فلا يستطيع جوجل جلب بيانات المتجر وهو
+ * يرسم الصفحة: يرى «لا يمكن الوصول إلى المتجر» بدل المنتجات، ويضع نصّ الخطأ
+ * في نتيجة البحث. فالمنع هنا بالترويسة: تمنع ظهور JSON في النتائج ولا تمنع
+ * الرسم. ردّ ترقية WebSocket (101) لا يُعاد بناؤه.
+ */
+const noindexApi = (response, pathname) => {
+  if (!pathname.startsWith('/api') || response.status === 101) return response;
+  const out = new Response(response.body, response);
+  out.headers.set('x-robots-tag', 'noindex');
+  return out;
+};
+
 const route = async (request, env, ctx) => {
   const url = new URL(request.url);
   const { hostname, pathname } = url;
@@ -176,14 +191,15 @@ const route = async (request, env, ctx) => {
   ) {
     // القراءات العامّة وحدها تُخدَم من الحافّة — القائمة في edge-cache.js
     if (isCacheable(request, url)) {
-      return withEdgeCache(request, url, {
+      const cached = await withEdgeCache(request, url, {
         appDomain: APP_DOMAIN,
         ctx,
         cache: caches.default,
         fetchOrigin: () => proxyTo(request, API_HOST)
       });
+      return noindexApi(cached, pathname);
     }
-    return proxyTo(request, API_HOST);
+    return noindexApi(await proxyTo(request, API_HOST), pathname);
   }
 
   // 2) النطاق الرئيسي و www: كل ما تبقّى إلى الأصل كما هو.

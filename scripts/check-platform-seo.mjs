@@ -315,5 +315,9 @@ check(home.includes('href="/guides"') === publishedGuides.length > 0, 'home link
 
 for (const [title, paths] of titles) check(paths.length === 1, `title unique: ${title.slice(0, 40)}… ${paths.join(', ')}`);
 
+// جوجل يرسم الصفحة بالـ API: حظره يجعل كل متجرٍ «لا يمكن الوصول إلى المتجر»
+const robotsTxt = readFileSync(join(ROOT, 'frontend/public/robots.txt'), 'utf8');
+check(!/^Disallow:\s*\/(api|assets)/m.test(robotsTxt), 'robots.txt lets crawlers fetch the API and assets');
+
 console.log(failed ? `\n${failed} check(s) failed` : '\nall checks passed');
 process.exit(failed ? 1 : 0);
