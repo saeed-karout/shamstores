@@ -1287,6 +1287,7 @@ const StorePublicMenu: React.FC<StorePublicMenuProps> = ({
             textColor={store.textColor}
             mutedColor={store.mutedColor}
             accentColor={store.accentColor}
+            showPlatformLink={!!store.showPlatformBadge}
           />
         }
       >

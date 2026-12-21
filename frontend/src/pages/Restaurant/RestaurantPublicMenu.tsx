@@ -933,6 +933,7 @@ const RestaurantPublicMenu: React.FC<RestaurantPublicMenuProps> = ({
             textColor={restaurant.textColor}
             mutedColor={restaurant.mutedColor}
             accentColor={restaurant.accentColor}
+            showPlatformLink={!!restaurant.showPlatformBadge}
           />
         }
       >

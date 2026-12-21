@@ -362,6 +362,8 @@ const EN: Record<string, string> = {
   'بيانات غير صالحة': 'Invalid data',
 
   // ---------- التذييل ----------
+  'مدعوم من شام ستورز: منيو إلكتروني QR للمطاعم': 'Powered by ShamStores: QR menus for restaurants',
+  'مدعوم من شام ستورز: متجر إلكتروني في سوريا': 'Powered by ShamStores: online stores in Syria',
   'القائمة': 'Menu',
   'الطلبات': 'Orders',
   'تواصل معنا': 'Contact us',

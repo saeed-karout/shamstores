@@ -16,6 +16,7 @@ import { IoArrowBack, IoChevronDown } from 'react-icons/io5';
 import SiteShell, { PageHero, SiteCta } from '@/components/marketing/SiteShell';
 import governorates from '@/content/governorates.json';
 import { GUIDES_META, guideBySlug, publishedGuides } from '@/content/guides/index.js';
+import { relatedLinks } from '@/content/guides/links.js';
 import NotFoundPage from './NotFoundPage';
 
 interface GuideSection {
@@ -55,8 +56,8 @@ const Trail: React.FC<{ items: Array<[string | null, string]> }> = ({ items }) =
   </nav>
 );
 
-/** بطاقات الأدلّة المنشورة — في الفهرس، وتحت صفحات الهبوط («أدلة تشرح المزيد») */
-export const GuideCards: React.FC<{ guides: Guide[] }> = ({ guides }) => (
+/** بطاقات الأدلّة المنشورة في الفهرس */
+const GuideCards: React.FC<{ guides: Guide[] }> = ({ guides }) => (
   <ul className="gd-cards">
     {guides.map((g) => (
       <li key={g.slug}>
@@ -152,7 +153,7 @@ const GuideArticle: React.FC<{ guide: Guide }> = ({ guide }) => (
       <div className="ss-container">
         <h2 id="guide-related" className="sp-h2">اقرأ أيضاً</h2>
         <ul className="lp-related">
-          {guide.related.map((r) => (
+          {relatedLinks(guide).map((r) => (
             <li key={r.href}><Link to={r.href}>{r.label} <IoArrowBack aria-hidden /></Link></li>
           ))}
         </ul>

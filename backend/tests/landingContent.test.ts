@@ -27,10 +27,19 @@ test('landing page names cannot be taken by a business', () => {
   }
 });
 
-test('every landing page is in the sitemap', () => {
-  const inSitemap = new Set(STATIC_PAGES.map((p) => p.path));
-  for (const path of Object.keys(content('landing.json').pages)) {
+test('every landing page is in the sitemap, with its updated date', () => {
+  const inSitemap = new Map(STATIC_PAGES.map((p) => [p.path, p.updated]));
+  for (const [path, page] of Object.entries<any>(content('landing.json').pages)) {
     assert.ok(inSitemap.has(path), `${path} missing from STATIC_PAGES`);
+    assert.equal(inSitemap.get(path), page.updated, `${path}: updated differs from landing.json`);
+  }
+});
+
+test('sitemap dates are real dates, never in the future', () => {
+  for (const { path, updated } of STATIC_PAGES) {
+    if (path === '/souq') continue;
+    assert.match(updated || '', /^\d{4}-\d{2}-\d{2}$/, `${path}: updated`);
+    assert.ok(new Date(updated!).getTime() <= Date.now(), `${path}: updated is in the future`);
   }
 });
 
@@ -53,6 +62,16 @@ test('sitemap lists exactly the published guides, with their updated date', () =
     .map((g) => [g.slug, g.updated])
     .sort();
   assert.deepEqual(GUIDE_PAGES.map((g) => [g.slug, g.updated]).sort(), published);
+});
+
+// روابط الأدلّة في التذييل وصفحات الهبوط تُقرأ من _links.json لا من نصوص الأدلة
+test('guide links match the guide files', () => {
+  const files = guideFiles()
+    .filter((g) => !g.placeholder)
+    .map((g) => ({ slug: g.slug, h1: g.h1, draft: g.draft }))
+    .sort((a, b) => a.slug.localeCompare(b.slug));
+  const links = [...content('guides/_links.json')].sort((a, b) => a.slug.localeCompare(b.slug));
+  assert.deepEqual(links, files);
 });
 
 test('guide files have a slug matching their name and the required fields', () => {
