@@ -7,6 +7,7 @@ import emailService from '../services/emailService';
 import { runAllAutomations } from '../services/automation.service';
 import { pruneEvents } from '../services/storefrontEvents.service';
 import { sweepStockAlerts } from '../services/stockAlert.service';
+import { stockWriteCount } from '../services/prisma';
 
 /**
  * تشغيل جميع المهام المجدولة
@@ -18,10 +19,17 @@ export const startSchedulers = () => {
    * المسارات الرئيسية تُبلغ فوراً، وهذا يلتقط ما عداها: استيرادٌ بملفّ،
    * ومرتجعٌ أعاد كميّة، وإلغاء طلب. ربع ساعة تكفي — لا أحد ينتظر إشعار
    * عودة منتجٍ بالثانية.
+   *
+   * ولا مسح إن لم يتغيّر منتجٌ منذ المرّة السابقة: كل إيقاظٍ لقاعدةٍ نائمة
+   * يستهلك دقائق من حصّتها. ورأس الساعة يمسح دائماً، فالقاعدة مستيقظة فيه.
    */
+  let sweptAt = -1;
   cron.schedule('*/15 * * * *', async () => {
+    const writes = stockWriteCount();
+    if (writes === sweptAt && new Date().getMinutes() !== 0) return;
     try {
       const sent = await sweepStockAlerts();
+      sweptAt = writes;
       if (sent > 0) console.log(`🔔 أُبلغ ${sent} منتظراً بعودة منتجات`);
     } catch (error) {
       console.error('❌ فشل مسح طلبات «أعلمني»:', error);
@@ -37,8 +45,10 @@ export const startSchedulers = () => {
    * **وساعةً لا يوماً:** الدورة اليومية كانت ستجعل تذكير السلّة يصل بعد
    * أربعٍ وعشرين ساعة مهما ضبط التاجر «بعد ساعتين» — أي وعدٌ في الواجهة
    * لا يفي به المحرّك.
+   *
+   * وعند الدقيقة الأولى لا السابعة: تلحق بمهامّ رأس الساعة قبل أن تنام القاعدة.
    */
-  cron.schedule('7 * * * *', async () => {
+  cron.schedule('1 * * * *', async () => {
     try {
       const summary = await runAllAutomations();
       if (summary.sent > 0 || summary.businesses > 0) {

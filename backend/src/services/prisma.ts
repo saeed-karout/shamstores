@@ -6,12 +6,24 @@ import { PrismaClient } from '@prisma/client';
 import { withStableOrder } from '../utils/stableOrder';
 import { createIdleDisconnect } from '../utils/idleDisconnect';
 
+// عدّاد ما قد يعيد منتجاً إلى التوفّر: مسح «أعلمني» يسأله قبل أن يوقظ القاعدة
+const READS = /^(find|count|aggregate|groupBy|\$queryRaw)/;
+let stockWrites = 0;
+export const stockWriteCount = (): number => stockWrites;
+
 const prismaClientSingleton = (): PrismaClient => {
   const list = ({ model, args, query }: any) => query(withStableOrder(model, args, true));
   const single = ({ model, args, query }: any) => query(withStableOrder(model, args, false));
   // النوع يبقى `PrismaClient`: الإضافة تغيّر الترتيب وحده لا شكل النتائج
   const client = new PrismaClient().$extends({
     query: {
+      $allOperations: async ({ model, operation, args, query }: any) => {
+        const result = await query(args);
+        if ((!model || model === 'Product' || model === 'StockAlert') && !READS.test(operation)) {
+          stockWrites += 1;
+        }
+        return result;
+      },
       $allModels: {
         findMany: list,
         findFirst: list,
