@@ -1192,7 +1192,10 @@ const PublicProduct: React.FC<PublicProductProps> = ({ storeData: propStoreData,
               </button>
 
               <button
+                type="button"
                 onClick={() => setIsFavorited(!isFavorited)}
+                aria-label={t(isFavorited ? 'إزالة من المفضلة' : 'إضافة إلى المفضلة')}
+                aria-pressed={isFavorited}
                 style={{ padding: '12px 16px', borderRadius: 12, border: `1px solid ${C.border}`, background: C.surf, cursor: 'pointer' }}
               >
                 {isFavorited ? (
