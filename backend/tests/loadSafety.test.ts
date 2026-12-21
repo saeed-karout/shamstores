@@ -3,6 +3,7 @@ import test from 'node:test';
 import express from 'express';
 import type { AddressInfo } from 'node:net';
 import prisma from '../src/services/prisma';
+import { withStableOrder } from '../src/utils/stableOrder';
 import { recordEvents, flushEvents } from '../src/services/storefrontEvents.service';
 import { isAcceptingOrders, recordOrderFailure, recordOrderSuccess } from '../src/services/orderHealth.service';
 import { generalLimiter, publicOrderAddressLimiter, publicOrderLimiter } from '../src/middleware/security';
@@ -82,4 +83,22 @@ test('حدود الطلبات: شبكةٌ مشتركة لا تُحظر، وال�
   } finally {
     server.close();
   }
+});
+
+test('الترتيب ثابت: المعرّف فاصلٌ أخير في القوائم المباشرة والمتداخلة', () => {
+  const args = {
+    where: { slug: 'x' },
+    include: { categories: true, products: { orderBy: { createdAt: 'desc' }, include: { category: true } }, plan: true }
+  };
+  const before = JSON.stringify(args);
+  const result = withStableOrder('Store', args, false);
+  assert.equal(JSON.stringify(args), before);
+  assert.equal(result.orderBy, undefined);
+  assert.deepEqual(result.include.categories, { orderBy: [{ id: 'asc' }] });
+  assert.deepEqual(result.include.products.orderBy, [{ createdAt: 'desc' }, { id: 'asc' }]);
+  assert.equal(result.include.products.include.category, true);
+  assert.equal(result.include.plan, true);
+  assert.deepEqual(withStableOrder('Product', { orderBy: { id: 'desc' } }, true).orderBy, [{ id: 'desc' }]);
+  assert.equal(withStableOrder('Notification', { distinct: ['entityId'] }, true).orderBy, undefined);
+  assert.deepEqual(withStableOrder('Feature', undefined, true).orderBy, [{ code: 'asc' }]);
 });
