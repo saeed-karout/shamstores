@@ -22,28 +22,33 @@ const SITE = 'https://shamstores.com';
  *
  * لا صفحات دخولٍ ولا تسجيل: نماذج بلا محتوى يُبحث عنه، يعدّها الزاحف
  * رقيقةً فتُنقص ثقته بالخريطة كلها. وكانت `/user/login` بعنوان المنصّة العامّ.
+ *
+ * `updated` تاريخٌ ثابت يتغيّر مع المحتوى لا مع النشر: تاريخٌ يتجدّد بلا تغيير
+ * يجعل جوجل يتجاهل lastmod كلّه. صفحات الهبوط تطابق `updated` في landing.json
+ * (اختبار landingContent.test.ts)، والبقيّة تُحدَّث هنا حين يتغيّر نصّها.
+ * `/souq` بلا تاريخ: محتواها يتغيّر يومياً.
  */
-export const STATIC_PAGES: Array<{ path: string; priority: string; changefreq: string }> = [
-  { path: '/', priority: '1.0', changefreq: 'weekly' },
-  { path: '/platform', priority: '0.9', changefreq: 'monthly' },
+export const STATIC_PAGES: Array<{ path: string; priority: string; changefreq: string; updated?: string }> = [
+  { path: '/', priority: '1.0', changefreq: 'weekly', updated: '2026-12-21' },
+  { path: '/platform', priority: '0.9', changefreq: 'monthly', updated: '2026-12-17' },
   // صفحات الهبوط للكلمات المهمة — frontend/src/content/landing.json
-  { path: '/menu-qr', priority: '0.9', changefreq: 'monthly' },
-  { path: '/online-store-syria', priority: '0.9', changefreq: 'monthly' },
-  { path: '/pricing', priority: '0.8', changefreq: 'monthly' },
-  { path: '/restaurant-online-ordering', priority: '0.8', changefreq: 'monthly' },
-  { path: '/cafe-menu', priority: '0.7', changefreq: 'monthly' },
-  { path: '/clothing-store', priority: '0.7', changefreq: 'monthly' },
-  { path: '/electronics-store', priority: '0.7', changefreq: 'monthly' },
-  { path: '/beauty-store', priority: '0.7', changefreq: 'monthly' },
-  { path: '/pharmacy-online', priority: '0.7', changefreq: 'monthly' },
-  { path: '/grocery-online', priority: '0.7', changefreq: 'monthly' },
+  { path: '/menu-qr', priority: '0.9', changefreq: 'monthly', updated: '2026-12-19' },
+  { path: '/online-store-syria', priority: '0.9', changefreq: 'monthly', updated: '2026-12-19' },
+  { path: '/pricing', priority: '0.8', changefreq: 'monthly', updated: '2026-12-19' },
+  { path: '/restaurant-online-ordering', priority: '0.8', changefreq: 'monthly', updated: '2026-12-19' },
+  { path: '/cafe-menu', priority: '0.7', changefreq: 'monthly', updated: '2026-12-19' },
+  { path: '/clothing-store', priority: '0.7', changefreq: 'monthly', updated: '2026-12-19' },
+  { path: '/electronics-store', priority: '0.7', changefreq: 'monthly', updated: '2026-12-19' },
+  { path: '/beauty-store', priority: '0.7', changefreq: 'monthly', updated: '2026-12-19' },
+  { path: '/pharmacy-online', priority: '0.7', changefreq: 'monthly', updated: '2026-12-19' },
+  { path: '/grocery-online', priority: '0.7', changefreq: 'monthly', updated: '2026-12-19' },
   // «سوق شام ستورز» — الصفحة العامّة الوحيدة التي تتغيّر يومياً على نطاق المنصّة
   { path: '/souq', priority: '0.9', changefreq: 'daily' },
-  { path: '/about', priority: '0.6', changefreq: 'monthly' },
-  { path: '/contact', priority: '0.6', changefreq: 'monthly' },
-  { path: '/faq', priority: '0.6', changefreq: 'monthly' },
-  { path: '/terms', priority: '0.3', changefreq: 'yearly' },
-  { path: '/privacy', priority: '0.3', changefreq: 'yearly' }
+  { path: '/about', priority: '0.6', changefreq: 'monthly', updated: '2026-12-18' },
+  { path: '/contact', priority: '0.6', changefreq: 'monthly', updated: '2026-12-18' },
+  { path: '/faq', priority: '0.6', changefreq: 'monthly', updated: '2026-12-18' },
+  { path: '/terms', priority: '0.3', changefreq: 'yearly', updated: '2026-12-18' },
+  { path: '/privacy', priority: '0.3', changefreq: 'yearly', updated: '2026-12-18' }
 ];
 
 /**
@@ -78,8 +83,8 @@ const urlEntry = (loc: string, lastmod?: Date | null, changefreq = 'weekly', pri
     .join('\n');
 
 export const buildSitemap = async (): Promise<string> => {
-  const entries: string[] = STATIC_PAGES.map(({ path, priority, changefreq }) =>
-    urlEntry(`${SITE}${path}`, null, changefreq, priority)
+  const entries: string[] = STATIC_PAGES.map(({ path, priority, changefreq, updated }) =>
+    urlEntry(`${SITE}${path}`, updated ? new Date(updated) : null, changefreq, priority)
   );
   if (GUIDE_PAGES.length) {
     const newest = GUIDE_PAGES.map((g) => g.updated).sort().pop();

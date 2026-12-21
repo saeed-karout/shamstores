@@ -9,6 +9,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { IoMenu, IoClose, IoArrowBack, IoGrid } from 'react-icons/io5';
 import solutions from '@/content/solutions.json';
+import { hasPublishedGuides } from '@/content/guides/links.js';
 import '@/styles/brand.css';
 import '@/styles/site.css';
 import '@/styles/dark-site.css';
@@ -134,6 +135,7 @@ export const SiteFooter: React.FC = () => (
           <ul>
             <li><Link to="/contact">تواصل معنا</Link></li>
             <li><Link to="/faq">الأسئلة الشائعة</Link></li>
+            {hasPublishedGuides && <li><Link to="/guides">الأدلة</Link></li>}
             <li><Link to="/about">من نحن</Link></li>
           </ul>
         </div>

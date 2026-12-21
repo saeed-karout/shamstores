@@ -26,8 +26,14 @@ import governorates from '../frontend/src/content/governorates.json';
 import solutions from '../frontend/src/content/solutions.json';
 // الأدلّة — content/guides، والمسوّدة noindex وخارج كل قائمة (انظر index.js هناك)
 import { GUIDES_META, guideBySlug, publishedGuides } from '../frontend/src/content/guides/index.js';
+import { guideLinks, relatedLinks } from '../frontend/src/content/guides/links.js';
 
 const SITE = 'https://shamstores.com';
+
+// TODO: روابط حسابات شام ستورز الرسمية (فيسبوك، إنستغرام، تيليغرام…). لا
+// رابط لها في المستودع، فلا تُخمَّن. حين تُعرف تُكتب هنا، وفي `sameAs` داخل
+// Organization في frontend/index.html (الصفحات غير الرئيسية تقرأ ذاك).
+const SOCIAL_PROFILES = [];
 
 const PAGES = {
   '/': {
@@ -202,6 +208,8 @@ const buildFallback = (path, plans, launch) => {
         .join('')}</ul>`
     )
   );
+  // بقية الصفحات (الأسعار، المنيو، المتجر…) كما في تذييل الموقع
+  parts.push(NAV);
   return `<main style="${SHELL}"><div style="max-width:820px;margin:0 auto">${parts.join('')}</div></main>`;
 };
 
@@ -344,8 +352,9 @@ const demosSection = (page) =>
       )
     : '';
 
-const buildLandingFallback = (page, plans = [], launch = false, businesses = []) =>
-  wrap([
+const buildLandingFallback = (page, plans = [], launch = false, businesses = []) => {
+  const guides = guideLinks(page.guides);
+  return wrap([
     heading1(page.heading),
     `<p style="${MUTED};margin:0">${escapeHtml(page.lead)}</p>`,
     `<p><a href="/register" style="${LINK}">ابدأ مجاناً</a> · <a href="/platform" style="${LINK}">كل الميزات</a></p>`,
@@ -360,11 +369,18 @@ const buildLandingFallback = (page, plans = [], launch = false, businesses = [])
           `<ul>${page.related.map((r) => `<li><a href="${r.href}" style="${LINK}">${escapeHtml(r.label)}</a></li>`).join('')}</ul>`
         )
       : '',
+    guides.length
+      ? section(
+          'أدلة تشرح المزيد',
+          `<ul>${guides.map((g) => `<li><a href="${g.href}" style="${LINK}">${escapeHtml(g.label)}</a></li>`).join('')}</ul>`
+        )
+      : '',
     page.english
       ? `<section lang="en" dir="ltr" style="margin-top:34px"><h2 style="font-size:20px;margin:0">${escapeHtml(page.english.title)}</h2>${paragraphs(page.english.paragraphs)}</section>`
       : '',
     NAV
   ]);
+};
 
 // ==================== الأدلّة ====================
 
@@ -411,7 +427,7 @@ const buildGuideFallback = (guide) =>
     section('أسئلة شائعة', definitions(guide.faqs.map((i) => [i.q, i.a]))),
     section(
       'اقرأ أيضاً',
-      `<ul>${guide.related.map((r) => `<li><a href="${r.href}" style="${LINK}">${escapeHtml(r.label)}</a></li>`).join('')}</ul>`
+      `<ul>${relatedLinks(guide).map((r) => `<li><a href="${r.href}" style="${LINK}">${escapeHtml(r.label)}</a></li>`).join('')}</ul>`
     ),
     NAV
   ]);
@@ -549,6 +565,7 @@ const buildGraph = (path, plans, launch) => {
         logo: `${SITE}/images/logo-width1.png`,
         description: platform.summary,
         areaServed: { '@type': 'Country', name: 'سوريا' },
+        ...(SOCIAL_PROFILES.length ? { sameAs: SOCIAL_PROFILES } : {}),
         contactPoint: {
           '@type': 'ContactPoint',
           contactType: 'customer support',
@@ -591,7 +608,7 @@ const buildGraph = (path, plans, launch) => {
           price: String(p.price),
           priceCurrency: 'USD',
           description: describePlan(p),
-          url: `${SITE}/#pricing`
+          url: `${SITE}/pricing`
         }))
       },
       ...(questions

@@ -23,6 +23,7 @@ import type { IconType } from 'react-icons';
 import { useAuth } from '@/hooks/useAuth';
 import { usePublicPlans } from '@/hooks/usePublicPlans';
 import solutions from '@/content/solutions.json';
+import { hasPublishedGuides } from '@/content/guides/links.js';
 import '@/styles/brand.css';
 import '@/styles/home.css';
 import '@/styles/dark-site.css';
@@ -621,7 +622,7 @@ const HomePage: React.FC = () => {
                 <li><button onClick={() => go('solutions')}>الحلول</button></li>
                 <li><Link to="/platform">كل الميزات</Link></li>
                 <li><button onClick={() => go('templates')}>متاجر تجريبية</button></li>
-                <li><button onClick={() => go('pricing')}>الأسعار</button></li>
+                <li><Link to="/pricing">الأسعار</Link></li>
                 <li><Link to="/souq">سوق شام ستورز</Link></li>
                 <li><Link to="/menu-qr">منيو QR للمطاعم</Link></li>
                 <li><Link to="/online-store-syria">متجر إلكتروني في سوريا</Link></li>
@@ -640,6 +641,7 @@ const HomePage: React.FC = () => {
               <ul>
                 <li><Link to="/contact">تواصل معنا</Link></li>
                 <li><Link to="/faq">الأسئلة الشائعة</Link></li>
+                {hasPublishedGuides && <li><Link to="/guides">الأدلة</Link></li>}
                 <li><Link to="/about">من نحن</Link></li>
               </ul>
             </div>

@@ -26,6 +26,7 @@ import { useT } from '@/i18n/storefront';
 import { normalizeSocialUrl, type SocialPlatform } from '@/utils/socialLinks';
 import { toWaNumber } from '@/utils/whatsapp';
 import { getStorefrontPath } from '@/utils/storefrontPaths';
+import { APP_DOMAIN } from '@/utils/subdomain';
 
 interface SocialLinks {
   facebook?: string;
@@ -93,6 +94,8 @@ interface PublicFooterProps {
   accentColor?: string;
   showNewsletter?: boolean;
   showQuickLinks?: boolean;
+  /** «مدعوم من شام ستورز» — يحسمه الخادم مع شارة المنصّة (showPlatformBadge) */
+  showPlatformLink?: boolean;
   year?: number;
 }
 
@@ -112,6 +115,7 @@ const PublicFooter: React.FC<PublicFooterProps> = ({
   accentColor = '#C8E235',
   showNewsletter = false,
   showQuickLinks = true,
+  showPlatformLink = false,
   year = new Date().getFullYear()
 }) => {
   const { t } = useT();
@@ -496,6 +500,20 @@ const PublicFooter: React.FC<PublicFooterProps> = ({
             <Link to="/privacy" style={{ color: mutedColor, textDecoration: 'none' }}>{t('سياسة الخصوصية')}</Link>
             <Link to="/terms" style={{ color: mutedColor, textDecoration: 'none' }}>{t('الشروط والأحكام')}</Link>
           </div>
+          {/* رابطٌ مطلق إلى المنصّة: التذييل يعيش على نطاق التاجر. وفي تبويبٍ
+              جديد كي لا يخرج الزبون من المتجر */}
+          {showPlatformLink && (
+            <a
+              href={`https://${APP_DOMAIN}${businessType === 'restaurant' ? '/menu-qr' : '/online-store-syria'}`}
+              target="_blank"
+              rel="noopener"
+              style={{ color: mutedColor, textDecoration: 'none' }}
+            >
+              {businessType === 'restaurant'
+                ? t('مدعوم من شام ستورز: منيو إلكتروني QR للمطاعم')
+                : t('مدعوم من شام ستورز: متجر إلكتروني في سوريا')}
+            </a>
+          )}
         </div>
       </div>
 

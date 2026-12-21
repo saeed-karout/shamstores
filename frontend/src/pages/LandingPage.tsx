@@ -16,6 +16,7 @@ import SiteShell, { PageHero, SiteCta } from '@/components/marketing/SiteShell';
 import platform from '@/content/platform.json';
 import landing from '@/content/landing.json';
 import governorates from '@/content/governorates.json';
+import { guideLinks } from '@/content/guides/links.js';
 import PricingSection from '@/components/marketing/PricingSection';
 import { usePublicPlans } from '@/hooks/usePublicPlans';
 import { isLaunchPlan } from '@/utils/launchOffer';
@@ -57,6 +58,8 @@ interface Landing {
   faqs: { q: string; a: string }[];
   demos: string[];
   related?: { href: string; label: string }[];
+  /** أسماء أدلّة من content/guides — يظهر المنشور منها تحت «أدلة تشرح المزيد» */
+  guides?: string[];
   english?: { title: string; paragraphs: string[] };
   /** متاجر حقيقية من قسمٍ في السوق — يجلبها الزاحف على الحافّة بالطلب نفسه */
   souq?: { cat: string; type?: string; title: string };
@@ -91,6 +94,7 @@ const LandingPage: React.FC = () => {
   const launch = useMemo(() => !!plans?.some(isLaunchPlan), [plans]);
   const businesses = useSouqBusinesses(page?.souq);
   if (!page) return <NotFoundPage />;
+  const guides = guideLinks(page.guides);
   const hasLaunchSection = page.sections.some((s) => s.launch);
 
   return (
@@ -246,6 +250,19 @@ const LandingPage: React.FC = () => {
             <ul className="lp-related">
               {page.related.map((r) => (
                 <li key={r.href}><Link to={r.href}>{r.label} <IoArrowBack aria-hidden /></Link></li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+
+      {guides.length > 0 && (
+        <section className="sp-section" aria-labelledby="landing-guides">
+          <div className="ss-container">
+            <h2 id="landing-guides" className="sp-h2">أدلة تشرح المزيد</h2>
+            <ul className="lp-related">
+              {guides.map((g) => (
+                <li key={g.href}><Link to={g.href}>{g.label} <IoArrowBack aria-hidden /></Link></li>
               ))}
             </ul>
           </div>

@@ -97,6 +97,9 @@ const { withPlatformSeo, isPlatformPage } = await import(pathToFileURL(out).href
 const guidesOut = join(dir, 'guides.mjs');
 await build({ entryPoints: [join(ROOT, 'frontend/src/content/guides/index.js')], bundle: true, format: 'esm', platform: 'neutral', outfile: guidesOut, logLevel: 'error' });
 const { GUIDES, publishedGuides } = await import(pathToFileURL(guidesOut).href);
+const linksOut = join(dir, 'links.mjs');
+await build({ entryPoints: [join(ROOT, 'frontend/src/content/guides/links.js')], bundle: true, format: 'esm', platform: 'neutral', outfile: linksOut, logLevel: 'error' });
+const { relatedLinks } = await import(pathToFileURL(linksOut).href);
 const slugOut = join(dir, 'slug.mjs');
 await build({ entryPoints: [join(ROOT, 'functions/[slug].js')], bundle: true, format: 'esm', platform: 'neutral', outfile: slugOut, logLevel: 'error' });
 const slugFn = await import(pathToFileURL(slugOut).href);
@@ -192,7 +195,7 @@ for (const c of CASES) {
     if (g.draft) check(robots.startsWith('noindex') && header.startsWith('noindex'), `draft is noindex (meta «${robots}», header «${header}»)`);
     else check(!robots.startsWith('noindex') && !header, 'published guide is indexable');
     check(root.includes(`href="${g.landing}"`), `links its landing page ${g.landing}`);
-    check(g.related.every((r) => root.includes(`href="${r.href}"`)), `${g.related.length} related links`);
+    check(relatedLinks(g).every((r) => root.includes(`href="${r.href}"`)), `${relatedLinks(g).length} related links`);
     const known = (href) => landing.pages[href] || GUIDES.some((x) => `/guides/${x.slug}` === href) || isPlatformPage(href);
     check(g.related.every((r) => known(r.href)), 'every related link is a real page');
     check(g.related.some((r) => r.href.startsWith('/guides/') && r.href !== c.path), 'links another guide');
@@ -214,6 +217,13 @@ for (const c of CASES) {
     if (page.english) check(root.includes('lang="en"'), 'English section');
     check(page.faqs.length >= 4 && page.faqs.length <= 12, `${page.faqs.length} FAQs`);
     check(page.related.length >= 3 && page.related.every((r) => root.includes(`href="${r.href}"`)), `${page.related.length} related links`);
+    const others = page.related.filter((r) => landing.pages[r.href] && r.href !== c.path);
+    check(others.length >= 3, `links ${others.length} other landing pages`);
+    check(page.guides?.length === 2 && page.guides.every((s) => GUIDES.some((g) => g.slug === s)), 'names two real guides');
+    check(
+      page.guides.every((s) => root.includes(`href="/guides/${s}"`) === publishedGuides.some((g) => g.slug === s)),
+      'links its guides once published, never a draft'
+    );
     if (page.souq) {
       const shown = root.includes(page.souq.title);
       check(shown === !!SOUQ[page.souq.cat], `souq stores ${shown ? 'shown' : 'hidden'} for ${page.souq.cat}`);
@@ -294,7 +304,8 @@ for (const path of ['/guides/nope', '/guides/online-store-license-syria', '/guid
 const solutions = JSON.parse(readFileSync(join(ROOT, 'frontend/src/content/solutions.json'), 'utf8'));
 check(solutions.every((s) => landing.pages[s.href]), 'every solution link has a page');
 const home = (await render('/')).html;
-check(solutions.every((s) => home.includes(`href="${s.href}"`)), 'home links every solution');
+check(Object.keys(landing.pages).every((p) => home.includes(`href="${p}"`)), 'home links every landing page');
+check(home.includes('href="/guides"') === publishedGuides.length > 0, 'home links /guides once a guide is published');
 
 for (const [title, paths] of titles) check(paths.length === 1, `title unique: ${title.slice(0, 40)}… ${paths.join(', ')}`);
 
