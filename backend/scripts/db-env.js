@@ -33,6 +33,8 @@ const tidbDatabaseUrl = () => {
   const url = new URL(raw);
   const local = ['localhost', '127.0.0.1'].includes(url.hostname);
   if (!local) url.searchParams.set('sslaccept', 'strict');
+  // لوحة TiDB تضع في الرابط قاعدة النظام `sys` ما لم تُختر غيرها
+  if (['', '/', '/sys', '/test', '/mysql'].includes(url.pathname)) url.pathname = '/shamstores';
   if (!url.searchParams.has('max_connection_lifetime')) url.searchParams.set('max_connection_lifetime', '300');
   return url.toString();
 };

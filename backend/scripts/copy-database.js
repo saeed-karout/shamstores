@@ -18,14 +18,14 @@ const { sourceDatabaseUrl, tidbDatabaseUrl } = require('./db-env');
 const BATCH = 200;
 const id = (name) => `\`${String(name).replace(/`/g, '``')}\``;
 
-const connect = async (url, secure) => {
+const connect = async (url, secure, withDatabase = true) => {
   const u = new URL(url);
   return mysql.createConnection({
     host: u.hostname,
     port: Number(u.port) || 3306,
     user: decodeURIComponent(u.username),
     password: decodeURIComponent(u.password),
-    database: decodeURIComponent(u.pathname.slice(1)),
+    ...(withDatabase ? { database: decodeURIComponent(u.pathname.slice(1)) } : {}),
     charset: 'utf8mb4',
     // نصوصٌ كما هي: تحويل التاريخ أو العشريّ في الطريق يغيّر القيمة بصمت
     dateStrings: true,
@@ -76,7 +76,14 @@ const main = async () => {
   const place = (url) => { const u = new URL(url); return `${u.hostname}:${u.port}${u.pathname}`; };
   if (place(from) === place(to)) throw new Error('المصدر والهدف قاعدةٌ واحدة.');
 
+  const local = /^(localhost|127\.0\.0\.1)$/.test(new URL(to).hostname);
+
   if (!verifyOnly) {
+    const server = await connect(to, !local, false);
+    await server.query(
+      `CREATE DATABASE IF NOT EXISTS ${id(decodeURIComponent(new URL(to).pathname.slice(1)))} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`
+    );
+    await server.end();
     console.log('المخطط…');
     const push = spawnSync('npx', ['prisma', 'db', 'push', '--skip-generate'], {
       cwd: path.join(__dirname, '..'),
@@ -87,7 +94,6 @@ const main = async () => {
     if (push.status !== 0) throw new Error(`فشل إنشاء الجداول:\n${push.stderr || push.stdout}`);
   }
 
-  const local = /^(localhost|127\.0\.0\.1)$/.test(new URL(to).hostname);
   const source = await connect(from, false);
   const target = await connect(to, !local);
   let different = 0;
