@@ -144,7 +144,6 @@ model User {
   subscriptions     CustomerSubscription[]
   affiliateProfiles Affiliate[]
 
-  @@index([email])
   @@index([restaurantId])
   @@index([storeId])
   @@index([role])
@@ -284,7 +283,6 @@ model CustomerContact {
   updatedAt      DateTime @updatedAt @map("updated_at")
 
   @@unique([businessId, businessType, phone])
-  @@index([businessId, businessType])
   @@map("customer_contacts")
 }
 
@@ -405,7 +403,6 @@ model EmailVerificationCode {
   createdAt DateTime  @default(now())
 
   @@index([email])
-  @@index([code])
   @@index([expiresAt])
 }
 
@@ -420,9 +417,6 @@ model FirebaseUser {
   updatedAt    DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([firebaseUid])
-  @@index([userId])
 }
 
 model Plan {
@@ -459,8 +453,6 @@ model Plan {
   // Relations
   restaurants Restaurant[]
   stores      Store[]
-
-  @@index([slug])
 }
 
 model Restaurant {
@@ -621,7 +613,6 @@ model Restaurant {
   tickets    Ticket[]
 
   @@index([planId])
-  @@index([slug])
 }
 
 model Store {
@@ -761,7 +752,6 @@ model Store {
   tickets    Ticket[]
 
   @@index([planId])
-  @@index([slug])
 }
 
 model Color {
@@ -878,7 +868,6 @@ model MenuItem {
   orderItems OrderItem[]
   comments   ItemComment[]
 
-  @@index([restaurantId])
   @@index([categoryId])
   @@index([restaurantId, sku])
 }
@@ -1176,7 +1165,6 @@ model Order {
   @@index([assignedDriverId])
   @@index([status])
   @@index([createdAt])
-  @@index([orderNumber])
 }
 
 /// قسطٌ من جدول تقسيط يضعه التاجر لطلبٍ بعينه — يدويّ بالكامل: التاجر يحدّد
@@ -1575,7 +1563,6 @@ model PlatformSetting {
   createdAt       DateTime     @default(now())
   updatedAt       DateTime     @updatedAt
 
-  @@index([key])
   @@index([group])
 }
 
@@ -1594,8 +1581,6 @@ model ExtendedPlatformSetting {
   createdAt    DateTime     @default(now())
   updatedAt    DateTime     @updatedAt
 
-  @@index([keyName])
-  @@index([settingGroup])
   @@index([settingGroup, keyName])
 }
 
@@ -1721,7 +1706,6 @@ model BusinessFeature {
   updatedAt      DateTime  @updatedAt
 
   @@unique([businessId, businessType, featureCode])
-  @@index([businessId, businessType])
   @@index([featureCode])
 }
 
@@ -1760,8 +1744,6 @@ model Setting {
   description String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
-
-  @@index([keyName])
 }
 
 /// إشعارات المستخدمين.
@@ -1831,11 +1813,9 @@ model StorefrontEvent {
 
   createdAt DateTime @default(now()) @map("created_at")
 
-  /// الاستعلام الغالب: أحداثُ نشاطٍ في مدّة، مصنّفةً بالنوع
+  /// الاستعلام الوحيد: أحداثُ نشاطٍ في مدّة — والتصنيف بالنوع يجري في الذاكرة.
+  /// لا فهرس زائد هنا: هذا أكثر الجداول نموّاً، وكل فهرسٍ يكبر معه
   @@index([businessId, businessType, createdAt])
-  @@index([businessId, type, createdAt])
-  /// لتقرير «الأكثر مشاهدةً» ولحذف أحداث منتجٍ حُذف
-  @@index([productId])
   /// للحذف الدوريّ بالعمر
   @@index([createdAt])
   @@map("storefront_events")

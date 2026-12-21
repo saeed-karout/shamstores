@@ -1,5 +1,6 @@
 // backend/src/schedulers/index.ts
 import cron from 'node-cron';
+import { warnIfStorageLow } from '../services/orderHealth.service';
 import { checkAndUpdateExpiredSubscriptions, checkExpiringSubscriptions } from './subscriptionScheduler';
 import { createBackup, pruneOldBackups, checkBackupTarget } from '../services/backup.service';
 import emailService from '../services/emailService';
@@ -86,6 +87,15 @@ export const startSchedulers = () => {
   // **جدولُ أحداثٍ بلا سقفٍ عمريّ يبتلع القاعدة:** متجرٌ نشط يكتب آلاف
   // الصفوف شهرياً، وقاعدتنا صغيرة. وأربعة أشهرٍ تكفي لمقارنة موسمٍ بموسم
   // وهو أطول مدّةٍ يعرضها التقرير أصلاً.
+  // سعة القاعدة — صباحاً، والتنبيه قبل أن تتوقف الطلبات لا بعده
+  cron.schedule('0 8 * * *', async () => {
+    try {
+      await warnIfStorageLow();
+    } catch (error) {
+      console.error('❌ فشل فحص سعة القاعدة:', error);
+    }
+  });
+
   cron.schedule('40 3 * * *', async () => {
     try {
       const removed = await pruneEvents(120);

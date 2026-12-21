@@ -156,8 +156,61 @@ export const recordEvents = async (
 
   if (!rows.length) return 0;
 
-  await prisma.storefrontEvent.createMany({ data: rows });
-  return rows.length;
+  return enqueue(rows);
+};
+
+// ==================== الكتابة على دفعات ====================
+//
+// كانت كل دفعةٍ من كل زائر كتابةً مستقلّة، وخطة القاعدة تحدّ الاستعلامات في
+// الساعة: فتستهلك الإحصاءات الحصّة وتفشل **الطلبات**. الآن كتابةٌ واحدة كل
+// نصف دقيقة مهما كثر الزوّار. وما يضيع عند انهيار العملية نصفُ دقيقةٍ من
+// الإحصاء، لا طلب.
+
+const FLUSH_MS = 30_000;
+const FLUSH_ROWS = 500;
+/** سقفٌ للذاكرة حين تتعطّل القاعدة أو يُغرَق المسار */
+const MAX_PENDING = 5000;
+
+type Pending = Clean & { createdAt: Date };
+let pending = new Map<string, Pending>();
+let timer: NodeJS.Timeout | null = null;
+let flushing: Promise<void> = Promise.resolve();
+
+/** تحديث الصفحة عشر مرّات في نصف دقيقة مشاهدةٌ واحدة لا عشرة صفوف */
+const eventKey = (row: Clean): string =>
+  [row.businessId, row.sessionId, row.type, row.productId || ''].join('|');
+
+const enqueue = (rows: Clean[]): number => {
+  let added = 0;
+  for (const row of rows) {
+    const key = eventKey(row);
+    if (pending.has(key) || pending.size >= MAX_PENDING) continue;
+    pending.set(key, { ...row, createdAt: new Date() });
+    added += 1;
+  }
+  if (pending.size >= FLUSH_ROWS) void flushEvents();
+  else if (pending.size && !timer) {
+    timer = setTimeout(() => void flushEvents(), FLUSH_MS);
+    timer.unref();
+  }
+  return added;
+};
+
+/** يكتب المتجمّع. لا يرمي أبداً: الإحصاء لا يُسقط ما يناديه */
+export const flushEvents = (): Promise<void> => {
+  if (timer) clearTimeout(timer);
+  timer = null;
+  if (!pending.size) return flushing;
+  const data = [...pending.values()];
+  pending = new Map();
+  flushing = flushing.then(async () => {
+    try {
+      await prisma.storefrontEvent.createMany({ data });
+    } catch (error) {
+      console.error(`تعذّرت كتابة ${data.length} حدث إحصاء:`, (error as any)?.code || error);
+    }
+  });
+  return flushing;
 };
 
 // ==================== التقرير ====================
@@ -205,6 +258,8 @@ export const buildVisitsReport = async (
   scope: EventScope,
   period: Period
 ): Promise<VisitsReport> => {
+  // ما وصل قبل ثوانٍ ولم يُكتب بعد يدخل التقرير
+  await flushEvents();
   const from = periodStart(period);
   const where = {
     businessId: scope.businessId,
@@ -332,4 +387,4 @@ export const pruneEvents = async (days = 120): Promise<number> => {
   return count;
 };
 
-export default { recordEvents, buildVisitsReport, normalizeSource, pruneEvents, EVENT_TYPES, MAX_BATCH };
+export default { recordEvents, flushEvents, buildVisitsReport, normalizeSource, pruneEvents, EVENT_TYPES, MAX_BATCH };

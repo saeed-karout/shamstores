@@ -18,6 +18,7 @@ import {
   authLimiter,
   loginIpLimiter,
   registerLimiter,
+  publicOrderAddressLimiter,
   publicOrderLimiter,
   uploadLimiter,
   emailLimiter,
@@ -27,6 +28,7 @@ import {
 import { isAllowedOrigin } from './config/origins';
 import { configureLogging } from './utils/logger';
 import { getReadiness, getFullHealth } from './services/health.service';
+import { flushEvents } from './services/storefrontEvents.service';
 import { authenticate, authorize } from './middleware/auth';
 
 // استيراد المسارات
@@ -334,7 +336,9 @@ app.use('/api/upload', uploadLimiter);
 // إنشاء الطلبات فقط (مسار عام بلا مصادقة) — لا نقيّد قراءة الطلبات في لوحة التاجر
 app.use('/api/orders', (req, res, next) => {
   if (req.method === 'POST' && (req.path === '/' || req.path === '')) {
-    return publicOrderLimiter(req, res, next);
+    return publicOrderAddressLimiter(req, res, (error?: any) =>
+      error ? next(error) : publicOrderLimiter(req, res, next)
+    );
   }
   next();
 });
@@ -681,6 +685,9 @@ const shutdown = async (signal: string) => {
     process.exit(1);
   }, 25000);
   forceExit.unref();
+
+  // قبل الإغلاق لا بعده: مقبسٌ مفتوح يُبقي `close` معلّقاً حتى الخروج القسريّ
+  await flushEvents();
 
   httpServer.close(async () => {
     try {

@@ -21,12 +21,23 @@ const baseOptions: Partial<Options> = {
 };
 
 /**
+ * عنوان الـ Worker حين يجلب بيانات الصفحات بنفسه (أسماء المتاجر وأيقوناتها
+ * والسوق). كلّها تصل من عنوانٍ واحد نيابةً عن كل الزوّار، فحدُّ الزائر الواحد
+ * يُسقط وسوم المتاجر في ساعة الذروة. ليس إعفاءً: أي Worker على Cloudflare
+ * يخرج من هنا، فيبقى له سقف. وللقراءة وحدها.
+ */
+const WORKER_ADDRESS = '2a06:98c0:3600::103';
+const isWorkerRead = (req: Request): boolean => req.method === 'GET' && req.ip === WORKER_ADDRESS;
+
+/**
  * الحد العام لكل الـ API — يمنع الإغراق دون إزعاج الاستخدام الطبيعي.
+ *
+ * العنوان ليس شخصاً: شبكة الجوّال تضع مئات الزبائن خلف عنوانٍ واحد.
  */
 export const generalLimiter = rateLimit({
   ...baseOptions,
   windowMs: 60 * 1000,
-  limit: 300,
+  limit: (req: Request) => (isWorkerRead(req) ? 3000 : 900),
   handler: jsonLimitHandler('عدد كبير من الطلبات. يرجى المحاولة بعد قليل.')
 } as Options);
 
@@ -71,12 +82,28 @@ export const registerLimiter = rateLimit({
 } as Options);
 
 /**
- * حد لإنشاء الطلبات العامة (طلب الزبون بدون تسجيل دخول) — يمنع إغراق المطعم بطلبات وهمية.
+ * حدّان لإنشاء الطلبات العامة — يمنعان إغراق المطعم بطلبات وهمية.
+ *
+ * كان حدّاً واحداً (٢٠) للعنوان، وزبائن المطعم كلّهم على شبكة Wi-Fi واحدة:
+ * فالطاولة الحادية والعشرون تُرفض. الآن الحدّ الضيّق للزبون الواحد (هاتفه أو
+ * طاولته)، والواسع للعنوان كلّه يوقف من يبدّل الأرقام.
  */
+export const publicOrderAddressLimiter = rateLimit({
+  ...baseOptions,
+  windowMs: 10 * 60 * 1000,
+  limit: 100,
+  handler: jsonLimitHandler('عدد كبير من الطلبات من هذه الشبكة. يرجى المحاولة بعد قليل.')
+} as Options);
+
 export const publicOrderLimiter = rateLimit({
   ...baseOptions,
   windowMs: 10 * 60 * 1000,
   limit: 20,
+  keyGenerator: (req: Request) => {
+    const { customerPhone, tableId } = req.body || {};
+    const who = [customerPhone, tableId].map((v) => (typeof v === 'string' ? v.trim().slice(0, 40) : '')).join(':');
+    return `${ipKeyGenerator(req.ip || '')}:${who}`;
+  },
   handler: jsonLimitHandler('عدد كبير من الطلبات من هذا الجهاز. يرجى المحاولة بعد قليل.')
 } as Options);
 

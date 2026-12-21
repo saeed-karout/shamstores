@@ -17,6 +17,7 @@ import { isR2Configured } from './r2Service';
 import { checkBackupTarget, listBackups } from './backup.service';
 import emailService from './emailService';
 import { getUsdRate } from './currency.service';
+import { getStorageUsage, isAcceptingOrders } from './orderHealth.service';
 
 export type CheckStatus = 'ok' | 'warn' | 'fail';
 
@@ -97,27 +98,48 @@ export const checkExchangeRate = async (): Promise<HealthCheck> => {
     : { name: 'exchangeRate', status: 'warn', detail: 'غير مضبوط — العرض بالدولار معطّل على المنصة' };
 };
 
+/** الامتلاء يوقف الطلبات والتسجيل ويُبقي القراءة — فلا يظهر في فحص القاعدة */
+export const checkStorage = async (): Promise<HealthCheck> => {
+  try {
+    const { usedMb, limitMb, percent } = await getStorageUsage();
+    return {
+      name: 'storage',
+      status: percent >= 85 ? 'warn' : 'ok',
+      detail: `${usedMb} من ${limitMb} ميغابايت (${percent}%)`
+    };
+  } catch (error: any) {
+    return { name: 'storage', status: 'warn', detail: `تعذّر الفحص: ${error?.message?.slice(0, 80)}` };
+  }
+};
+
+export const checkOrders = (): HealthCheck =>
+  isAcceptingOrders()
+    ? { name: 'orders', status: 'ok', detail: 'تُقبل' }
+    : { name: 'orders', status: 'fail', detail: 'آخر الطلبات فشلت كلها' };
+
 /**
- * الجاهزية: قاعدة البيانات وحدها.
+ * الجاهزية: قاعدة البيانات، وقبول الطلبات فعلاً.
  *
  * لا نُسقط الجاهزية لأن البريد معطّل أو النسخ متوقف — المتجر يستقبل الطلبات
  * في الحالتين. مراقب يرنّ لكل عطل جانبي يُدرَّب صاحبه على تجاهله، فيفوته
  * العطل الحقيقي حين يقع.
  */
 export const getReadiness = async (): Promise<{ ready: boolean; check: HealthCheck }> => {
-  const check = await checkDatabase();
+  const database = await checkDatabase();
+  const check = database.status === 'fail' ? database : checkOrders();
   return { ready: check.status !== 'fail', check };
 };
 
 /** الصورة الكاملة — للسوبر أدمن وحده */
 export const getFullHealth = async () => {
-  const [database, backup, exchangeRate] = await Promise.all([
+  const [database, backup, exchangeRate, storage] = await Promise.all([
     checkDatabase(),
     checkBackup(),
-    checkExchangeRate()
+    checkExchangeRate(),
+    checkStorage()
   ]);
 
-  const checks = [database, checkEmail(), checkMedia(), backup, exchangeRate];
+  const checks = [database, checkOrders(), storage, checkEmail(), checkMedia(), backup, exchangeRate];
 
   return {
     status: worst(checks),

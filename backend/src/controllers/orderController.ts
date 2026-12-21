@@ -1,6 +1,8 @@
 // backend/src/controllers/orderController.ts
 
 import { loadLoyaltySettings, loyaltyStatus, rewardAmount } from '../services/loyalty.service';
+import { randomInt } from 'crypto';
+import { recordOrderFailure, recordOrderSuccess } from '../services/orderHealth.service';
 import { orderStatusLabel } from '../utils/orderStatus';
 import { Response } from 'express';
 import deliveryAreas, { AddressQuote } from '../services/deliveryArea.service';
@@ -233,6 +235,32 @@ const findBestDriver = async (
 
 // ==================== جلب الطلبات ====================
 
+/**
+ * أصناف الطلبات كلّها باستعلامٍ واحد لا باستعلامٍ لكل طلب: خمسون طلباً كانت
+ * مئة استعلام، والشاشة تُحدَّث كل ثلاثين ثانية.
+ *
+ * الاسم والصورة معاً: بلا الاسم يقرأ التاجر «×1» بلا أن يعرف ماذا يجهّز —
+ * وهو أول ما يحتاجه من الشاشة.
+ */
+const attachOrderItems = async <T extends { id: string }>(orders: T[]) => {
+  const items = orders.length
+    ? await prisma.orderItem.findMany({
+        where: { orderId: { in: orders.map((order) => order.id) } },
+        include: {
+          menuItem: { select: { name: true, image: true } },
+          product: { select: { name: true, imageUrl: true } }
+        }
+      })
+    : [];
+  const byOrder = new Map<string, typeof items>();
+  for (const item of items) {
+    const list = byOrder.get(item.orderId);
+    if (list) list.push(item);
+    else byOrder.set(item.orderId, [item]);
+  }
+  return orders.map((order) => ({ ...order, orderItems: byOrder.get(order.id) || [] }));
+};
+
 export const getOrders = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const business = await getBusinessId(req);
@@ -255,18 +283,7 @@ export const getOrders = async (req: AuthRequest, res: Response): Promise<void> 
       include: { table: { select: { id: true, name: true } } }
     });
 
-    const ordersWithItems = await Promise.all(orders.map(async (order) => {
-      // الاسم والصورة معاً: بلا الاسم يقرأ التاجر «×1» بلا أن يعرف ماذا
-      // يجهّز — وهو أول ما يحتاجه من الشاشة.
-      const orderItems = await prisma.orderItem.findMany({
-        where: { orderId: order.id },
-        include: {
-          menuItem: { select: { name: true, image: true } },
-          product: { select: { name: true, imageUrl: true } }
-        }
-      });
-      return { ...order, orderItems };
-    }));
+    const ordersWithItems = await attachOrderItems(orders);
 
     res.json({ success: true, data: ordersWithItems });
   } catch (error) {
@@ -736,7 +753,8 @@ export const createOrder = async (req: AuthRequest, res: Response): Promise<void
     }
     const finalTotal = Math.max(0, computedSubtotal - computedDiscount);
 
-    const orderNumber = `ORD-${Date.now().toString(36).toUpperCase()}-${Math.floor(Math.random() * 99).toString().padStart(2, '0')}`;
+    // أربع خانات لا خانتان: طلبان في الجزء نفسه من الألف كانا يتصادمان فيفشل أحدهما
+    const orderNumber = `ORD-${Date.now().toString(36).toUpperCase()}-${randomInt(10000).toString().padStart(4, '0')}`;
     let deliveryProvider = 'business';
 
     const orderData: any = {
@@ -861,6 +879,7 @@ export const createOrder = async (req: AuthRequest, res: Response): Promise<void
       }
       throw placementError;
     }
+    recordOrderSuccess();
     const order = placed.order;
     if (placed.replayed) {
       // سباقٌ بين محاولتين بالمفتاح نفسه: الأولى سبقت، فلا إشعارات ثانية
@@ -962,6 +981,7 @@ export const createOrder = async (req: AuthRequest, res: Response): Promise<void
     });
   } catch (error) {
     console.error('❌ Error in createOrder:', error);
+    recordOrderFailure(error);
     res.status(500).json({ success: false, error: 'حدث خطأ في إنشاء الطلب' });
   }
 };
@@ -1118,18 +1138,7 @@ export const getTodayOrders = async (req: AuthRequest, res: Response): Promise<v
       orderBy: { createdAt: 'desc' }
     });
 
-    const ordersWithItems = await Promise.all(orders.map(async (order) => {
-      // الاسم والصورة معاً: بلا الاسم يقرأ التاجر «×1» بلا أن يعرف ماذا
-      // يجهّز — وهو أول ما يحتاجه من الشاشة.
-      const orderItems = await prisma.orderItem.findMany({
-        where: { orderId: order.id },
-        include: {
-          menuItem: { select: { name: true, image: true } },
-          product: { select: { name: true, imageUrl: true } }
-        }
-      });
-      return { ...order, orderItems };
-    }));
+    const ordersWithItems = await attachOrderItems(orders);
 
     const stats = {
       total: orders.length,
@@ -1182,18 +1191,7 @@ export const getMyOrders = async (req: AuthRequest, res: Response): Promise<void
       orderBy: { createdAt: 'desc' }
     });
 
-    const ordersWithItems = await Promise.all(orders.map(async (order) => {
-      // الاسم والصورة معاً: بلا الاسم يقرأ التاجر «×1» بلا أن يعرف ماذا
-      // يجهّز — وهو أول ما يحتاجه من الشاشة.
-      const orderItems = await prisma.orderItem.findMany({
-        where: { orderId: order.id },
-        include: {
-          menuItem: { select: { name: true, image: true } },
-          product: { select: { name: true, imageUrl: true } }
-        }
-      });
-      return { ...order, orderItems };
-    }));
+    const ordersWithItems = await attachOrderItems(orders);
 
     res.json({ success: true, data: ordersWithItems });
   } catch (error) {
