@@ -1,15 +1,16 @@
 // backend/src/services/prisma.ts
 // ⚠️ يجب أن يبقى استيراد config/env أولاً: هو من يضبط DATABASE_URL
 // من متغيرات إضافات Heroku قبل إنشاء عميل Prisma.
-import '../config/env';
+import { usesTidb } from '../config/env';
 import { PrismaClient } from '@prisma/client';
 import { withStableOrder } from '../utils/stableOrder';
+import { createIdleDisconnect } from '../utils/idleDisconnect';
 
 const prismaClientSingleton = (): PrismaClient => {
   const list = ({ model, args, query }: any) => query(withStableOrder(model, args, true));
   const single = ({ model, args, query }: any) => query(withStableOrder(model, args, false));
   // النوع يبقى `PrismaClient`: الإضافة تغيّر الترتيب وحده لا شكل النتائج
-  return new PrismaClient().$extends({
+  const client = new PrismaClient().$extends({
     query: {
       $allModels: {
         findMany: list,
@@ -19,7 +20,23 @@ const prismaClientSingleton = (): PrismaClient => {
         findUniqueOrThrow: single
       }
     }
+  });
+
+  const idleMs = Number(process.env.DB_IDLE_DISCONNECT_MS ?? (usesTidb ? 45_000 : 0));
+  if (!(idleMs > 0)) return client as unknown as PrismaClient;
+
+  const track = createIdleDisconnect({ idleMs, disconnect: () => client.$disconnect() });
+  const tracked = client.$extends({
+    query: { $allOperations: ({ args, query }: any) => track(() => query(args)) }
   }) as unknown as PrismaClient;
+
+  // المعاملة تفتح اتصالها قبل أول استعلامٍ فيها، فتُحسب كلّها لا استعلاماتها
+  return new Proxy(tracked, {
+    get: (target, property) =>
+      property === '$transaction'
+        ? (...args: any[]) => track(() => (target.$transaction as any)(...args))
+        : Reflect.get(target, property, target)
+  });
 };
 
 type PrismaClientSingleton = ReturnType<typeof prismaClientSingleton>;

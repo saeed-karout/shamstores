@@ -4,6 +4,7 @@ import express from 'express';
 import type { AddressInfo } from 'node:net';
 import prisma from '../src/services/prisma';
 import { withStableOrder } from '../src/utils/stableOrder';
+import { createIdleDisconnect } from '../src/utils/idleDisconnect';
 import { recordEvents, flushEvents } from '../src/services/storefrontEvents.service';
 import { isAcceptingOrders, recordOrderFailure, recordOrderSuccess } from '../src/services/orderHealth.service';
 import { generalLimiter, publicOrderAddressLimiter, publicOrderLimiter } from '../src/middleware/security';
@@ -101,4 +102,17 @@ test('الترتيب ثابت: المعرّف فاصلٌ أخير في القو�
   assert.deepEqual(withStableOrder('Product', { orderBy: { id: 'desc' } }, true).orderBy, [{ id: 'desc' }]);
   assert.equal(withStableOrder('Notification', { distinct: ['entityId'] }, true).orderBy, undefined);
   assert.deepEqual(withStableOrder('Feature', undefined, true).orderBy, [{ code: 'asc' }]);
+});
+
+test('الاتصالات الخاملة تُغلق، ولا تُغلق وفي الطريق استعلام', async () => {
+  let closed = 0;
+  const track = createIdleDisconnect({ idleMs: 40, disconnect: async () => { closed += 1; } });
+  const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+  await Promise.all([track(() => wait(5)), track(() => wait(120))]);
+  assert.equal(closed, 0);
+  await wait(90);
+  assert.equal(closed, 1);
+  await assert.rejects(track(async () => { throw new Error('x'); }));
+  await wait(90);
+  assert.equal(closed, 2);
 });
