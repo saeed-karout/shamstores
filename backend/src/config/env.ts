@@ -5,6 +5,20 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
+// ==================== TiDB ====================
+// `DB_USE_TIDB=1` يحوّل إلى TiDB، وحذفه يُرجع إلى القاعدة الأصلية. مفتاحٌ
+// منفصل عن الرابط: وضع الرابط وحده لا ينقل الموقع إلى قاعدةٍ لم تُملأ بعد.
+// المنطق في سكربتات الإصدار نفسه: `backend/scripts/db-env.js`.
+export const usesTidb = process.env.DB_USE_TIDB === '1';
+if (usesTidb) {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { tidbDatabaseUrl } = require('../../scripts/db-env');
+  const tidbUrl: string | null = tidbDatabaseUrl();
+  // لا رجوع صامت إلى القديمة: طلباتٌ تُكتب في قاعدتين تضيع
+  if (!tidbUrl) throw new Error('DB_USE_TIDB=1 بلا TIDB_DATABASE_URL.');
+  process.env.DATABASE_URL = tidbUrl;
+}
+
 // ==================== توافق إضافات Heroku ====================
 // JawsDB/ClearDB يوفّران رابط الاتصال باسم مختلف. نُسقطه على DATABASE_URL
 // هنا لأن Prisma يقرأ DATABASE_URL من البيئة عند إنشاء العميل.
@@ -26,7 +40,7 @@ if (!process.env.DATABASE_URL) {
 //
 // نترك هامشاً للعمليات الإدارية. ارفع DB_CONNECTION_LIMIT مع خطة أكبر.
 if (process.env.DATABASE_URL && !/[?&]connection_limit=/.test(process.env.DATABASE_URL)) {
-  const limit = process.env.DB_CONNECTION_LIMIT || '5';
+  const limit = process.env.DB_CONNECTION_LIMIT || (usesTidb ? '10' : '5');
   const separator = process.env.DATABASE_URL.includes('?') ? '&' : '?';
   process.env.DATABASE_URL = `${process.env.DATABASE_URL}${separator}connection_limit=${limit}`;
 }

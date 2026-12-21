@@ -17,30 +17,10 @@
 
 const path = require('path');
 
-// محلياً: اقرأ backend/.env مهما كان مجلد التشغيل. على Heroku لا وجود للملف
-// والمتغيرات مضبوطة أصلاً في البيئة.
-try {
-  require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
-} catch {
-  /* dotenv غير مثبت — لا يهم، المتغيرات من البيئة */
-}
+// الاشتقاق وسقف الاتصالات من وحدةٍ واحدة — انظر `db-env.js`
+const { prepareDatabaseUrl } = require('./db-env');
 
-// نفس منطق src/config/env.ts: إضافات Heroku تسمّي الرابط باسمها الخاص
-if (!process.env.DATABASE_URL) {
-  const addonUrl =
-    process.env.JAWSDB_URL ||
-    process.env.JAWSDB_MARIA_URL ||
-    process.env.CLEARDB_DATABASE_URL;
-  if (addonUrl) process.env.DATABASE_URL = addonUrl;
-}
-
-// أداة إدارية قصيرة العمر: اتصالان يكفيان. الخطة المجانية تسمح بعشرة لكل
-// مستخدم، ويستهلك التطبيق العامل معظمها — بلا هذا الحدّ يفشل السكربت بـ
-// max_user_connections.
-if (process.env.DATABASE_URL && !/[?&]connection_limit=/.test(process.env.DATABASE_URL)) {
-  const separator = process.env.DATABASE_URL.includes('?') ? '&' : '?';
-  process.env.DATABASE_URL = `${process.env.DATABASE_URL}${separator}connection_limit=2`;
-}
+prepareDatabaseUrl();
 
 const [command, ...args] = process.argv.slice(2);
 

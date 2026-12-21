@@ -24,6 +24,8 @@ import {
   IoSearch
 } from 'react-icons/io5';
 import api from '../../services/api';
+import { useSocket } from '../../hooks/useSocket';
+import { useOrdersRefresh } from '@/hooks/useOrdersRefresh';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
 import { arSA } from 'date-fns/locale';
@@ -234,11 +236,14 @@ const RestaurantDeliveryDashboard: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    fetchDeliveryOrders();
     fetchDrivers();
-    const interval = setInterval(() => fetchDeliveryOrders(), 30000);
-    return () => clearInterval(interval);
-  }, [fetchDeliveryOrders, fetchDrivers]);
+  }, [fetchDrivers]);
+
+  const { socket } = useSocket({
+    token: localStorage.getItem('token'),
+    onOrderUpdated: () => { void fetchDeliveryOrders(); }
+  });
+  useOrdersRefresh(fetchDeliveryOrders, socket);
 
   const updateOrderStatus = async (orderId: string, status: string) => {
     try {

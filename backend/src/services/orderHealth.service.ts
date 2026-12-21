@@ -67,10 +67,11 @@ export const isAcceptingOrders = (now = Date.now()): boolean =>
 // ==================== سعة القاعدة ====================
 
 /**
- * سعة خطة القاعدة بالميغابايت. الخطة المجانية ٥، وبعدها تُسحب صلاحية الإضافة.
+ * سعة خطة القاعدة بالميغابايت: ٥ في JawsDB المجانية وبعدها تُسحب صلاحية
+ * الإضافة، و٥ غيغابايت في TiDB المجانية.
  * عند ترقية الخطة يُضبط `DB_STORAGE_LIMIT_MB` بسعتها الجديدة.
  */
-export const storageLimitMb = (): number => Number(process.env.DB_STORAGE_LIMIT_MB) || 5;
+export const storageLimitMb = (): number => Number(process.env.DB_STORAGE_LIMIT_MB) || (process.env.DB_USE_TIDB === '1' ? 5 * 1024 : 5);
 
 export const getStorageUsage = async (): Promise<{ usedMb: number; limitMb: number; percent: number }> => {
   const rows = await prisma.$queryRaw<Array<{ bytes: any }>>`

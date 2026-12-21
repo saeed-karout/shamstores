@@ -1,6 +1,6 @@
 // pages/Store/StoreDeliveryDashboard.tsx
 
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   IoLocation, IoCheckmarkCircle, IoTime, IoCar,
   IoPerson, IoCall, IoRefresh, IoClose, IoWallet,
@@ -8,6 +8,8 @@ import {
   IoCash, IoCard, IoCalendar
 } from 'react-icons/io5';
 import api from '../../services/api';
+import { useSocket } from '../../hooks/useSocket';
+import { useOrdersRefresh } from '@/hooks/useOrdersRefresh';
 import toast from 'react-hot-toast';
 import { format, isToday } from 'date-fns';
 import { arSA } from 'date-fns/locale';
@@ -132,11 +134,11 @@ const StoreDeliveryDashboard: React.FC = () => {
     }
   }, []);
 
-  useEffect(() => {
-    fetchData();
-    const interval = setInterval(fetchData, 30000);
-    return () => clearInterval(interval);
-  }, [fetchData]);
+  const { socket } = useSocket({
+    token: localStorage.getItem('token'),
+    onOrderUpdated: () => { void fetchData(); }
+  });
+  useOrdersRefresh(fetchData, socket);
 
   const updateOrderStatus = async (orderId: string, newStatus: string) => {
     setUpdatingStatus(orderId);

@@ -15,6 +15,31 @@
 
 const path = require('path');
 
+/** رابط القاعدة الأصلية: الصريح، وإلا رابط إضافة Heroku */
+const sourceDatabaseUrl = () =>
+  process.env.DATABASE_URL ||
+  process.env.JAWSDB_URL ||
+  process.env.JAWSDB_MARIA_URL ||
+  process.env.CLEARDB_DATABASE_URL ||
+  null;
+
+/**
+ * رابط TiDB مهيّأً لـ Prisma: لا يقبل اتصالاً بلا TLS، ويقطع الاتصال الذي
+ * طال عمره — فنجدّده قبل أن يُقطع في وسط طلب.
+ */
+const tidbDatabaseUrl = () => {
+  const raw = (process.env.TIDB_DATABASE_URL || '').trim().replace(/^["']|["']$/g, '');
+  if (!raw) return null;
+  const url = new URL(raw);
+  const local = ['localhost', '127.0.0.1'].includes(url.hostname);
+  if (!local) url.searchParams.set('sslaccept', 'strict');
+  if (!url.searchParams.has('max_connection_lifetime')) url.searchParams.set('max_connection_lifetime', '300');
+  return url.toString();
+};
+
+/** المفتاح وحده يحوّل، وحذفه يُرجع إلى القاعدة الأصلية */
+const useTidb = () => process.env.DB_USE_TIDB === '1';
+
 /**
  * يشتقّ الرابط ويضع سقف اتصالاته، ويُرجعه.
  *
@@ -26,6 +51,13 @@ const prepareDatabaseUrl = (limit = 2) => {
     require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
   } catch {
     /* dotenv غير مثبت — المتغيرات من البيئة */
+  }
+
+  if (useTidb()) {
+    const tidbUrl = tidbDatabaseUrl();
+    // لا رجوع صامت إلى القديمة: طلباتٌ تُكتب في قاعدتين تضيع
+    if (!tidbUrl) throw new Error('DB_USE_TIDB=1 بلا TIDB_DATABASE_URL.');
+    process.env.DATABASE_URL = tidbUrl;
   }
 
   if (!process.env.DATABASE_URL) {
@@ -51,4 +83,4 @@ const prepareDatabaseUrl = (limit = 2) => {
   return process.env.DATABASE_URL;
 };
 
-module.exports = { prepareDatabaseUrl };
+module.exports = { prepareDatabaseUrl, sourceDatabaseUrl, tidbDatabaseUrl, useTidb };

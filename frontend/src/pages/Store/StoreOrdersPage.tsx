@@ -8,6 +8,7 @@ import StoreOrderDetails from '../../components/store/StoreOrderDetails';
 import { IoArrowForward, IoReceiptOutline } from 'react-icons/io5';
 import toast from 'react-hot-toast';
 import { useSocket } from '../../hooks/useSocket';
+import { useOrdersRefresh } from '@/hooks/useOrdersRefresh';
 import { ExportButton } from '@/components/common/CsvTools';
 import { OrderRow, OrdersEmpty, OrdersToolbar, matchesQuery, BoardStatus } from '@/components/orders/OrdersBoard';
 
@@ -111,7 +112,7 @@ const StoreOrdersPage: React.FC = () => {
   }, []);
 
   // اشتراك Socket.IO لاستقبال الطلبات الجديدة فوراً
-  useSocket({
+  const { socket } = useSocket({
     token,
     enabled: !!token,
     onNotification: (data) => {
@@ -127,11 +128,7 @@ const StoreOrdersPage: React.FC = () => {
     },
   });
 
-  useEffect(() => {
-    fetchOrders();
-    const interval = setInterval(fetchOrders, 30000);
-    return () => clearInterval(interval);
-  }, [fetchOrders]);
+  useOrdersRefresh(fetchOrders, socket);
 
   useEffect(() => {
     if (id) fetchOrderById(id);
