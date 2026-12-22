@@ -6,7 +6,7 @@
 //
 // النشر:  npx wrangler deploy --cwd workers/subdomain-proxy
 
-import { lookupSeo, resolveHost, injectSeo, tag, canonicalOriginOf, permanentRedirect, notFound } from '../../functions/_seo.js';
+import { lookupSeo, resolveHost, injectSeo, tag, canonicalOriginOf, listedProductUrl, permanentRedirect, notFound } from '../../functions/_seo.js';
 import { isPlatformPage, isLlmsPath, withPlatformSeo, serveLlms } from '../../functions/_platformSeo.js';
 import { isCacheable, withEdgeCache } from './edge-cache.js';
 import { idFromParam, productParam, encodedProductParam } from '../../frontend/src/utils/productSlug.js';
@@ -117,6 +117,14 @@ const withStorefrontSeo = async (request, response, hostname, ctx, env) => {
       hostname.endsWith(`.${APP_DOMAIN}`)
     );
 
+    // **للوجبة عنوانٌ واحد: مسار المنصّة** — هو ما في الخريطة وفي روابط
+    // القائمة، ولا صفحة لها هنا أصلاً (الواجهة تعيد الزائر إلى القائمة).
+    // كان هذا العنوان يعلن نفسه أصلاً ثانياً ففهرس جوجل النسختين.
+    const itemUrl = isItem && data.product ? listedProductUrl(data, data.product, url.href) : null;
+    if (itemUrl && hostname.endsWith(`.${APP_DOMAIN}`)) {
+      return permanentRedirect(`${itemUrl}${url.search}`);
+    }
+
     // رابط المنتج القانونيّ يحمل اسمه. المعرّف وحده (الروابط المفهرسة قبل
     // الأسماء) أو اسمٌ قديم بعد تعديله يُحوَّلان إليه تحويلاً دائماً.
     const product = data.product;
@@ -135,8 +143,9 @@ const withStorefrontSeo = async (request, response, hostname, ctx, env) => {
     // الوسم المعياريّ من أصل المتجر لا من مضيف الطلب. ورابط الطاولة (ما
     // يطبعه رمز QR) هو قائمة المتجر نفسها — أصله جذر المتجر.
     const origin = canonicalOrigin || url.origin;
-    const path = url.pathname.startsWith('/table/') ? '/' : url.pathname;
-    const pageUrl = isItem ? `${url.origin}${url.pathname}` : `${origin}${path}`;
+    // ووجبةٌ حُذفت تعرض القائمة، فأصلها جذر المتجر كذلك.
+    const path = isItem || url.pathname.startsWith('/table/') ? '/' : url.pathname;
+    const pageUrl = itemUrl || `${origin}${path}`;
     return injectSeo(tag(response, productId ? 'hit-product' : 'hit'), data, pageUrl, url.origin, {
       storeHost: true,
       // وضع توفير البيانات يطلب نسخةً أصغر من الغلاف — فلا تحميل مسبق للأصل
