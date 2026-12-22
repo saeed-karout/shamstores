@@ -13,6 +13,7 @@ import { Request, Response } from 'express';
 import sharp from 'sharp';
 import { createHash } from 'crypto';
 import prisma from '../services/prisma';
+import { LONG_TTL_MS, createDataCache } from '../utils/dataCache';
 import { BusinessType } from '../services/entitlement.service';
 import {
   getPwaPromptMessage,
@@ -470,165 +471,167 @@ export const getPwaStatus = async (req: Request, res: Response): Promise<void> =
  * **ولا يُشترط شراء ميزة:** ظهورُ متجر التاجر في جوجل ليس إضافةً تُباع بل
  * سببُ وجود المنصّة. وهو أيضاً ما تفعله المنصّات المنافسة بلا مقابل.
  */
+const seoCache = createDataCache<Record<string, unknown>>({ ttlMs: LONG_TTL_MS, max: 1000 });
+
+const buildSeoSummary = async (slug: string, productId: string): Promise<Record<string, unknown>> => {
+
+  const select = {
+    id: true,
+    name: true,
+    slug: true,
+    description: true,
+    logo: true,
+    coverImage: true,
+    currency: true,
+    isActive: true,
+    backgroundColor: true,
+    textColor: true,
+    mutedColor: true,
+    accentColor: true,
+    subdomain: true,
+    customDomain: true,
+    customDomainVerified: true,
+    seoSettings: true,
+    // للعنوان المشتقّ («… في دمشق») وللبيانات المنظّمة: عنوانٌ وهاتف
+    // وموقع يجعل جوجل يعرف المتجر نشاطاً محلّياً في مدينة، لا موقعاً مجهولاً
+    souqCategory: true,
+    souqGovernorate: true,
+    phone: true,
+    address: true,
+    latitude: true,
+    longitude: true
+  } as const;
+
+  // بالمعرّف أو النطاق الفرعي: الحافّة على `name.shamstores.com` لا تعرف
+  // إلا الجزء الأوّل من المضيف، وقد يختلف عن `slug` في حساباتٍ قديمة
+  const where = { OR: [{ slug }, { subdomain: slug }] };
+  const restaurant = await prisma.restaurant.findFirst({ where, select });
+  const store = restaurant ? null : await prisma.store.findFirst({ where, select });
+  const business = restaurant || store;
+  const type: BusinessType = restaurant ? 'restaurant' : 'store';
+
+  // النشاط الموقوف لا يُفهرَس: صفحةٌ تظهر في جوجل ثمّ تُفتح فتقول «غير
+  // موجود» تضرّ ترتيب النطاق كلّه لا صفحتها وحدها
+  if (!business || business.isActive === false) {
+    return { found: false };
+  }
+
+  // اثنا عشر صنفاً: ما يكفي ليفهم المحرّك ما يبيعه المتجر، ولا يُثقل
+  // الاستجابة التي تسبق كل صفحة
+  const items = restaurant
+    ? await prisma.menuItem.findMany({
+        where: { restaurantId: business.id, isAvailable: true },
+        select: { id: true, name: true, nameEn: true, price: true, image: true },
+        orderBy: [{ isPopular: 'desc' }, { position: 'asc' }],
+        take: 12
+      })
+    : await prisma.product.findMany({
+        where: { storeId: business.id, isAvailable: true },
+        select: { id: true, name: true, nameEn: true, price: true, imageUrl: true },
+        orderBy: [{ isPopular: 'desc' }, { createdAt: 'desc' }],
+        take: 12
+      });
+
+  // ما ضبطه التاجر من إعدادات البحث، وإلا المشتقّ — المصدر نفسه الذي
+  // تكتب منه الواجهة وسومها بعد التحميل، فلا يرى جوجل عنواناً وواتساب آخر
+  const seo = resolveBusinessSeo(business as any, type);
+
+  // صفحة منتجٍ بعينه: عنوانها وصورتها وسعرها لا عنوان المتجر
+  let product: Record<string, unknown> | null = null;
+  if (productId) {
+    if (restaurant) {
+      const row = await prisma.menuItem.findFirst({
+        where: { id: productId, restaurantId: business.id, isAvailable: true },
+        select: { id: true, name: true, description: true, price: true, image: true, trackStock: true, stock: true }
+      });
+      if (row) {
+        product = {
+          id: row.id,
+          name: row.name,
+          description: row.description || null,
+          price: Number(row.price) || 0,
+          image: row.image || null,
+          inStock: !(row.trackStock && (row.stock ?? 0) <= 0)
+        };
+      }
+    } else {
+      const row = await prisma.product.findFirst({
+        where: { id: productId, storeId: business.id, isAvailable: true },
+        select: {
+          id: true,
+          name: true,
+          description: true,
+          seoTitle: true,
+          price: true,
+          imageUrl: true,
+          stock: true,
+          sku: true,
+          ratingAvg: true,
+          ratingCount: true
+        }
+      });
+      if (row) {
+        product = {
+          id: row.id,
+          name: row.name,
+          description: row.description || null,
+          seoTitle: row.seoTitle || null,
+          price: Number(row.price) || 0,
+          image: row.imageUrl || null,
+          sku: row.sku,
+          inStock: row.stock > 0,
+          ratingAvg: row.ratingCount > 0 ? row.ratingAvg : null,
+          ratingCount: row.ratingCount
+        };
+      }
+    }
+  }
+
+  return {
+    found: true,
+    type,
+    seo,
+    product,
+    name: business.name,
+    description: business.description || null,
+    logo: business.logo || null,
+    cover: business.coverImage || null,
+    currency: business.currency || 'SYP',
+    phone: business.phone?.trim() || null,
+    address: business.address?.trim() || null,
+    city: isGovernorate(business.souqGovernorate) ? governorateName(business.souqGovernorate) : null,
+    geo:
+      typeof business.latitude === 'number' && typeof business.longitude === 'number'
+        ? { latitude: business.latitude, longitude: business.longitude }
+        : null,
+    // ألوان المتجر: النصّ المحقون يُرسَم بها فلا تبدو ومضته عطلاً
+    // قبل أن يستبدله التطبيق
+    theme: {
+      background: hexOrDefault((business as any).backgroundColor, '#082E24'),
+      text: hexOrDefault((business as any).textColor, '#E8F5E9'),
+      muted: hexOrDefault((business as any).mutedColor, '#9DC4AC'),
+      accent: hexOrDefault((business as any).accentColor, '#C8E235')
+    },
+    // `id` و`slug` لروابط المنتجات في النصّ المحقون (انظر listedProductUrl
+    // في functions/_seo.js)
+    slug: business.slug,
+    products: items.map((row: any) => ({
+      id: row.id,
+      name: row.name,
+      nameEn: row.nameEn || null,
+      price: Number(row.price) || 0,
+      image: row.image || row.imageUrl || null
+    }))
+  };
+};
+
 export const getSeoSummary = async (req: Request, res: Response): Promise<void> => {
   try {
     const slug = String(req.params.slug || '').trim();
-
-    const select = {
-      id: true,
-      name: true,
-      slug: true,
-      description: true,
-      logo: true,
-      coverImage: true,
-      currency: true,
-      isActive: true,
-      backgroundColor: true,
-      textColor: true,
-      mutedColor: true,
-      accentColor: true,
-      subdomain: true,
-      customDomain: true,
-      customDomainVerified: true,
-      seoSettings: true,
-      // للعنوان المشتقّ («… في دمشق») وللبيانات المنظّمة: عنوانٌ وهاتف
-      // وموقع يجعل جوجل يعرف المتجر نشاطاً محلّياً في مدينة، لا موقعاً مجهولاً
-      souqCategory: true,
-      souqGovernorate: true,
-      phone: true,
-      address: true,
-      latitude: true,
-      longitude: true
-    } as const;
-
-    // بالمعرّف أو النطاق الفرعي: الحافّة على `name.shamstores.com` لا تعرف
-    // إلا الجزء الأوّل من المضيف، وقد يختلف عن `slug` في حساباتٍ قديمة
-    const where = { OR: [{ slug }, { subdomain: slug }] };
-    const restaurant = await prisma.restaurant.findFirst({ where, select });
-    const store = restaurant ? null : await prisma.store.findFirst({ where, select });
-    const business = restaurant || store;
-    const type: BusinessType = restaurant ? 'restaurant' : 'store';
-
-    // النشاط الموقوف لا يُفهرَس: صفحةٌ تظهر في جوجل ثمّ تُفتح فتقول «غير
-    // موجود» تضرّ ترتيب النطاق كلّه لا صفحتها وحدها
-    if (!business || business.isActive === false) {
-      res.setHeader('Cache-Control', 'public, max-age=300');
-      res.json({ success: true, data: { found: false } });
-      return;
-    }
-
-    // اثنا عشر صنفاً: ما يكفي ليفهم المحرّك ما يبيعه المتجر، ولا يُثقل
-    // الاستجابة التي تسبق كل صفحة
-    const items = restaurant
-      ? await prisma.menuItem.findMany({
-          where: { restaurantId: business.id, isAvailable: true },
-          select: { id: true, name: true, nameEn: true, price: true, image: true },
-          orderBy: [{ isPopular: 'desc' }, { position: 'asc' }],
-          take: 12
-        })
-      : await prisma.product.findMany({
-          where: { storeId: business.id, isAvailable: true },
-          select: { id: true, name: true, nameEn: true, price: true, imageUrl: true },
-          orderBy: [{ isPopular: 'desc' }, { createdAt: 'desc' }],
-          take: 12
-        });
-
-    // ما ضبطه التاجر من إعدادات البحث، وإلا المشتقّ — المصدر نفسه الذي
-    // تكتب منه الواجهة وسومها بعد التحميل، فلا يرى جوجل عنواناً وواتساب آخر
-    const seo = resolveBusinessSeo(business as any, type);
-
-    // صفحة منتجٍ بعينه: عنوانها وصورتها وسعرها لا عنوان المتجر
     const productId = typeof req.query.product === 'string' ? req.query.product.trim() : '';
-    let product: Record<string, unknown> | null = null;
-    if (productId) {
-      if (restaurant) {
-        const row = await prisma.menuItem.findFirst({
-          where: { id: productId, restaurantId: business.id, isAvailable: true },
-          select: { id: true, name: true, description: true, price: true, image: true, trackStock: true, stock: true }
-        });
-        if (row) {
-          product = {
-            id: row.id,
-            name: row.name,
-            description: row.description || null,
-            price: Number(row.price) || 0,
-            image: row.image || null,
-            inStock: !(row.trackStock && (row.stock ?? 0) <= 0)
-          };
-        }
-      } else {
-        const row = await prisma.product.findFirst({
-          where: { id: productId, storeId: business.id, isAvailable: true },
-          select: {
-            id: true,
-            name: true,
-            description: true,
-            seoTitle: true,
-            price: true,
-            imageUrl: true,
-            stock: true,
-            sku: true,
-            ratingAvg: true,
-            ratingCount: true
-          }
-        });
-        if (row) {
-          product = {
-            id: row.id,
-            name: row.name,
-            description: row.description || null,
-            seoTitle: row.seoTitle || null,
-            price: Number(row.price) || 0,
-            image: row.imageUrl || null,
-            sku: row.sku,
-            inStock: row.stock > 0,
-            ratingAvg: row.ratingCount > 0 ? row.ratingAvg : null,
-            ratingCount: row.ratingCount
-          };
-        }
-      }
-    }
-
+    const data = await seoCache(JSON.stringify([slug, productId]), () => buildSeoSummary(slug, productId));
     res.setHeader('Cache-Control', 'public, max-age=300');
-    res.json({
-      success: true,
-      data: {
-        found: true,
-        type,
-        seo,
-        product,
-        name: business.name,
-        description: business.description || null,
-        logo: business.logo || null,
-        cover: business.coverImage || null,
-        currency: business.currency || 'SYP',
-        phone: business.phone?.trim() || null,
-        address: business.address?.trim() || null,
-        city: isGovernorate(business.souqGovernorate) ? governorateName(business.souqGovernorate) : null,
-        geo:
-          typeof business.latitude === 'number' && typeof business.longitude === 'number'
-            ? { latitude: business.latitude, longitude: business.longitude }
-            : null,
-        // ألوان المتجر: النصّ المحقون يُرسَم بها فلا تبدو ومضته عطلاً
-        // قبل أن يستبدله التطبيق
-        theme: {
-          background: hexOrDefault((business as any).backgroundColor, '#082E24'),
-          text: hexOrDefault((business as any).textColor, '#E8F5E9'),
-          muted: hexOrDefault((business as any).mutedColor, '#9DC4AC'),
-          accent: hexOrDefault((business as any).accentColor, '#C8E235')
-        },
-        // `id` و`slug` لروابط المنتجات في النصّ المحقون (انظر listedProductUrl
-        // في functions/_seo.js)
-        slug: business.slug,
-        products: items.map((row: any) => ({
-          id: row.id,
-          name: row.name,
-          nameEn: row.nameEn || null,
-          price: Number(row.price) || 0,
-          image: row.image || row.imageUrl || null
-        }))
-      }
-    });
+    res.json({ success: true, data });
   } catch (error) {
     console.error('getSeoSummary failed:', error);
     // خطأٌ لا «غير موجود»: الحافّة صارت تُرجع ٤٠٤ حين يقول الخادم

@@ -22,6 +22,7 @@
 
 import { Prisma } from '@prisma/client';
 import prisma from './prisma';
+import { SINGLE_TTL_MS, directoryVersion } from '../utils/dataCache';
 import { canonicalOrigin } from './seo.service';
 import { GOVERNORATES, governorateName, isGovernorate } from '../config/syria';
 import {
@@ -73,7 +74,7 @@ const DIRECTORY_TTL_MS = 5 * 60 * 1000;
 const SEARCH_TTL_MS = 60 * 1000;
 const SEARCH_CACHE_MAX = 150;
 
-let directory: { at: number; list: SouqBusiness[] } | null = null;
+let directory: { at: number; version: string; list: SouqBusiness[] } | null = null;
 let directoryInflight: Promise<SouqBusiness[]> | null = null;
 
 const searchCache = new Map<string, { at: number; value: Promise<SouqProductCard[]> }>();
@@ -247,18 +248,26 @@ const buildDirectory = async (): Promise<SouqBusiness[]> => {
 };
 
 export const getDirectory = async (): Promise<SouqBusiness[]> => {
-  if (directory && Date.now() - directory.at < DIRECTORY_TTL_MS) return directory.list;
+  if (directory) {
+    const age = Date.now() - directory.at;
+    // بعد المهلة لا يُعاد البناء إلا إن كُتب ما يغيّره: الزواحف تطلب الدليل ليلاً
+    // ونهاراً، وكل بناءٍ يوقظ القاعدة
+    if (age < DIRECTORY_TTL_MS || (age < SINGLE_TTL_MS && directory.version === directoryVersion())) {
+      return directory.list;
+    }
+  }
   if (directoryInflight) return directoryInflight;
+  const version = directoryVersion();
   directoryInflight = buildDirectory()
     .then((list) => {
-      directory = { at: Date.now(), list };
+      directory = { at: Date.now(), version, list };
       return list;
     })
     .catch((error) => {
       // لقطةٌ قديمة خيرٌ من خطأ — والقاعدة المختنقة لا تُطرق مرّةً أخرى فوراً
       console.error('تعذّر بناء دليل السوق:', error);
       if (directory) {
-        directory = { at: Date.now() - DIRECTORY_TTL_MS + 30_000, list: directory.list };
+        directory = { at: Date.now() - DIRECTORY_TTL_MS + 30_000, version: '', list: directory.list };
         return directory.list;
       }
       throw error;

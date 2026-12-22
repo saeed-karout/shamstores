@@ -5,6 +5,7 @@ import { usesTidb } from '../config/env';
 import { PrismaClient } from '@prisma/client';
 import { withStableOrder } from '../utils/stableOrder';
 import { createIdleDisconnect } from '../utils/idleDisconnect';
+import { noteTransaction, noteWrite } from '../utils/dataCache';
 
 // عدّاد ما قد يعيد منتجاً إلى التوفّر: مسح «أعلمني» يسأله قبل أن يوقظ القاعدة
 const READS = /^(find|count|aggregate|groupBy|\$queryRaw)/;
@@ -19,8 +20,9 @@ const prismaClientSingleton = (): PrismaClient => {
     query: {
       $allOperations: async ({ model, operation, args, query }: any) => {
         const result = await query(args);
-        if ((!model || model === 'Product' || model === 'StockAlert') && !READS.test(operation)) {
-          stockWrites += 1;
+        if (!READS.test(operation)) {
+          noteWrite(model, operation);
+          if (!model || model === 'Product' || model === 'StockAlert') stockWrites += 1;
         }
         return result;
       },
@@ -35,9 +37,9 @@ const prismaClientSingleton = (): PrismaClient => {
   });
 
   const idleMs = Number(process.env.DB_IDLE_DISCONNECT_MS ?? (usesTidb ? 45_000 : 0));
-  if (!(idleMs > 0)) return client as unknown as PrismaClient;
-
-  const track = createIdleDisconnect({ idleMs, disconnect: () => client.$disconnect() });
+  const track = idleMs > 0
+    ? createIdleDisconnect({ idleMs, disconnect: () => client.$disconnect() })
+    : <T>(run: () => Promise<T>) => run();
   const tracked = client.$extends({
     query: { $allOperations: ({ args, query }: any) => track(() => query(args)) }
   }) as unknown as PrismaClient;
@@ -46,7 +48,7 @@ const prismaClientSingleton = (): PrismaClient => {
   return new Proxy(tracked, {
     get: (target, property) =>
       property === '$transaction'
-        ? (...args: any[]) => track(() => (target.$transaction as any)(...args))
+        ? (...args: any[]) => noteTransaction(() => track(() => (target.$transaction as any)(...args)))
         : Reflect.get(target, property, target)
   });
 };

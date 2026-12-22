@@ -4,6 +4,7 @@ import { AuthRequest } from '../types';
 import prisma from '../services/prisma';
 import { recordAudit, actorOf } from '../services/audit.service';
 import { withDisplayPrices } from '../services/planPricing.service';
+import { SINGLE_TTL_MS, createDataCache } from '../utils/dataCache';
 import { notifyAdmins } from '../services/notification.service';
 
 // دالة مساعدة للحصول على businessId (مطعم أو متجر)
@@ -32,16 +33,15 @@ const getBusinessId = async (req: AuthRequest): Promise<{ type: 'restaurant' | '
 
 // ==================== جلب جميع الخطط ====================
 
+const loadPlans = async () =>
+  withDisplayPrices(await prisma.plan.findMany({ where: { isActive: true }, orderBy: { price: 'asc' } }));
+const plansCache = createDataCache<Awaited<ReturnType<typeof loadPlans>>>({ ttlMs: SINGLE_TTL_MS });
+
 export const getPlans = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
-    const plans = await prisma.plan.findMany({
-      where: { isActive: true },
-      orderBy: { price: 'asc' }
-    });
-
     // `pricing` بالليرة بسعر الصرف الموحّد — صفحة الأسعار العامّة تعرضه
     // كما تراه لوحة التاجر، بلا نسخةٍ ثانية من حساب التقريب في الواجهة.
-    res.json({ success: true, data: await withDisplayPrices(plans) });
+    res.json({ success: true, data: await plansCache('active', loadPlans) });
   } catch (error) {
     console.error('خطأ في جلب الخطط:', error);
     res.status(500).json({ success: false, error: 'حدث خطأ في جلب البيانات' });

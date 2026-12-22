@@ -12,7 +12,8 @@ import sharedPrisma from './services/prisma';
 import { initializeSocket } from './realtime/socket';
 import env, { isProduction } from './config/env';
 import { PLAN_SEEDS } from './config/plans';
-import { buildSitemap } from './services/sitemap.service';
+import { getSitemap } from './services/sitemap.service';
+import { SINGLE_TTL_MS, contentVersion } from './utils/dataCache';
 import {
   generalLimiter,
   authLimiter,
@@ -209,11 +210,11 @@ app.use(
 // الزواحف تطلب /sitemap.xml من جذر النطاق ولا تبحث عنها في مكان آخر،
 // وrobots.txt يشير إليها هناك. الـ Worker يمرّر هذا المسار إلى هنا.
 //
-// التخزين المؤقت ساعة: بناؤها يقرأ كل المتاجر النشطة، وزاحف يعيد الطلب
-// كل دقيقة كان سيثقل خطة قاعدة بيانات بعشرة اتصالات.
+// من الذاكرة ما لم يتغيّر متجرٌ أو منتج: بناؤها يقرأ كل المتاجر النشطة،
+// والزواحف تعيد طلبها طوال اليوم.
 app.get('/sitemap.xml', async (_req, res) => {
   try {
-    const xml = await buildSitemap();
+    const xml = await getSitemap();
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
     res.setHeader('Cache-Control', 'public, max-age=3600');
     res.status(200).send(xml);
@@ -257,10 +258,11 @@ const MAINTENANCE_EXCLUDED = [
   '/api/admin/maintenance'
 ];
 
-let maintenanceCache: { value: boolean; message: string; expires: number } = {
+let maintenanceCache: { value: boolean; message: string; expires: number; version: number } = {
   value: false,
   message: '',
-  expires: 0
+  expires: 0,
+  version: 0
 };
 
 // قراءةٌ واحدة مهما تزامنت الطلبات: عند انتهاء المهلة كانت عشرة طلباتٍ معاً
@@ -269,6 +271,7 @@ let maintenanceRefresh: Promise<void> | null = null;
 
 const refreshMaintenance = (): Promise<void> => {
   maintenanceRefresh ??= (async () => {
+    const version = contentVersion();
     const rows = await prisma.extendedPlatformSetting.findMany({
       where: { keyName: { in: ['maintenance_mode', 'maintenance_message'] } },
       select: { keyName: true, value: true }
@@ -277,7 +280,8 @@ const refreshMaintenance = (): Promise<void> => {
     maintenanceCache = {
       value: value('maintenance_mode') === 'true',
       message: value('maintenance_message') || 'المنصة في وضع الصيانة حالياً. نعتذر عن الإزعاج.',
-      expires: Date.now() + 30000
+      expires: Date.now() + SINGLE_TTL_MS,
+      version
     };
   })().finally(() => {
     maintenanceRefresh = null;
@@ -298,7 +302,9 @@ const maintenanceMiddleware = async (
   try {
     if (maintenanceCache.expires === 0) {
       await refreshMaintenance();
-    } else if (maintenanceCache.expires < Date.now()) {
+    } else if (maintenanceCache.version !== contentVersion() || maintenanceCache.expires < Date.now()) {
+      // لا سؤال كل ثلاثين ثانية: كان كل طلبٍ — حتى المرفوض — يوقظ القاعدة.
+      // تغيير الوضع كتابةٌ ترفع الرقم فيُقرأ عند الطلب التالي.
       // القيمة السابقة تكفي هذا الطلب، والجديدة تصل خلفه — لا زائر ينتظرها
       refreshMaintenance().catch((error) => console.error('Error checking maintenance mode:', error));
     }

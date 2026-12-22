@@ -14,6 +14,7 @@ import { getDirectory } from './souq.service';
 import { resolveBusinessSeo } from './seo.service';
 // الرابط بالاسم نفسه الذي تحوّل إليه الحافّة — انظر productSlug.ts
 import { productParam } from '../utils/productSlug';
+import { LONG_TTL_MS, createDataCache } from '../utils/dataCache';
 
 const SITE = 'https://shamstores.com';
 
@@ -89,7 +90,7 @@ const urlEntry = (loc: string, lastmod?: Date | null, changefreq = 'weekly', pri
     .filter(Boolean)
     .join('\n');
 
-export const buildSitemap = async (): Promise<string> => {
+export const buildSitemap = async (onPartial?: () => void): Promise<string> => {
   const entries: string[] = STATIC_PAGES.map(({ path, priority, changefreq, updated }) =>
     urlEntry(`${SITE}${path}`, updated ? new Date(updated) : null, changefreq, priority)
   );
@@ -194,6 +195,7 @@ export const buildSitemap = async (): Promise<string> => {
   } catch (error) {
     // خريطة بالصفحات الثابتة خير من خطأ ٥٠٠ يجعل الزاحف يهجرها
     console.error('تعذّر إدراج واجهات التجّار في خريطة الموقع:', error);
+    onPartial?.();
   }
 
   return [
@@ -204,4 +206,27 @@ export const buildSitemap = async (): Promise<string> => {
   ].join('\n');
 };
 
-export default { buildSitemap };
+const sitemapCache = createDataCache<string>({ ttlMs: LONG_TTL_MS });
+
+class PartialSitemapError extends Error {
+  constructor(public readonly xml: string) {
+    super('partial sitemap');
+  }
+}
+
+/** الخريطة من الذاكرة. والناقصة تُخدم ولا تُحفظ: عطلُ لحظةٍ لا يُخفي المتاجر يوماً */
+export const getSitemap = async (): Promise<string> => {
+  try {
+    return await sitemapCache('xml', async () => {
+      let partial = false;
+      const xml = await buildSitemap(() => { partial = true; });
+      if (partial) throw new PartialSitemapError(xml);
+      return xml;
+    });
+  } catch (error) {
+    if (error instanceof PartialSitemapError) return error.xml;
+    throw error;
+  }
+};
+
+export default { buildSitemap, getSitemap };
