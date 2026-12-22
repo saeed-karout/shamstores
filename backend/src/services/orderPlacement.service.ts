@@ -102,7 +102,7 @@ const sortedTotals = (lines: PlacementLine[], key: 'productId' | 'menuItemId') =
  * مرّةً واحدة. لا أكثر — قاعدة الإنتاج تقبل عشرة اتصالات فقط، وتكرار
  * المحاولات يزيد الاختناق بدل أن يحلّه.
  */
-const withDeadlockRetry = async <T>(run: () => Promise<T>): Promise<T> => {
+export const withDeadlockRetry = async <T>(run: () => Promise<T>): Promise<T> => {
   try {
     return await run();
   } catch (error: any) {

@@ -4,6 +4,7 @@ import { NextFunction, Response } from 'express';
 import { ContactMessageStatus, Prisma } from '@prisma/client';
 import { AuthRequest } from '../types';
 import prisma from '../services/prisma';
+import { changeOrderStatus, respondStockConflict } from '../services/orderStatus.service';
 import { recordAudit, actorOf } from '../services/audit.service';
 import { notifyUser } from '../services/notification.service';
 import { DriverService } from '../services/driver.service';
@@ -1962,13 +1963,11 @@ export const updateOrderStatus = async (req: AuthRequest, res: Response): Promis
       return;
     }
     
-    const updated = await prisma.order.update({
-      where: { id },
-      data: { status }
-    });
+    const updated = await changeOrderStatus(id, { status });
     
     res.json({ success: true, message: 'تم تحديث حالة الطلب بنجاح', data: updated });
   } catch (error) {
+    if (respondStockConflict(res, error)) return;
     console.error('Error updating order status:', error);
     res.status(500).json({ success: false, error: 'حدث خطأ في تحديث حالة الطلب' });
   }

@@ -5,6 +5,7 @@ import { Request, Response } from 'express';
 import { AuthRequest } from '../types';
 import { UserService } from '../services/user.service';
 import prisma from '../services/prisma';
+import { changeOrderStatus, respondStockConflict } from '../services/orderStatus.service';
 import { auditChanges } from '../services/audit.service';
 import { damascusDayStart, getPeriodOrderStats, isStatsPeriod, periodStart } from '../services/orderStats.service';
 import { emitOrderRealtimeEvent } from '../realtime/socket';
@@ -1491,10 +1492,7 @@ export const updateStoreOrderStatus = async (req: AuthRequest, res: Response): P
 
     const previousStatus = order.status;
 
-    const updatedOrder = await prisma.order.update({
-      where: { id },
-      data: { status }
-    });
+    const updatedOrder = await changeOrderStatus(id, { status });
 
     // نقلُ الطلب إلى `ready` هو اللحظة التي يصير فيها للسائق شأنٌ به —
     // وكانت تمرّ بلا إشعار. والسوكِت وحده لا يكفي: هاتفٌ مقفل لا سوكِت له.
@@ -1536,6 +1534,7 @@ export const updateStoreOrderStatus = async (req: AuthRequest, res: Response): P
     }
     res.json({ success: true, data: updatedOrder });
   } catch (error) {
+    if (respondStockConflict(res, error)) return;
     console.error('Error updating order status:', error);
     res.status(500).json({ success: false, error: 'حدث خطأ في تحديث حالة الطلب' });
   }

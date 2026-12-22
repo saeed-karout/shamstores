@@ -8,6 +8,7 @@ import { Response } from 'express';
 import deliveryAreas, { AddressQuote } from '../services/deliveryArea.service';
 import { AuthRequest } from '../types';
 import prisma from '../services/prisma';
+import { changeOrderStatus, respondStockConflict } from '../services/orderStatus.service';
 import { auditChanges } from '../services/audit.service';
 import { getPeriodOrderStats, isStatsPeriod } from '../services/orderStats.service';
 import { isPaymentMethodAllowed } from '../services/payment.service';
@@ -1016,10 +1017,7 @@ export const updateOrderStatus = async (req: AuthRequest, res: Response): Promis
       return;
     }
 
-    const updated = await prisma.order.update({
-      where: { id },
-      data: { status }
-    });
+    const updated = await changeOrderStatus(id, { status });
     auditChanges(req, { businessType: business.type as any, businessId: business.id, action: 'order.status', entityType: 'order', entityId: id }, order, updated, ['status']);
 
     // حالةٌ لم تتغيّر لا تُشعِر أحداً: التاجر قد يضغط الزرّ نفسه مرّتين،
@@ -1052,6 +1050,7 @@ export const updateOrderStatus = async (req: AuthRequest, res: Response): Promis
 
     res.json({ success: true, message: 'تم تحديث حالة الطلب', data: { status: updated.status } });
   } catch (error) {
+    if (respondStockConflict(res, error)) return;
     console.error('Error updating order status:', error);
     res.status(500).json({ success: false, error: 'حدث خطأ في تحديث حالة الطلب' });
   }
@@ -1289,13 +1288,10 @@ export const assignDeliveryDriver = async (req: AuthRequest, res: Response): Pro
       return;
     }
 
-    const updated = await prisma.order.update({
-      where: { id: orderId },
-      data: {
-        assignedDriverId: driverId,
-        estimatedDeliveryTime: estimatedMinutes,
-        status: 'ready'
-      }
+    const updated = await changeOrderStatus(orderId, {
+      assignedDriverId: driverId,
+      estimatedDeliveryTime: estimatedMinutes,
+      status: 'ready'
     });
 
     void notifyDriversOfOrder(updated);
@@ -1315,6 +1311,7 @@ export const assignDeliveryDriver = async (req: AuthRequest, res: Response): Pro
       data: { orderId: updated.id, driverId, driverName: driver.name, estimatedDeliveryTime: estimatedMinutes }
     });
   } catch (error) {
+    if (respondStockConflict(res, error)) return;
     console.error('خطأ في تعيين مندوب التوصيل:', error);
     res.status(500).json({ success: false, error: 'حدث خطأ في تعيين مندوب التوصيل' });
   }
@@ -1365,10 +1362,7 @@ export const updateDeliveryOrderStatus = async (req: AuthRequest, res: Response)
     if (status === 'delivering') updateData.driverAcceptedAt = new Date();
     if (status === 'delivered') updateData.actualDeliveryTime = Math.floor(new Date().getTime() / 60000);
 
-    const updated = await prisma.order.update({
-      where: { id: orderId },
-      data: updateData
-    });
+    const updated = await changeOrderStatus(orderId, updateData);
     auditChanges(
       req,
       {
@@ -1410,6 +1404,7 @@ export const updateDeliveryOrderStatus = async (req: AuthRequest, res: Response)
 
     res.json({ success: true, message: successMessage, data: { status: updated.status } });
   } catch (error) {
+    if (respondStockConflict(res, error)) return;
     console.error('خطأ في تحديث حالة الطلب:', error);
     res.status(500).json({ success: false, error: 'حدث خطأ في تحديث حالة الطلب' });
   }

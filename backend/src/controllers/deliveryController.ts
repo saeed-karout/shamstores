@@ -3,6 +3,7 @@
 import { Response } from 'express';
 import { AuthRequest } from '../types';
 import prisma from '../services/prisma';
+import { changeOrderStatus, respondStockConflict } from '../services/orderStatus.service';
 import { emitOrderRealtimeEvent } from '../realtime/socket';
 import { pushToUser } from '../services/driverPush.service';
 import { recordFromDriver as recordCodFromDriver } from '../services/cod.service';
@@ -507,13 +508,10 @@ export const assignDeliveryDriver = async (
       return;
     }
 
-    await prisma.order.update({
-      where: { id: orderId },
-      data: {
-        assignedDriverId: driverId,
-        estimatedDeliveryTime: estimatedMinutes,
-        status: 'ready'
-      }
+    await changeOrderStatus(orderId, {
+      assignedDriverId: driverId,
+      estimatedDeliveryTime: estimatedMinutes,
+      status: 'ready'
     });
 
     await sendNotificationToDriver(
@@ -559,6 +557,7 @@ export const assignDeliveryDriver = async (
       }
     });
   } catch (error) {
+    if (respondStockConflict(res, error)) return;
     console.error('Error assigning driver:', error);
     res.status(500).json({
       success: false,
@@ -940,10 +939,7 @@ export const updateDeliveryStatus = async (
       updateData.actualDeliveryTime = Math.floor(new Date().getTime() / 60000); // minutes since epoch
     }
 
-    await prisma.order.update({
-      where: { id: orderId },
-      data: updateData
-    });
+    await changeOrderStatus(orderId, updateData);
 
     if (order.createdBy && status === 'delivered') {
       const user = await prisma.user.findUnique({ where: { id: order.createdBy } });
@@ -988,6 +984,7 @@ export const updateDeliveryStatus = async (
       data: { status }
     });
   } catch (error) {
+    if (respondStockConflict(res, error)) return;
     console.error('Error updating delivery status:', error);
     res.status(500).json({
       success: false,
@@ -1409,12 +1406,9 @@ export const completeOrder = async (
       return;
     }
 
-    await prisma.order.update({
-      where: { id: orderId },
-      data: {
-        status: 'delivered',
-        actualDeliveryTime: Math.floor(new Date().getTime() / 60000)
-      }
+    await changeOrderStatus(orderId, {
+      status: 'delivered',
+      actualDeliveryTime: Math.floor(new Date().getTime() / 60000)
     });
 
     if (order.createdBy) {
@@ -1464,6 +1458,7 @@ export const completeOrder = async (
       }
     });
   } catch (error) {
+    if (respondStockConflict(res, error)) return;
     console.error('Error completing order:', error);
     res.status(500).json({
       success: false,

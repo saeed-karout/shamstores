@@ -152,9 +152,9 @@ const StoreOrdersPage: React.FC = () => {
       if (selectedOrder?.id === orderId) {
         setSelectedOrder({ ...selectedOrder, status: normalizedStatus });
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error updating order status:', error);
-      toast.error('حدث خطأ في تحديث حالة الطلب');
+      toast.error(error?.response?.data?.error || 'حدث خطأ في تحديث حالة الطلب');
     }
   };
 
