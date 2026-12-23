@@ -101,8 +101,11 @@ export const releaseStockAlerts = async (productId: string): Promise<number> => 
   }
 };
 
-/** المسح الدوريّ — المنتجات التي عادت ولها منتظرون لم يُبلَّغوا */
-export const sweepStockAlerts = async (): Promise<number> => {
+/**
+ * المسح الدوريّ — المنتجات التي عادت ولها منتظرون لم يُبلَّغوا.
+ * `waiting` عدد ما وُجد منها: صفرٌ يعني لا شيء يُعاد حتى يتغيّر مخزون.
+ */
+export const sweepStockAlerts = async (): Promise<{ sent: number; waiting: number }> => {
   const waiting = await prisma.stockAlert.findMany({
     where: {
       notifiedAt: null,
@@ -116,7 +119,7 @@ export const sweepStockAlerts = async (): Promise<number> => {
   });
   let total = 0;
   for (const { productId } of waiting) total += await releaseStockAlerts(productId);
-  return total;
+  return { sent: total, waiting: waiting.length };
 };
 
 export default { releaseStockAlerts, sweepStockAlerts };

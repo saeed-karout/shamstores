@@ -14,6 +14,7 @@ import sharp from 'sharp';
 import { createHash } from 'crypto';
 import prisma from '../services/prisma';
 import { LONG_TTL_MS, createDataCache } from '../utils/dataCache';
+import { createHandleGate } from '../utils/businessHandles';
 import { BusinessType } from '../services/entitlement.service';
 import {
   getPwaPromptMessage,
@@ -57,6 +58,15 @@ interface Business {
   customDomain: string | null;
 }
 
+/** بلا شرط التفعيل: الموقوف يُترك لكل مسارٍ يردّ عليه بطريقته */
+const isKnownHandle = createHandleGate(async () => {
+  const select = { slug: true, subdomain: true } as const;
+  return [
+    ...(await prisma.restaurant.findMany({ select })),
+    ...(await prisma.store.findMany({ select }))
+  ];
+});
+
 /**
  * يجد النشاط بالمعرّف اللفظي.
  *
@@ -65,6 +75,8 @@ interface Business {
  * باختلاف المسار.
  */
 const findBusiness = async (slug: string): Promise<Business | null> => {
+  if (!(await isKnownHandle(slug))) return null;
+
   const select = {
     id: true,
     name: true,
@@ -359,6 +371,11 @@ export const getStoreFavicon = async (req: Request, res: Response): Promise<void
     }
     const size = Number(match[1]);
 
+    if (!(await isKnownHandle(slug))) {
+      res.status(404).json({ success: false, error: 'النشاط غير موجود' });
+      return;
+    }
+
     const select = {
       name: true,
       slug: true,
@@ -629,7 +646,9 @@ export const getSeoSummary = async (req: Request, res: Response): Promise<void> 
   try {
     const slug = String(req.params.slug || '').trim();
     const productId = typeof req.query.product === 'string' ? req.query.product.trim() : '';
-    const data = await seoCache(JSON.stringify([slug, productId]), () => buildSeoSummary(slug, productId));
+    const data = (await isKnownHandle(slug))
+      ? await seoCache(JSON.stringify([slug, productId]), () => buildSeoSummary(slug, productId))
+      : { found: false };
     res.setHeader('Cache-Control', 'public, max-age=300');
     res.json({ success: true, data });
   } catch (error) {

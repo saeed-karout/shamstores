@@ -8,6 +8,7 @@ import { runAllAutomations } from '../services/automation.service';
 import { pruneEvents } from '../services/storefrontEvents.service';
 import { sweepStockAlerts } from '../services/stockAlert.service';
 import { stockWriteCount } from '../services/prisma';
+import { REMINDER_DAYS, automationsDue, expiryDue, reminderDue } from './dueWork';
 
 /**
  * تشغيل جميع المهام المجدولة
@@ -21,15 +22,20 @@ export const startSchedulers = () => {
    * عودة منتجٍ بالثانية.
    *
    * ولا مسح إن لم يتغيّر منتجٌ منذ المرّة السابقة: كل إيقاظٍ لقاعدةٍ نائمة
-   * يستهلك دقائق من حصّتها. ورأس الساعة يمسح دائماً، فالقاعدة مستيقظة فيه.
+   * يستهلك دقائق من حصّتها. ومن وُجد منتظراً ولم يصله الإشعار يُعاد كل ساعة،
+   * ومرّةً في اليوم يُمسح دائماً مع النسخة الاحتياطية، فالقاعدة مستيقظة فيها.
    */
   let sweptAt = -1;
+  let retry = false;
   cron.schedule('*/15 * * * *', async () => {
     const writes = stockWriteCount();
-    if (writes === sweptAt && new Date().getMinutes() !== 0) return;
+    const now = new Date();
+    const onTheHour = now.getMinutes() === 0;
+    if (writes === sweptAt && !(onTheHour && (retry || now.getHours() === 3))) return;
     try {
-      const sent = await sweepStockAlerts();
+      const { sent, waiting } = await sweepStockAlerts();
       sweptAt = writes;
+      retry = waiting > 0;
       if (sent > 0) console.log(`🔔 أُبلغ ${sent} منتظراً بعودة منتجات`);
     } catch (error) {
       console.error('❌ فشل مسح طلبات «أعلمني»:', error);
@@ -50,6 +56,7 @@ export const startSchedulers = () => {
    */
   cron.schedule('1 * * * *', async () => {
     try {
+      if (!(await automationsDue())) return;
       const summary = await runAllAutomations();
       if (summary.sent > 0 || summary.businesses > 0) {
         console.log(`🤖 الرسائل التلقائية: ${summary.sent} رسالة من ${summary.businesses} نشاط`);
@@ -61,6 +68,7 @@ export const startSchedulers = () => {
 
   // تشغيل كل ساعة: التحقق من الاشتراكات المنتهية
   cron.schedule('0 * * * *', async () => {
+    if (!(await expiryDue())) return;
     console.log('🔄 Running subscription expiration check...');
     try {
       const result = await checkAndUpdateExpiredSubscriptions();
@@ -74,11 +82,12 @@ export const startSchedulers = () => {
 
   // تشغيل كل 6 ساعات: التحقق من الاشتراكات المنتهية قريباً للتذكير
   cron.schedule('0 */6 * * *', async () => {
+    if (!(await reminderDue())) return;
     console.log('🔄 Running expiring subscriptions check...');
     try {
       // notify: true — المجدول وحده يُرسل. القائمة كانت تُجلب ثم تُطبَع
       // ولا يصل التاجر شيء: الاشتراك ينتهي فجأةً وتُغلق ميزاته بلا إنذار.
-      const expiring = await checkExpiringSubscriptions(3, true);
+      const expiring = await checkExpiringSubscriptions(REMINDER_DAYS, true);
       if (expiring.length > 0) {
         console.log(`📧 نُبِّه ${expiring.length} تاجراً باقتراب انتهاء اشتراكه`);
       }
