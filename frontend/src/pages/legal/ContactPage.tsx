@@ -17,6 +17,7 @@ import { IoCall, IoMail, IoLocation, IoTime, IoSend, IoLogoWhatsapp } from 'reac
 import SiteShell, { PageHero } from '@/components/marketing/SiteShell';
 import api from '../../services/api';
 import settingsService from '../../services/settingsService';
+import { toWaNumber } from '../../utils/whatsapp';
 
 const EMPTY = { name: '', email: '', phone: '', subject: '', message: '' };
 
@@ -79,7 +80,7 @@ const ContactPage: React.FC = () => {
     }
   };
 
-  const waDigits = contact.whatsapp.replace(/\D/g, '');
+  const waDigits = toWaNumber(contact.whatsapp);
   const phoneDigits = contact.phone.replace(/[^\d+]/g, '');
 
   return (

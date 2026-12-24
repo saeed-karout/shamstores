@@ -10,6 +10,7 @@ import toast from 'react-hot-toast';
 import api from '@/services/api';
 import { useAuth } from '@/hooks/useAuth';
 import { useRestaurant } from '@/hooks/useRestaurant';
+import { waLink } from '../../utils/whatsapp';
 
 const C = {
   bg: '#F4F7F4', card: '#FFFFFF', surf: '#F1F5F2', accent: '#084835', text: '#10231B',
@@ -33,13 +34,6 @@ const STATUS: Record<string, { label: string; color: string }> = {
 
 const fmt = (iso: string) =>
   new Date(iso).toLocaleString('ar-SY', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
-
-/** واتساب بصيغة دولية — الأرقام محفوظة محلياً «09…» */
-const waLink = (phone: string, text: string) => {
-  const digits = phone.replace(/\D/g, '');
-  const intl = digits.startsWith('0') ? `963${digits.slice(1)}` : digits;
-  return `https://wa.me/${intl}?text=${encodeURIComponent(text)}`;
-};
 
 const ReservationsPage: React.FC = () => {
   const { isOwner: ownerFlag, isSuperAdmin } = useAuth() as any;

@@ -44,6 +44,7 @@ import { useStorefrontSaveData } from '@/utils/saveData';
 import VerifiedBadge from './VerifiedBadge';
 import BusinessStatusIndicators from './BusinessStatusIndicators';
 import type { BusinessStatusInput } from '@/utils/businessStatus';
+import { toWaNumber } from '../../utils/whatsapp';
 
 export interface ShopCategoryTile {
   id: string;
@@ -162,12 +163,12 @@ const ClassicShell: React.FC<ShopLayoutProps> = ({
 
   const contacts = [
     phone ? { key: 'phone', icon: <IoCallOutline size={14} />, label: 'اتصال', href: `tel:${phone}` } : null,
-    whatsapp
+    toWaNumber(whatsapp)
       ? {
           key: 'whatsapp',
           icon: <IoLogoWhatsapp size={14} />,
           label: 'واتساب',
-          href: `https://wa.me/${whatsapp.replace(/\D/g, '')}`
+          href: `https://wa.me/${toWaNumber(whatsapp)}`
         }
       : null
   ].filter(Boolean) as Array<{ key: string; icon: React.ReactNode; label: string; href: string }>;

@@ -12,6 +12,7 @@ import Button from '../../components/common/Button';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
 import { ar } from 'date-fns/locale';
+import { waLink } from '../../utils/whatsapp';
 
 const C = {
   bg: '#F4F7F4', card: '#FFFFFF', surf: '#F1F5F2', accent: '#084835',
@@ -226,7 +227,7 @@ const AdminPlans: React.FC = () => {
       return;
     }
     const message = `مرحباً ${name}، بخصوص طلب الترقية إلى خطة ${planName}...`;
-    window.open(`https://wa.me/${whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(message)}`, '_blank');
+    window.open(waLink(whatsapp, message), '_blank');
   };
 
   const getStatusBadge = (status: string) => {

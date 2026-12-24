@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { customerShamCashReceiptMessage } from './whatsapp.ts';
+import { customerShamCashReceiptMessage, toWaNumber, waLink } from './whatsapp.ts';
 
 test('Sham Cash receipt message includes the order, amount, and an attachment prompt', () => {
   const message = customerShamCashReceiptMessage(
@@ -26,4 +26,14 @@ test('Sham Cash receipt message requests the full order amount when there is no 
   );
 
   assert.match(message, /المبلغ المطلوب: 12,000 ل\.س/);
+});
+
+test('WhatsApp numbers are always international', () => {
+  for (const raw of ['0935801842', '+963 935 801 842', '00963935801842', '935801842', '963935801842', '+963 0935801842', 'https://wa.me/963935801842']) {
+    assert.equal(toWaNumber(raw), '963935801842', raw);
+  }
+  assert.equal(toWaNumber('+49 151 23456789'), '4915123456789');
+  assert.equal(toWaNumber('+974 3312 3456'), '97433123456');
+  for (const empty of ['', '   ', null, undefined, '-']) assert.equal(toWaNumber(empty), null);
+  assert.equal(waLink('0935801842', 'مرحباً'), `https://wa.me/963935801842?text=${encodeURIComponent('مرحباً')}`);
 });

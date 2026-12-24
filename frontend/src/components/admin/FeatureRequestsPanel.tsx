@@ -11,6 +11,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { IoLogoWhatsapp, IoTimeOutline, IoRefreshOutline } from 'react-icons/io5';
 import toast from 'react-hot-toast';
 import api from '@/services/api';
+import { toWaNumber } from '../../utils/whatsapp';
 
 interface FeatureRequest {
   id: string;
@@ -155,7 +156,7 @@ const FeatureRequestsPanel: React.FC = () => {
                     </div>
                     {request.whatsapp && (
                       <a
-                        href={`https://wa.me/${request.whatsapp.replace(/\D/g, '')}`}
+                        href={`https://wa.me/${toWaNumber(request.whatsapp) || ''}`}
                         target="_blank"
                         rel="noreferrer"
                         style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: C.accent, fontSize: 11.5, textDecoration: 'none', marginTop: 3 }}

@@ -8,6 +8,7 @@
 import { useQuery } from '@tanstack/react-query';
 import api from '@/services/api';
 import { useAuth } from './useAuth';
+import { waLink } from '../utils/whatsapp';
 
 export interface TutorialVideo {
   title: string;
@@ -40,7 +41,7 @@ export const useSupportConfig = () => {
 /** رابط محادثة واتساب برسالةٍ أولى تعرّف بالتاجر — فلا يبدأ الدعم بـ«مين معي؟» */
 export const supportWhatsappUrl = (number: string, businessName?: string | null) => {
   const text = businessName ? `مرحباً، أنا من «${businessName}» على شام ستورز وأحتاج مساعدة في: ` : 'مرحباً، أحتاج مساعدة في لوحة شام ستورز: ';
-  return `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
+  return waLink(number, text);
 };
 
 export default useSupportConfig;

@@ -21,6 +21,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { sf } from '@/utils/storefrontTheme';
 import { sd } from '@/utils/storefrontDesign';
 import { useT } from '@/i18n/storefront';
+import { toWaNumber } from '../../utils/whatsapp';
 
 /** زرّ أيقونة بعدّاد — يكتسب اسماً مكتوباً على اللابتوب حيث تتّسع المساحة */
 export const IconAction: React.FC<{
@@ -111,12 +112,12 @@ export const ContactChips: React.FC<
 
   const items = [
     phone ? { key: 'phone', icon: <IoCallOutline size={round ? 18 : 14} />, label: 'اتصال', href: `tel:${phone}` } : null,
-    whatsapp
+    toWaNumber(whatsapp)
       ? {
           key: 'whatsapp',
           icon: <IoLogoWhatsapp size={round ? 18 : 14} />,
           label: 'واتساب',
-          href: `https://wa.me/${whatsapp.replace(/\D/g, '')}`
+          href: `https://wa.me/${toWaNumber(whatsapp)}`
         }
       : null
   ].filter(Boolean) as Array<{ key: string; icon: React.ReactNode; label: string; href: string }>;

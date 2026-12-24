@@ -11,6 +11,7 @@ import {
 import { Helmet } from 'react-helmet-async';
 import toast from 'react-hot-toast';
 import { getImageUrl } from '@/utils/imageHelpers';
+import { toWaNumber } from '../utils/whatsapp';
 
 interface RestaurantData {
   restaurant: Restaurant;
@@ -111,8 +112,8 @@ const RestaurantPage: React.FC = () => {
                       <IoCall size={14} /> {restaurant.phone}
                     </a>
                   )}
-                  {restaurant.whatsapp && (
-                    <a href={`https://wa.me/${restaurant.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer" style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#15803D', fontSize: 13, textDecoration: 'none' }}>
+                  {toWaNumber(restaurant.whatsapp) && (
+                    <a href={`https://wa.me/${toWaNumber(restaurant.whatsapp)}`} target="_blank" rel="noopener noreferrer" style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#15803D', fontSize: 13, textDecoration: 'none' }}>
                       <IoLogoWhatsapp size={14} /> واتساب
                     </a>
                   )}

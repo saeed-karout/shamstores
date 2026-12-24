@@ -28,6 +28,7 @@ import { useStorefrontSaveData } from '@/utils/saveData';
 import VerifiedBadge from './VerifiedBadge';
 import BusinessStatusIndicators from './BusinessStatusIndicators';
 import type { BusinessStatusInput } from '@/utils/businessStatus';
+import { toWaNumber } from '../../utils/whatsapp';
 
 export interface StorefrontBranch {
   id: string;
@@ -121,7 +122,7 @@ const StorefrontLayout: React.FC<StorefrontLayoutProps> = ({
   }, []);
 
   const otherBranches = branches.filter((b) => !b.isCurrent);
-  const waNumber = whatsapp ? String(whatsapp).replace(/[^0-9]/g, '') : '';
+  const waNumber = toWaNumber(whatsapp) || '';
 
   return (
     <div style={{ background: sf.bg, minHeight: '100vh', fontFamily: sf.font, color: sf.text }} dir="rtl">

@@ -26,6 +26,8 @@ export const toWaNumber = (raw?: string | null): string | null => {
   else if (d.startsWith('0')) d = `963${d.slice(1)}`;
   // رقمٌ سوريّ بلا صفر أوّل: 9xxxxxxxx (تسعة أرقام)
   else if (d.length === 9 && d.startsWith('9') && !trimmed.startsWith('+')) d = `963${d}`;
+  // `+963 09…` — رمز الدولة ومعه الصفر المحلّي
+  if (/^96309\d{8}$/.test(d)) d = `963${d.slice(4)}`;
   return d.length >= 8 ? d : null;
 };
 

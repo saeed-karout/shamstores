@@ -10,6 +10,7 @@ import toast from 'react-hot-toast';
 import { format } from 'date-fns';
 import { ar } from 'date-fns/locale';
 import { planLabel } from '@/utils/planLabels';
+import { waLink } from '../../utils/whatsapp';
 
 const C = {
   bg:     '#F4F7F4',
@@ -117,7 +118,7 @@ const PlansPage: React.FC = () => {
       await api.post(`/admin/approve-upgrade/${requestId}`); toast.success('تمت الموافقة');
       fetchUpgradeRequests();
       const req = upgradeRequests.find(r => r.id === requestId);
-      if (req?.userWhatsapp) window.open(`https://wa.me/${req.userWhatsapp.replace(/\D/g, '')}?text=${encodeURIComponent('تمت الموافقة على طلب الترقية الخاص بك. شكراً لثقتك!')}`, '_blank');
+      if (req?.userWhatsapp) window.open(waLink(req.userWhatsapp, 'تمت الموافقة على طلب الترقية الخاص بك. شكراً لثقتك!'), '_blank');
     } catch (error: any) { toast.error(error.response?.data?.error || 'حدث خطأ'); }
   };
 
@@ -128,13 +129,13 @@ const PlansPage: React.FC = () => {
     try {
       await api.post('/admin/reject-upgrade', { requestId: selectedRequest.id, reason: rejectReason });
       toast.success('تم رفض الطلب'); setShowRejectModal(false); fetchUpgradeRequests();
-      if (selectedRequest.userWhatsapp) window.open(`https://wa.me/${selectedRequest.userWhatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(`نأسف، تم رفض طلب الترقية. ${rejectReason ? `السبب: ${rejectReason}` : ''}`)}`, '_blank');
+      if (selectedRequest.userWhatsapp) window.open(waLink(selectedRequest.userWhatsapp, `نأسف، تم رفض طلب الترقية. ${rejectReason ? `السبب: ${rejectReason}` : ''}`), '_blank');
     } catch (error: any) { toast.error(error.response?.data?.error || 'حدث خطأ'); }
   };
 
   const contactViaWhatsApp = (whatsapp: string, name: string) => {
     if (!whatsapp) { toast.error('رقم واتساب غير متوفر'); return; }
-    window.open(`https://wa.me/${whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(`مرحباً ${name}، بخصوص طلب الترقية...`)}`, '_blank');
+    window.open(waLink(whatsapp, `مرحباً ${name}، بخصوص طلب الترقية...`), '_blank');
   };
 
   const getStatusBadge = (status: string) => {

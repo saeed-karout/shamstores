@@ -30,6 +30,7 @@ import AiDescribeButton from '@/components/ai/AiDescribeButton';
 import EnhanceImageButton from '@/components/ai/EnhanceImageButton';
 import { apiClient } from '@/services/api/client';
 import ProductDepositField, { DepositKind, depositPayload } from '@/components/store/ProductDepositField';
+import { waLink } from '../../utils/whatsapp';
 
 // ✅ الألوان الثابتة فقط للعناصر التي لا تتغير (الأحمر، الأزرق، إلخ)
 const staticColors = {
@@ -1349,9 +1350,10 @@ const StoreProductsPage: React.FC = () => {
                   </div>
                   {c.phone && (
                     <a
-                      href={`https://wa.me/${String(c.phone).replace(/\D/g, '')}?text=${encodeURIComponent(
+                      href={waLink(
+                        String(c.phone),
                         `مرحباً، «${entry.product?.name}» الذي طلبت أن نُعلمك به ${entry.product?.stock > 0 ? 'متوفّر الآن' : 'سيتوفّر قريباً'}.`
-                      )}`}
+                      )}
                       target="_blank"
                       rel="noreferrer"
                       aria-label="مراسلة واتساب"
