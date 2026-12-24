@@ -6,7 +6,7 @@
 //
 // النشر:  npx wrangler deploy --cwd workers/subdomain-proxy
 
-import { lookupSeo, resolveHost, injectSeo, tag, canonicalOriginOf, listedProductUrl, permanentRedirect, notFound } from '../../functions/_seo.js';
+import { lookupSeo, resolveHost, injectSeo, tag, canonicalOriginOf, listedProductUrl, permanentRedirect, notFound, isPrivatePage, noindexPage } from '../../functions/_seo.js';
 import { isPlatformPage, isLlmsPath, withPlatformSeo, serveLlms } from '../../functions/_platformSeo.js';
 import { isCacheable, withEdgeCache } from './edge-cache.js';
 import { idFromParam, productParam, encodedProductParam } from '../../frontend/src/utils/productSlug.js';
@@ -90,7 +90,8 @@ const withStorefrontSeo = async (request, response, hostname, ctx, env) => {
     if (request.method !== 'GET') return response;
     const url = new URL(request.url);
     const match = url.pathname.match(STOREFRONT_PATH);
-    if (!match) return response;
+    // ما عدا الواجهة ومنتجاتها على نطاق المتجر: سلّةٌ وحسابٌ ودخول — لا تُفهرس
+    if (!match) return noindexPage(response);
     if (!(response.headers.get('content-type') || '').includes('text/html')) return response;
 
     const waitUntil = ctx && ctx.waitUntil ? ctx.waitUntil.bind(ctx) : undefined;
@@ -233,6 +234,7 @@ const route = async (request, env, ctx) => {
     if (isPlatformPage(pathname)) {
       return withPlatformSeo(request, await fetch(request), env);
     }
+    if (isPrivatePage(pathname)) return noindexPage(await fetch(request));
     return fetch(request);
   }
 

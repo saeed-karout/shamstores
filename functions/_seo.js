@@ -120,6 +120,25 @@ export const permanentRedirect = (location) =>
     headers: { location, 'cache-control': 'public, max-age=3600', 'x-sham-seo': 'redirect' }
   });
 
+/**
+ * صفحاتٌ تعمل للزائر ولا مكان لها في نتائج البحث: حسابٌ وسلّةٌ ومفضّلة
+ * واستعادة كلمة مرور. لا وسوم خاصّة لها، فكانت تصل الزاحف بعنوان الصفحة
+ * الرئيسية و`index, follow` — نسخاً منها يزحفها ثم يرفض فهرستها.
+ *
+ * `/login` و`/register` خارجها عمداً: التاجر يبحث عنهما بالاسم.
+ */
+const PRIVATE_PAGE =
+  /^\/(?:forgot-password|profile|maintenance|cart|favorites|user\/(?:login|register)|delivery\/login|[^/]+\/(?:cart|favorites))\/?$/;
+export const isPrivatePage = (pathname) => PRIVATE_PAGE.test(pathname);
+
+/** بالترويسة لا بالوسم: الأشدّ من الاثنين هو ما يأخذ به جوجل. وغير HTML يبقى كما هو */
+export const noindexPage = (response) => {
+  if (!(response.headers.get('content-type') || '').includes('text/html')) return response;
+  const out = new Response(response.body, response);
+  out.headers.set('x-robots-tag', 'noindex, follow');
+  return out;
+};
+
 /** صورة بمسارٍ مطلق — الرابط النسبيّ لا يُحلّ حين تُشارَك الصفحة خارج الموقع */
 const absolute = (url, origin) => {
   if (!url) return null;
@@ -546,17 +565,38 @@ const buildProductFallbackHtml = (data, pageUrl) => {
   const product = data.product;
   const currency = data.currency === 'USD' ? '$' : 'ل.س';
   const price = Number(product.price) || 0;
+  // صفحة المنتج كانت نهاية طريق للزاحف: لا رابط إلى المتجر ولا إلى بقيّة
+  // منتجاته، فلا يصلها ولا يخرج منها إلا بالخريطة
+  const storeUrl = canonicalOriginOf(data);
+  const others = (data.products || [])
+    .filter((p) => p?.name && p.id !== product.id)
+    .slice(0, 8)
+    .map((p) => ({ name: p.name, href: listedProductUrl(data, p, pageUrl) }))
+    .filter((p) => p.href)
+    .map(
+      (p) =>
+        `<li style="padding:8px 0"><a href="${escapeHtml(p.href)}" style="color:${fg}">${escapeHtml(p.name)}</a></li>`
+    )
+    .join('');
   return (
     `<div style="background:${bg};color:${fg};min-height:100vh;padding:28px 18px;` +
     `font-family:system-ui,-apple-system,'Segoe UI',sans-serif">` +
     `<div style="max-width:640px;margin:0 auto">` +
-    `<p style="color:${muted};margin:0 0 6px;font-size:13px">${escapeHtml(data.name)}</p>` +
+    `<p style="color:${muted};margin:0 0 6px;font-size:13px">` +
+    (storeUrl
+      ? `<a href="${escapeHtml(storeUrl)}/" style="color:${muted}">${escapeHtml(data.name)}</a>`
+      : escapeHtml(data.name)) +
+    `</p>` +
     `<h1 style="font-size:22px;margin:0 0 10px">${escapeHtml(product.name)}</h1>` +
     (price > 0
       ? `<p style="color:${accent};font-size:18px;font-weight:700;margin:0 0 12px">${price.toLocaleString('en-US')} ${currency}</p>`
       : '') +
     (product.description
       ? `<p style="color:${muted};line-height:1.9;margin:0 0 18px">${escapeHtml(clamp(product.description, 400))}</p>`
+      : '') +
+    (others
+      ? `<h2 style="font-size:16px;margin:22px 0 8px">من ${escapeHtml(data.name)} أيضاً</h2>` +
+        `<ul style="list-style:none;padding:0;margin:0">${others}</ul>`
       : '') +
     `<p style="color:${muted};margin:22px 0 0;font-size:13px">` +
     `<a href="${escapeHtml(pageUrl)}" style="color:${accent}">${escapeHtml(product.name)}</a> — جارٍ التحميل…</p>` +
