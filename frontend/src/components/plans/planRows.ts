@@ -142,7 +142,20 @@ export const planCodes = (p: ComparablePlan): Set<string> => {
 };
 
 export const hasCode = (p: ComparablePlan, code: string) => planCodes(p).has(code);
-export const planItems = (p: ComparablePlan) => Math.max(p.maxMenuItems || 0, p.maxProducts || 0);
+/** سقف الأصناف للمطعم والمنتجات للمتجر — حدّان مستقلّان، والخادم يفرض حدّ نوع النشاط وحده */
+export const planItems = (p: ComparablePlan, kind: 'restaurant' | 'store') =>
+  (kind === 'restaurant' ? p.maxMenuItems : p.maxProducts) || 0;
+
+/** تمييز العدد: 50 منتجاً، 300 صنف */
+const countWord = (n: number, one: string) => (n % 100 >= 11 && n % 100 <= 99 ? `${one}اً` : one);
+
+/** نصّ الحدّ: لنوع النشاط إن عُرف، وإلا للنوعين معاً حين يختلفان — لا نعرض الأكبر وحده */
+const itemsCell = (p: ComparablePlan, ctx: RowCtx) => {
+  if (ctx.kind) return limit(planItems(p, ctx.kind));
+  const store = planItems(p, 'store');
+  const menu = planItems(p, 'restaurant');
+  return store === menu ? limit(store) : `${limit(store)} ${countWord(store, 'منتج')} أو ${limit(menu)} ${countWord(menu, 'صنف')}`;
+};
 export const planBranches = (p: ComparablePlan) => Math.max(p.maxRestaurants || 0, p.maxStores || 0, 1);
 
 /** هل الخطة تشمل الميزة — بعَلَمها أو برمزها في `features` */
@@ -204,7 +217,7 @@ export const SECTIONS: Section[] = [
         label: byKind('الأصناف في القائمة', 'المنتجات', 'الأصناف أو المنتجات'),
         hint: byKind('عدد أصناف قائمتك', 'عدد المنتجات في متجرك', 'أصناف القائمة للمطعم، أو منتجات المتجر'),
         metric: true,
-        value: (p) => limit(planItems(p))
+        value: itemsCell
       },
       { key: 'orders', label: 'الطلبات شهرياً', hint: 'تُعدّ من أول الشهر وتتجدّد كلّ شهر', metric: true, value: (p) => limit(p.maxOrders) },
       { key: 'kind', label: 'مطعم أو متجر إلكتروني', hint: 'تختار نوع نشاطك عند التسجيل', value: () => true },
@@ -423,10 +436,16 @@ export const rowText = (v: Row['label'] | Row['hint'], ctx: RowCtx) => (typeof v
  */
 export const planHeadlines = (plans: ComparablePlan[], i: number, ctx: RowCtx) => {
   const p = plans[i];
-  const itemWord = ctx.kind === 'restaurant' ? 'صنف' : ctx.kind === 'store' ? 'منتج' : 'منتج أو صنف';
-  const items = planItems(p);
+  const store = planItems(p, 'store');
+  const menu = planItems(p, 'restaurant');
+  const itemsLine = (n: number, one: string, many: string) => (isUnlimited(n) ? `${many} بلا حدود` : `حتى ${limit(n)} ${countWord(n, one)}`);
+  const itemLimits = ctx.kind
+    ? [ctx.kind === 'restaurant' ? itemsLine(menu, 'صنف', 'أصناف') : itemsLine(store, 'منتج', 'منتجات')]
+    : store === menu
+      ? [isUnlimited(store) ? 'منتجات بلا حدود' : `حتى ${limit(store)} ${countWord(store, 'منتج')} أو ${countWord(store, 'صنف')}`]
+      : [`${itemsLine(store, 'منتج', 'منتجات')} للمتاجر`, `${itemsLine(menu, 'صنف', 'أصناف')} للمطاعم`];
   const limits: string[] = [
-    isUnlimited(items) ? `${ctx.kind === 'restaurant' ? 'أصناف' : 'منتجات'} بلا حدود` : `حتى ${limit(items)} ${itemWord}`,
+    ...itemLimits,
     isUnlimited(p.maxOrders) ? 'طلبات بلا حدود' : `${limit(p.maxOrders)} طلب شهرياً`,
     isFreePlan(p) ? 'حساب المالك' : `${limit(p.maxUsers)} ${p.maxUsers > 10 ? 'حساباً' : 'حسابات'} للفريق`
   ];
