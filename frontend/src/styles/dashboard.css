@@ -511,9 +511,17 @@ html[data-dash-theme='dark'] .ss-side {
 /* ===== الهاتف: «المزيد» لوحٌ يصعد من الأسفل قرب الإبهام، والروابط بلاطات ===== */
 
 @media (max-width: 1023.98px) {
-  /* زرّ «المزيد» في الشريط السفليّ يفتح القائمة نفسها — وموضعه أقرب لليد */
-  .ss-top-menu { display: none; }
   .ss-top { gap: 8px; padding: 0 14px; }
+  /* زرّ القائمة يبقى هنا مع «المزيد» في الأسفل: كثيرون يبحثون عنه في الأعلى.
+     والعنوان الطويل ينزل إلى سطرين بدل أن يُقصّ بين الأزرار */
+  .ss-top-title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    font-size: 16px;
+    line-height: 1.3;
+  }
 
   .ss-side {
     top: auto;
