@@ -147,14 +147,14 @@ const StoreColorSettingsPage: React.FC = () => {
     margin: '0 auto',
     padding: '24px 18px 48px',
     direction: 'rtl',
-    color: '#10231B',
+    color: 'rgb(var(--c-text))',
     fontFamily: 'Cairo, sans-serif'
   };
   const cardStyle: React.CSSProperties = {
-    background: '#fff',
-    border: '1px solid rgba(8,72,53,0.15)',
+    background: 'rgb(var(--c-card))',
+    border: '1px solid rgba(var(--c-accent), 0.15)',
     borderRadius: 16,
-    boxShadow: '0 8px 26px rgba(8,72,53,0.05)'
+    boxShadow: '0 8px 26px rgba(var(--c-accent), 0.05)'
   };
 
   if (loading && colors.length === 0) return <Loader fullScreen variant="page" />;
@@ -163,19 +163,19 @@ const StoreColorSettingsPage: React.FC = () => {
     <div style={pageStyle}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, flexWrap: 'wrap', marginBottom: 22 }}>
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 9, color: '#084835', marginBottom: 6 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 9, color: 'rgb(var(--c-accent))', marginBottom: 6 }}>
             <IoColorPalette size={22} />
             <span style={{ fontSize: 12, fontWeight: 700 }}>إعدادات المتجر</span>
           </div>
           <h1 style={{ margin: 0, fontSize: 25, fontWeight: 800 }}>لوحة الألوان</h1>
-          <p style={{ color: '#5F736A', margin: '7px 0 0', fontSize: 13 }}>
+          <p style={{ color: 'rgb(var(--c-muted))', margin: '7px 0 0', fontSize: 13 }}>
             احفظ أسماء الألوان مرة واحدة، ثم اخترها عند إنشاء المنتجات أو تعديلها.
           </p>
         </div>
         <button
           type="button"
           onClick={startCreate}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: 7, minHeight: 42, border: 0, borderRadius: 10, padding: '0 16px', background: '#084835', color: '#fff', fontFamily: 'inherit', fontWeight: 700, cursor: 'pointer' }}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: 7, minHeight: 42, border: 0, borderRadius: 10, padding: '0 16px', background: 'rgb(var(--c-accent))', color: 'rgb(var(--c-on-accent))', fontFamily: 'inherit', fontWeight: 700, cursor: 'pointer' }}
         >
           <IoAdd size={18} /> إضافة لون
         </button>
@@ -184,23 +184,23 @@ const StoreColorSettingsPage: React.FC = () => {
       <div style={{ ...cardStyle, padding: 18 }}>
         {error ? (
           <div role="alert" style={{ textAlign: 'center', padding: 30 }}>
-            <p style={{ color: '#B42318', marginTop: 0 }}>{error}</p>
-            <button type="button" onClick={() => void loadColors()} style={{ border: 0, borderRadius: 8, padding: '9px 16px', background: '#084835', color: '#fff', fontFamily: 'inherit', cursor: 'pointer' }}>إعادة المحاولة</button>
+            <p style={{ color: 'rgb(var(--c-red-dk))', marginTop: 0 }}>{error}</p>
+            <button type="button" onClick={() => void loadColors()} style={{ border: 0, borderRadius: 8, padding: '9px 16px', background: 'rgb(var(--c-accent))', color: 'rgb(var(--c-on-accent))', fontFamily: 'inherit', cursor: 'pointer' }}>إعادة المحاولة</button>
           </div>
         ) : colors.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '38px 16px' }}>
-            <span style={{ width: 58, height: 58, display: 'grid', placeItems: 'center', borderRadius: '50%', margin: '0 auto 12px', background: '#E8EFEA', color: '#084835' }}>
+            <span style={{ width: 58, height: 58, display: 'grid', placeItems: 'center', borderRadius: '50%', margin: '0 auto 12px', background: 'rgb(var(--c-prim))', color: 'rgb(var(--c-accent))' }}>
               <IoColorPalette size={26} />
             </span>
             <h2 style={{ margin: '0 0 7px', fontSize: 17 }}>لم تضف ألواناً بعد</h2>
-            <p style={{ color: '#5F736A', fontSize: 13, margin: '0 0 16px' }}>أنشئ لوحة ألوان متاحة لإعادة استخدامها في منتجات متجرك.</p>
-            <button type="button" onClick={startCreate} style={{ border: 0, borderRadius: 9, padding: '10px 15px', background: '#084835', color: '#fff', fontFamily: 'inherit', fontWeight: 700, cursor: 'pointer' }}>أضف أول لون</button>
+            <p style={{ color: 'rgb(var(--c-muted))', fontSize: 13, margin: '0 0 16px' }}>أنشئ لوحة ألوان متاحة لإعادة استخدامها في منتجات متجرك.</p>
+            <button type="button" onClick={startCreate} style={{ border: 0, borderRadius: 9, padding: '10px 15px', background: 'rgb(var(--c-accent))', color: 'rgb(var(--c-on-accent))', fontFamily: 'inherit', fontWeight: 700, cursor: 'pointer' }}>أضف أول لون</button>
           </div>
         ) : (
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 680, textAlign: 'right' }}>
               <thead>
-                <tr style={{ color: '#5F736A', fontSize: 12, borderBottom: '1px solid rgba(8,72,53,0.15)' }}>
+                <tr style={{ color: 'rgb(var(--c-muted))', fontSize: 12, borderBottom: '1px solid rgba(var(--c-accent), 0.15)' }}>
                   <th style={{ padding: '11px 8px' }}>اللون</th>
                   <th style={{ padding: '11px 8px' }}>الاسم العربي</th>
                   <th style={{ padding: '11px 8px' }}>English</th>
@@ -211,12 +211,12 @@ const StoreColorSettingsPage: React.FC = () => {
               </thead>
               <tbody>
                 {colors.map((color, index) => (
-                  <tr key={color.id} style={{ borderBottom: index === colors.length - 1 ? 0 : '1px solid #EEF2EF', opacity: color.isActive ? 1 : 0.62 }}>
+                  <tr key={color.id} style={{ borderBottom: index === colors.length - 1 ? 0 : '1px solid rgb(var(--c-surf))', opacity: color.isActive ? 1 : 0.62 }}>
                     <td style={{ padding: '12px 8px' }}>
                       <span title={color.hex} style={{ display: 'block', width: 27, height: 27, borderRadius: 8, background: color.hex, border: '1px solid rgba(0,0,0,0.12)' }} />
                     </td>
                     <td style={{ padding: '12px 8px', fontWeight: 700 }}>{color.nameAr}</td>
-                    <td style={{ padding: '12px 8px', color: '#5F736A' }}>{color.nameEn}</td>
+                    <td style={{ padding: '12px 8px', color: 'rgb(var(--c-muted))' }}>{color.nameEn}</td>
                     <td style={{ padding: '12px 8px', direction: 'ltr', textAlign: 'right', fontFamily: 'monospace' }}>{color.hex}</td>
                     <td style={{ padding: '12px 8px' }}>
                       <button type="button" onClick={() => void toggleActive(color)} style={{ border: 0, borderRadius: 20, padding: '5px 10px', background: color.isActive ? '#E6F4EA' : '#F1F3F2', color: color.isActive ? '#16703C' : '#69746D', fontFamily: 'inherit', fontSize: 11, cursor: 'pointer' }}>
@@ -225,10 +225,10 @@ const StoreColorSettingsPage: React.FC = () => {
                     </td>
                     <td style={{ padding: '12px 8px' }}>
                       <div style={{ display: 'flex', gap: 5, alignItems: 'center' }}>
-                        <button type="button" onClick={() => void moveColor(color, -1)} disabled={index === 0} aria-label={`رفع ${color.nameAr}`} style={{ border: '1px solid #E1E9E3', borderRadius: 7, padding: 6, background: '#fff', color: '#084835', cursor: index === 0 ? 'not-allowed' : 'pointer', opacity: index === 0 ? 0.4 : 1 }}><IoArrowUp /></button>
-                        <button type="button" onClick={() => void moveColor(color, 1)} disabled={index === colors.length - 1} aria-label={`خفض ${color.nameAr}`} style={{ border: '1px solid #E1E9E3', borderRadius: 7, padding: 6, background: '#fff', color: '#084835', cursor: index === colors.length - 1 ? 'not-allowed' : 'pointer', opacity: index === colors.length - 1 ? 0.4 : 1 }}><IoArrowDown /></button>
-                        <button type="button" onClick={() => startEdit(color)} aria-label={`تعديل ${color.nameAr}`} style={{ border: '1px solid #E1E9E3', borderRadius: 7, padding: 6, background: '#fff', color: '#084835', cursor: 'pointer' }}><IoCreateOutline /></button>
-                        <button type="button" onClick={() => void deleteColor(color)} aria-label={`إيقاف ${color.nameAr}`} style={{ border: '1px solid #F0D8D6', borderRadius: 7, padding: 6, background: '#fff', color: '#B42318', cursor: 'pointer' }}><IoTrashOutline /></button>
+                        <button type="button" onClick={() => void moveColor(color, -1)} disabled={index === 0} aria-label={`رفع ${color.nameAr}`} style={{ border: '1px solid #E1E9E3', borderRadius: 7, padding: 6, background: 'rgb(var(--c-card))', color: 'rgb(var(--c-accent))', cursor: index === 0 ? 'not-allowed' : 'pointer', opacity: index === 0 ? 0.4 : 1 }}><IoArrowUp /></button>
+                        <button type="button" onClick={() => void moveColor(color, 1)} disabled={index === colors.length - 1} aria-label={`خفض ${color.nameAr}`} style={{ border: '1px solid #E1E9E3', borderRadius: 7, padding: 6, background: 'rgb(var(--c-card))', color: 'rgb(var(--c-accent))', cursor: index === colors.length - 1 ? 'not-allowed' : 'pointer', opacity: index === colors.length - 1 ? 0.4 : 1 }}><IoArrowDown /></button>
+                        <button type="button" onClick={() => startEdit(color)} aria-label={`تعديل ${color.nameAr}`} style={{ border: '1px solid #E1E9E3', borderRadius: 7, padding: 6, background: 'rgb(var(--c-card))', color: 'rgb(var(--c-accent))', cursor: 'pointer' }}><IoCreateOutline /></button>
+                        <button type="button" onClick={() => void deleteColor(color)} aria-label={`إيقاف ${color.nameAr}`} style={{ border: '1px solid #F0D8D6', borderRadius: 7, padding: 6, background: 'rgb(var(--c-card))', color: 'rgb(var(--c-red-dk))', cursor: 'pointer' }}><IoTrashOutline /></button>
                       </div>
                     </td>
                   </tr>
@@ -239,21 +239,21 @@ const StoreColorSettingsPage: React.FC = () => {
         )}
       </div>
 
-      <p style={{ margin: '14px 2px', color: '#5F736A', fontSize: 12 }}>
-        <Link to="/store/settings" style={{ color: '#084835', fontWeight: 700, textDecoration: 'none' }}>العودة إلى إعدادات المتجر</Link>
+      <p style={{ margin: '14px 2px', color: 'rgb(var(--c-muted))', fontSize: 12 }}>
+        <Link to="/store/settings" style={{ color: 'rgb(var(--c-accent))', fontWeight: 700, textDecoration: 'none' }}>العودة إلى إعدادات المتجر</Link>
       </p>
 
       {modalOpen && (
         <div role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) setModalOpen(false); }} style={{ position: 'fixed', inset: 0, zIndex: 1000, display: 'grid', placeItems: 'center', padding: 16, background: 'rgba(12,28,21,0.52)' }}>
           <form onSubmit={saveColor} role="dialog" aria-modal="true" aria-labelledby="color-form-title" style={{ ...cardStyle, width: 'min(100%, 480px)', padding: 22, boxSizing: 'border-box' }}>
             <h2 id="color-form-title" style={{ margin: '0 0 18px', fontSize: 19 }}>{editing ? 'تعديل اللون' : 'إضافة لون'}</h2>
-            <label style={{ display: 'block', marginBottom: 13, color: '#5F736A', fontSize: 12 }}>الاسم العربي
+            <label style={{ display: 'block', marginBottom: 13, color: 'rgb(var(--c-muted))', fontSize: 12 }}>الاسم العربي
               <input autoFocus required maxLength={60} value={form.nameAr} onChange={(event) => setForm({ ...form, nameAr: event.target.value })} style={fieldStyle} />
             </label>
-            <label style={{ display: 'block', marginBottom: 13, color: '#5F736A', fontSize: 12 }}>الاسم الإنجليزي
+            <label style={{ display: 'block', marginBottom: 13, color: 'rgb(var(--c-muted))', fontSize: 12 }}>الاسم الإنجليزي
               <input required maxLength={60} value={form.nameEn} onChange={(event) => setForm({ ...form, nameEn: event.target.value })} dir="ltr" style={{ ...fieldStyle, textAlign: 'left' }} />
             </label>
-            <label style={{ display: 'block', marginBottom: 6, color: '#5F736A', fontSize: 12 }}>رمز اللون
+            <label style={{ display: 'block', marginBottom: 6, color: 'rgb(var(--c-muted))', fontSize: 12 }}>رمز اللون
               <div style={{ display: 'flex', gap: 9, alignItems: 'center', marginTop: 6 }}>
                 <input type="color" value={HEX_COLOR.test(form.hex) ? form.hex : '#8A9A5B'} onChange={(event) => setForm({ ...form, hex: event.target.value.toUpperCase() })} aria-label="اختر اللون" style={{ width: 48, height: 42, padding: 3, border: '1px solid #D8E3DB', borderRadius: 8, background: '#fff', cursor: 'pointer' }} />
                 <input value={form.hex} onChange={(event) => setForm({ ...form, hex: event.target.value })} dir="ltr" placeholder="#8A9A5B" style={{ ...fieldStyle, marginTop: 0, textAlign: 'left', fontFamily: 'monospace' }} />
@@ -262,17 +262,17 @@ const StoreColorSettingsPage: React.FC = () => {
             </label>
             {!HEX_COLOR.test(form.hex) && <small style={{ color: '#B42318' }}>أدخل رمزاً بصيغة #RGB أو #RRGGBB</small>}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 14 }}>
-              <label style={{ color: '#5F736A', fontSize: 12 }}>ترتيب العرض
+              <label style={{ color: 'rgb(var(--c-muted))', fontSize: 12 }}>ترتيب العرض
                 <input type="number" min={0} step={1} value={form.sortOrder} onChange={(event) => setForm({ ...form, sortOrder: Number(event.target.value) })} style={fieldStyle} />
               </label>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 22, color: '#10231B', fontSize: 13 }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 22, color: 'rgb(var(--c-text))', fontSize: 13 }}>
                 <input type="checkbox" checked={form.isActive} onChange={(event) => setForm({ ...form, isActive: event.target.checked })} />
                 اللون نشط
               </label>
             </div>
             <div style={{ display: 'flex', justifyContent: 'flex-start', gap: 8, marginTop: 22 }}>
-              <button type="submit" disabled={saving} style={{ minHeight: 40, border: 0, borderRadius: 9, padding: '0 17px', background: '#084835', color: '#fff', fontFamily: 'inherit', fontWeight: 700, cursor: saving ? 'wait' : 'pointer', opacity: saving ? 0.7 : 1 }}>{saving ? 'جارٍ الحفظ…' : 'حفظ اللون'}</button>
-              <button type="button" disabled={saving} onClick={() => setModalOpen(false)} style={{ minHeight: 40, border: '1px solid #D8E3DB', borderRadius: 9, padding: '0 16px', background: '#fff', color: '#10231B', fontFamily: 'inherit', cursor: 'pointer' }}>إلغاء</button>
+              <button type="submit" disabled={saving} style={{ minHeight: 40, border: 0, borderRadius: 9, padding: '0 17px', background: 'rgb(var(--c-accent))', color: 'rgb(var(--c-on-accent))', fontFamily: 'inherit', fontWeight: 700, cursor: saving ? 'wait' : 'pointer', opacity: saving ? 0.7 : 1 }}>{saving ? 'جارٍ الحفظ…' : 'حفظ اللون'}</button>
+              <button type="button" disabled={saving} onClick={() => setModalOpen(false)} style={{ minHeight: 40, border: '1px solid rgb(var(--c-surf-l))', borderRadius: 9, padding: '0 16px', background: 'rgb(var(--c-card))', color: 'rgb(var(--c-text))', fontFamily: 'inherit', cursor: 'pointer' }}>إلغاء</button>
             </div>
           </form>
         </div>
@@ -288,13 +288,13 @@ const fieldStyle: React.CSSProperties = {
   boxSizing: 'border-box',
   marginTop: 6,
   padding: '0 11px',
-  border: '1px solid #D8E3DB',
+  border: '1px solid rgb(var(--c-surf-l))',
   borderRadius: 8,
-  background: '#F7FAF8',
-  color: '#10231B',
+  background: 'rgb(var(--c-bg))',
+  color: 'rgb(var(--c-text))',
   fontFamily: 'inherit',
   fontSize: 14,
-  outlineColor: '#084835'
+  outlineColor: 'rgb(var(--c-accent))'
 };
 
 export default StoreColorSettingsPage;

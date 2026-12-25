@@ -13,9 +13,9 @@ import Loader from '../../components/common/Loader';
 import { motion } from 'framer-motion';
 
 const C = {
-  bg: '#F4F7F4', card: '#FFFFFF', surf: '#F1F5F2', accent: '#084835',
-  text: '#10231B', muted: '#5F736A', border: 'rgba(8,72,53,0.15)',
-  red: '#D64545', blue: '#2563EB', purple: '#8B45B5',
+  bg: 'rgb(var(--c-bg))', card: 'rgb(var(--c-card))', surf: 'rgb(var(--c-surf))', accent: 'rgb(var(--c-accent))',
+  text: 'rgb(var(--c-text))', muted: 'rgb(var(--c-muted))', border: 'rgba(var(--c-accent), 0.15)',
+  red: 'rgb(var(--c-red))', blue: 'rgb(var(--c-blue))', purple: 'rgb(var(--c-purple))',
 };
 
 interface Product {
@@ -192,9 +192,9 @@ const StoreInventoryPage: React.FC = () => {
   };
 
   const getStockStatus = (stock: number, threshold: number) => {
-    if (stock === 0) return { label: 'نفد المخزون', color: C.red, bg: 'rgba(214,69,69,0.12)', icon: IoAlertCircle };
-    if (stock <= threshold) return { label: 'مخزون منخفض', color: '#B7791F', bg: 'rgba(183,121,31,0.12)', icon: IoWarning };
-    return { label: 'متوفر', color: C.accent, bg: 'rgba(8,72,53,0.12)', icon: IoCheckmarkCircle };
+    if (stock === 0) return { label: 'نفد المخزون', color: C.red, bg: 'rgba(var(--c-red), 0.12)', icon: IoAlertCircle };
+    if (stock <= threshold) return { label: 'مخزون منخفض', color: 'rgb(var(--c-yellow))', bg: 'rgba(var(--c-yellow), 0.12)', icon: IoWarning };
+    return { label: 'متوفر', color: C.accent, bg: 'rgba(var(--c-accent), 0.12)', icon: IoCheckmarkCircle };
   };
 
   const threshold = stats?.lowStockThreshold || 10;
@@ -245,7 +245,7 @@ const StoreInventoryPage: React.FC = () => {
           </div>
           <div style={{ background: C.card, border: '1px solid ' + C.border, borderRadius: 16, padding: 16 }}>
             <p style={{ color: C.muted, fontSize: 12, marginBottom: 4 }}>مخزون منخفض</p>
-            <p style={{ color: '#B7791F', fontSize: 24, fontWeight: 700 }}>{stats.lowStock}</p>
+            <p style={{ color: 'rgb(var(--c-yellow))', fontSize: 24, fontWeight: 700 }}>{stats.lowStock}</p>
           </div>
           <div style={{ background: C.card, border: '1px solid ' + C.border, borderRadius: 16, padding: 16 }}>
             <p style={{ color: C.muted, fontSize: 12, marginBottom: 4 }}>نفد المخزون</p>
@@ -260,7 +260,7 @@ const StoreInventoryPage: React.FC = () => {
 
       {/* Alerts */}
       {stats && stats.outOfStock > 0 && (
-        <div style={{ background: 'rgba(214,69,69,0.08)', border: '1px solid rgba(214,69,69,0.2)', borderRadius: 16, padding: 16, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div style={{ background: 'rgba(var(--c-red), 0.08)', border: '1px solid rgba(var(--c-red), 0.2)', borderRadius: 16, padding: 16, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 12 }}>
           <IoAlertCircle style={{ color: C.red, fontSize: 20, flexShrink: 0 }} />
           <span style={{ color: C.red, fontSize: 13 }}>
             تحذير: {stats.outOfStock} منتج{stats.outOfStock > 1 ? 'ات' : ''} نفد مخزونها. يرجى إعادة التخزين.
@@ -268,9 +268,9 @@ const StoreInventoryPage: React.FC = () => {
         </div>
       )}
       {stats && stats.lowStock > 0 && (
-        <div style={{ background: 'rgba(183,121,31,0.08)', border: '1px solid rgba(183,121,31,0.2)', borderRadius: 16, padding: 16, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 12 }}>
-          <IoWarning style={{ color: '#B7791F', fontSize: 20, flexShrink: 0 }} />
-          <span style={{ color: '#B7791F', fontSize: 13 }}>
+        <div style={{ background: 'rgba(var(--c-yellow), 0.08)', border: '1px solid rgba(var(--c-yellow), 0.2)', borderRadius: 16, padding: 16, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 12 }}>
+          <IoWarning style={{ color: 'rgb(var(--c-yellow))', fontSize: 20, flexShrink: 0 }} />
+          <span style={{ color: 'rgb(var(--c-yellow))', fontSize: 13 }}>
             تنبيه: {stats.lowStock} منتج{stats.lowStock > 1 ? 'ات' : ''} بمخزون منخفض (أقل من {threshold} وحدات).
           </span>
         </div>
@@ -339,7 +339,7 @@ const StoreInventoryPage: React.FC = () => {
                     <motion.tr
                       key={product.id}
                       layout
-                      onMouseEnter={e => (e.currentTarget.style.background = 'rgba(8,72,53,0.04)')}
+                      onMouseEnter={e => (e.currentTarget.style.background = 'rgba(var(--c-accent), 0.04)')}
                       onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
                       style={{ borderBottom: '1px solid ' + C.border }}
                     >
@@ -428,7 +428,7 @@ const StoreInventoryPage: React.FC = () => {
                         ) : (
                           <button
                             onClick={() => setEditState({ productId: product.id, quantity: product.stock, type: 'set' })}
-                            style={{ padding: 8, background: 'rgba(37,99,235,0.1)', color: C.blue, border: 'none', borderRadius: 8, cursor: 'pointer' }}
+                            style={{ padding: 8, background: 'rgba(var(--c-blue), 0.1)', color: C.blue, border: 'none', borderRadius: 8, cursor: 'pointer' }}
                           >
                             <IoPencil />
                           </button>

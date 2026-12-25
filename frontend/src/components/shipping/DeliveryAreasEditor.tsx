@@ -204,37 +204,37 @@ const DeliveryAreasEditor: React.FC<Props> = ({ governorate, governorateName, zo
 };
 
 const s: Record<string, React.CSSProperties> = {
-  wrap: { marginTop: 12, paddingTop: 11, borderTop: '1px dashed rgba(8,72,53,0.18)' },
+  wrap: { marginTop: 12, paddingTop: 11, borderTop: '1px dashed rgba(var(--c-accent), 0.18)' },
   toggle: {
     display: 'inline-flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', padding: 0,
-    color: '#084835', fontWeight: 800, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit'
+    color: 'rgb(var(--c-accent))', fontWeight: 800, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit'
   },
   count: {
-    background: 'rgba(8,72,53,0.1)', color: '#084835', borderRadius: 999, padding: '2px 9px',
+    background: 'rgba(var(--c-accent), 0.1)', color: 'rgb(var(--c-accent))', borderRadius: 999, padding: '2px 9px',
     fontSize: 11, fontWeight: 700
   },
-  note: { fontSize: 12, color: '#5F736A', margin: 0, lineHeight: 1.8 },
+  note: { fontSize: 12, color: 'rgb(var(--c-muted))', margin: 0, lineHeight: 1.8 },
   row: {
     display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 8, padding: 9,
-    background: 'var(--surface, #F1F5F2)', borderRadius: 11
+    background: 'var(--surface, rgb(var(--c-surf)))', borderRadius: 11
   },
   cell: { display: 'flex', flexDirection: 'column', gap: 3, flex: '1 1 100px', minWidth: 0 },
-  label: { fontSize: 11, color: '#5F736A' },
+  label: { fontSize: 11, color: 'rgb(var(--c-muted))' },
   input: {
-    background: 'var(--card, #FFFFFF)', border: '1px solid rgba(8,72,53,0.16)', borderRadius: 9,
-    padding: '8px 10px', color: 'var(--text, #10231B)', fontSize: 13.5, fontFamily: 'inherit', width: '100%', minWidth: 0
+    background: 'var(--card, rgb(var(--c-card)))', border: '1px solid rgba(var(--c-accent), 0.16)', borderRadius: 9,
+    padding: '8px 10px', color: 'var(--text, rgb(var(--c-text)))', fontSize: 13.5, fontFamily: 'inherit', width: '100%', minWidth: 0
   },
   iconBtn: {
-    background: 'none', border: '1px solid rgba(194,65,12,0.3)', color: '#C2410C', borderRadius: 9,
+    background: 'none', border: '1px solid rgba(var(--c-orange), 0.3)', color: 'rgb(var(--c-orange))', borderRadius: 9,
     width: 36, height: 36, display: 'grid', placeItems: 'center', cursor: 'pointer', flexShrink: 0
   },
   ghost: {
-    display: 'inline-flex', alignItems: 'center', gap: 5, background: '#FFFFFF', color: '#084835',
-    border: '1px solid rgba(8,72,53,0.2)', borderRadius: 10, padding: '8px 12px', fontSize: 12.5,
+    display: 'inline-flex', alignItems: 'center', gap: 5, background: 'rgb(var(--c-card))', color: 'rgb(var(--c-accent))',
+    border: '1px solid rgba(var(--c-accent), 0.2)', borderRadius: 10, padding: '8px 12px', fontSize: 12.5,
     fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit'
   },
   primary: {
-    display: 'inline-flex', alignItems: 'center', gap: 5, background: '#084835', color: '#FFFFFF',
+    display: 'inline-flex', alignItems: 'center', gap: 5, background: 'rgb(var(--c-accent))', color: 'rgb(var(--c-on-accent))',
     border: 'none', borderRadius: 10, padding: '8px 14px', fontSize: 12.5, fontWeight: 800,
     cursor: 'pointer', fontFamily: 'inherit', marginInlineStart: 'auto'
   }

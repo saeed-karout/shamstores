@@ -250,7 +250,7 @@ const AdminVerifications: React.FC = () => {
                         <button
                           type="button"
                           className="ss-btn ss-btn-ghost"
-                          style={{ color: '#b3261e' }}
+                          style={{ color: 'rgb(var(--c-red-dk))' }}
                           onClick={() => {
                             setReasonFor({ id: r.id, action: 'reject' });
                             setReason('');
@@ -264,7 +264,7 @@ const AdminVerifications: React.FC = () => {
                       <button
                         type="button"
                         className="ss-btn ss-btn-ghost"
-                        style={{ color: '#b3261e' }}
+                        style={{ color: 'rgb(var(--c-red-dk))' }}
                         onClick={() => {
                           setReasonFor({ id: r.id, action: 'revoke' });
                           setReason('');
@@ -288,7 +288,7 @@ const AdminVerifications: React.FC = () => {
                         autoFocus
                       />
                       <div className="tr-actions">
-                        <button type="button" className="ss-btn ss-btn-primary" style={{ background: '#b3261e' }} onClick={submitReason} disabled={busy === r.id}>
+                        <button type="button" className="ss-btn ss-btn-primary" style={{ background: 'rgb(var(--c-red-dk))' }} onClick={submitReason} disabled={busy === r.id}>
                           {reasonFor.action === 'reject' ? 'تأكيد الرفض' : 'تأكيد السحب'}
                         </button>
                         <button type="button" className="ss-btn ss-btn-ghost" onClick={() => setReasonFor(null)}>

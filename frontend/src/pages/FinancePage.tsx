@@ -30,20 +30,21 @@ import Loader from '@/components/common/Loader';
 import Modal from '@/components/common/Modal';
 import Button from '@/components/common/Button';
 import { formatPrice, DEFAULT_CURRENCY } from '@/utils/currency';
+import { tint } from '@/utils/dashColors';
 
 const C = {
-  bg: '#F4F7F4',
-  card: '#FFFFFF',
-  surf: '#F1F5F2',
-  accent: '#084835',
-  text: '#10231B',
-  muted: '#5F736A',
-  border: 'rgba(8,72,53,0.15)',
-  red: '#D64545',
-  yellow: '#B45309',
-  blue: '#2563EB',
-  purple: '#8B45B5',
-  green: '#15803D'
+  bg: 'rgb(var(--c-bg))',
+  card: 'rgb(var(--c-card))',
+  surf: 'rgb(var(--c-surf))',
+  accent: 'rgb(var(--c-accent))',
+  text: 'rgb(var(--c-text))',
+  muted: 'rgb(var(--c-muted))',
+  border: 'rgba(var(--c-accent), 0.15)',
+  red: 'rgb(var(--c-red))',
+  yellow: 'rgb(var(--c-yellow))',
+  blue: 'rgb(var(--c-blue))',
+  purple: 'rgb(var(--c-purple))',
+  green: 'rgb(var(--c-green))'
 };
 
 interface FinanceRow {
@@ -130,7 +131,7 @@ const StatCard: React.FC<{
           width: 30,
           height: 30,
           borderRadius: 9,
-          background: `${color}1F`,
+          background: tint(color, '1F'),
           color,
           display: 'grid',
           placeItems: 'center',
@@ -382,7 +383,7 @@ const FinancePage: React.FC = () => {
             fontWeight: onlyReturned ? 800 : 600,
             borderColor: onlyReturned ? C.red : C.border,
             color: onlyReturned ? C.red : C.text,
-            background: onlyReturned ? 'rgba(214,69,69,0.10)' : C.surf,
+            background: onlyReturned ? 'rgba(var(--c-red), 0.10)' : C.surf,
             display: 'flex',
             alignItems: 'center',
             gap: 6
@@ -450,8 +451,8 @@ const FinancePage: React.FC = () => {
             display: 'flex',
             gap: 9,
             alignItems: 'flex-start',
-            background: 'rgba(37,99,235,0.08)',
-            border: '1px solid rgba(37,99,235,0.25)',
+            background: 'rgba(var(--c-blue), 0.08)',
+            border: '1px solid rgba(var(--c-blue), 0.25)',
             borderRadius: 12,
             padding: 12,
             marginBottom: 18,
@@ -704,8 +705,8 @@ const rowActionStyle = (color: string): React.CSSProperties => ({
   padding: '7px 11px',
   minHeight: 34,
   borderRadius: 9,
-  border: `1px solid ${color}44`,
-  background: `${color}14`,
+  border: `1px solid ${tint(color, '44')}`,
+  background: tint(color, '14'),
   color,
   fontFamily: 'Cairo, sans-serif',
   fontWeight: 700,

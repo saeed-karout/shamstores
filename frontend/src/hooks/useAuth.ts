@@ -104,7 +104,10 @@ export const useAuth = () => {
   const loadUser = async () => {
     try {
       console.log('🔍 Loading user...');
-      const currentUser = await authService.getCurrentUser();
+      // تعثّرٌ عابر (شبكةٌ أو خادمٌ يُعاد تشغيله) ليس خروجاً: الجلسة المرفوضة فعلاً
+      // (401) يُسحب رمزها هناك، وما بقي رمزه يُكمل بحسابه المحفوظ ويُراجَع بعد قليل
+      const currentUser =
+        (await authService.getCurrentUser()) || (authService.getToken() ? authService.getUser() : null);
       
       if (!currentUser) {
         throw new Error('No user data');

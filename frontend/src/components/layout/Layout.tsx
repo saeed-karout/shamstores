@@ -2,6 +2,9 @@ import React, { lazy, Suspense, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import Navbar from './Navbar';
 import Sidebar from './Sidebar';
+import { DashThemeProvider } from '../../context/ThemeContext';
+import { useDashThemeAttribute } from '../../hooks/useDashTheme';
+import { useStackedTables } from '../../hooks/useStackedTables';
 import '../../styles/dashboard.css';
 
 /**
@@ -54,6 +57,7 @@ const pageTitles: Record<string, string> = {
   '/store/drivers':           'السائقين',
   '/store/analytics':         'الإحصائيات',
   '/store/settings':          'الإعدادات',
+  '/store/settings/colors':   'لوحة الألوان',
   '/store/plans':             'خطط الأسعار',
   '/store/qr-codes':          'رموز QR',
   '/store/marketing':         'التسويق',
@@ -100,6 +104,9 @@ const Layout: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const location = useLocation();
   const title = getTitle(location.pathname);
+  useDashThemeAttribute();
+  const contentRef = React.useRef<HTMLElement>(null);
+  useStackedTables(contentRef);
 
   // الدُّرج يُغلق مع كلّ تنقّل — وإلا بقي فوق الشاشة الجديدة على الجوال
   React.useEffect(() => setSidebarOpen(false), [location.pathname]);
@@ -110,12 +117,13 @@ const Layout: React.FC = () => {
   }, [title]);
 
   return (
+    <DashThemeProvider>
     <div className="ss-dash">
       <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} onOpen={() => setSidebarOpen(true)} />
 
       <div className="ss-dash-main">
         <Navbar onMenuOpen={() => setSidebarOpen(true)} title={title} />
-        <main id="main-content" className="ss-dash-content">
+        <main id="main-content" ref={contentRef} className="ss-dash-content">
           <Outlet />
         </main>
       </div>
@@ -127,6 +135,7 @@ const Layout: React.FC = () => {
         <SupportWhatsAppFab />
       </Suspense>
     </div>
+    </DashThemeProvider>
   );
 };
 

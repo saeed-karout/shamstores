@@ -17,9 +17,9 @@ import { motion } from 'framer-motion';
 import { formatPrice } from '@/utils/currency';
 
 const C = {
-  bg: '#F4F7F4', card: '#FFFFFF', surf: '#F1F5F2', accent: '#084835',
-  text: '#10231B', muted: '#5F736A', border: 'rgba(8,72,53,0.15)',
-  red: '#D64545', blue: '#2563EB', purple: '#8B45B5', orange: '#C2410C',
+  bg: 'rgb(var(--c-bg))', card: 'rgb(var(--c-card))', surf: 'rgb(var(--c-surf))', accent: 'rgb(var(--c-accent))',
+  text: 'rgb(var(--c-text))', muted: 'rgb(var(--c-muted))', border: 'rgba(var(--c-accent), 0.15)',
+  red: 'rgb(var(--c-red))', blue: 'rgb(var(--c-blue))', purple: 'rgb(var(--c-purple))', orange: 'rgb(var(--c-orange))',
 };
 
 interface Driver {
@@ -66,11 +66,11 @@ interface Stats {
 // الحالات كما في الخادم (`OrderStatus`). كانت هنا `processing` و`shipped` ولا
 // وجود لهما فيه: فلا يظهر طلبٌ بعد «قيد الانتظار»، ويُرفض كل تحديث.
 const statusConfig: Record<string, { label: string; color: string; bg: string }> = {
-  pending: { label: 'قيد الانتظار', color: '#B7791F', bg: 'rgba(183,121,31,0.12)' },
-  preparing: { label: 'قيد التجهيز', color: '#2563EB', bg: 'rgba(37,99,235,0.12)' },
-  ready: { label: 'جاهز للتوصيل', color: '#084835', bg: 'rgba(8,72,53,0.12)' },
-  delivering: { label: 'في الطريق', color: '#8B45B5', bg: 'rgba(139,69,181,0.12)' },
-  delivered: { label: 'تم التوصيل', color: '#084835', bg: 'rgba(8,72,53,0.12)' },
+  pending: { label: 'قيد الانتظار', color: 'rgb(var(--c-yellow))', bg: 'rgba(var(--c-yellow), 0.12)' },
+  preparing: { label: 'قيد التجهيز', color: 'rgb(var(--c-blue))', bg: 'rgba(var(--c-blue), 0.12)' },
+  ready: { label: 'جاهز للتوصيل', color: 'rgb(var(--c-accent))', bg: 'rgba(var(--c-accent), 0.12)' },
+  delivering: { label: 'في الطريق', color: 'rgb(var(--c-purple))', bg: 'rgba(var(--c-purple), 0.12)' },
+  delivered: { label: 'تم التوصيل', color: 'rgb(var(--c-accent))', bg: 'rgba(var(--c-accent), 0.12)' },
 };
 
 const ACTIVE_STATUSES = ['pending', 'preparing', 'ready', 'delivering'];
@@ -224,7 +224,7 @@ const StoreDeliveryDashboard: React.FC = () => {
           {[
             { label: 'إجمالي الطلبات', value: stats.totalOrders, icon: IoReceipt, color: C.blue },
             { label: 'طلبات اليوم', value: stats.todayOrders, icon: IoCalendar, color: C.purple },
-            { label: 'قيد الانتظار', value: stats.pendingOrders, icon: IoTime, color: '#B7791F' },
+            { label: 'قيد الانتظار', value: stats.pendingOrders, icon: IoTime, color: 'rgb(var(--c-yellow))' },
             { label: 'مبيعات اليوم', value: formatPrice(stats.todaySales || 0), icon: IoCash, color: C.accent },
             { label: 'إجمالي المبيعات', value: formatPrice(stats.totalSales || 0), icon: IoWallet, color: C.accent },
           ].map((card, i) => {
@@ -439,7 +439,7 @@ const StoreDeliveryDashboard: React.FC = () => {
 
               {/* Assign Driver */}
               {selectedOrder.assignedDriverId && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16, padding: 12, background: 'rgba(139,69,181,0.1)', borderRadius: 12 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16, padding: 12, background: 'rgba(var(--c-purple), 0.1)', borderRadius: 12 }}>
                   <IoCar style={{ color: C.purple }} />
                   <div>
                     <p style={{ color: C.text, fontWeight: 500, fontSize: 14 }}>{driverOf(selectedOrder)?.user.name || 'سائق معيَّن'}</p>

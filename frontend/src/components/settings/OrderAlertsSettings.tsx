@@ -19,6 +19,7 @@ import {
 import toast from 'react-hot-toast';
 import api from '@/services/api';
 import { enablePush, disablePush, getPushState, PushState, messagingProjectId } from '@/services/webPush';
+import { tint } from '@/utils/dashColors';
 
 interface Palette {
   card: string; surf: string; accent: string; text: string;
@@ -161,7 +162,7 @@ const OrderAlertsSettings: React.FC<{ colors: Palette }> = ({ colors: C }) => {
           <>
             <div style={{
               width: 38, height: 38, borderRadius: 11, flexShrink: 0,
-              background: state?.telegram.linked ? `${C.accent}22` : 'rgba(255,255,255,0.06)',
+              background: state?.telegram.linked ? tint(C.accent, '22') : 'rgba(255,255,255,0.06)',
               display: 'grid', placeItems: 'center',
             }}>
               <IoPaperPlaneOutline size={18} color={state?.telegram.linked ? C.accent : C.muted} />
@@ -172,7 +173,7 @@ const OrderAlertsSettings: React.FC<{ colors: Palette }> = ({ colors: C }) => {
                 <span style={{ fontSize: 13.5, fontWeight: 800, color: C.text }}>تيليجرام</span>
                 <span style={{
                   fontSize: 10.5, fontWeight: 700, padding: '2px 8px', borderRadius: 20,
-                  background: `${C.accent}1F`, color: C.accent,
+                  background: tint(C.accent, '1F'), color: C.accent,
                 }}>
                   الأكثر موثوقية
                 </span>
@@ -194,7 +195,7 @@ const OrderAlertsSettings: React.FC<{ colors: Palette }> = ({ colors: C }) => {
                   style={{
                     display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 10,
                     padding: '8px 14px', borderRadius: 10, background: C.accent,
-                    color: '#FFFFFF', fontSize: 12.5, fontWeight: 800, textDecoration: 'none',
+                    color: 'rgb(var(--c-on-accent))', fontSize: 12.5, fontWeight: 800, textDecoration: 'none',
                   }}
                 >
                   <IoLinkOutline size={14} />
@@ -228,7 +229,7 @@ const OrderAlertsSettings: React.FC<{ colors: Palette }> = ({ colors: C }) => {
           <>
             <div style={{
               width: 38, height: 38, borderRadius: 11, flexShrink: 0,
-              background: pushOn ? `${C.accent}22` : 'rgba(255,255,255,0.06)',
+              background: pushOn ? tint(C.accent, '22') : 'rgba(255,255,255,0.06)',
               display: 'grid', placeItems: 'center',
             }}>
               <IoPhonePortraitOutline size={18} color={pushOn ? C.accent : C.muted} />
@@ -257,7 +258,7 @@ const OrderAlertsSettings: React.FC<{ colors: Palette }> = ({ colors: C }) => {
                   marginTop: 10, padding: '8px 14px', borderRadius: 10,
                   background: pushOn ? 'transparent' : C.accent,
                   border: pushOn ? `1px solid ${C.border}` : 'none',
-                  color: pushOn ? C.muted : '#FFFFFF',
+                  color: pushOn ? C.muted : 'rgb(var(--c-on-accent))',
                   fontSize: 12.5, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit',
                   opacity: !state?.push.available ? 0.5 : 1,
                 }}

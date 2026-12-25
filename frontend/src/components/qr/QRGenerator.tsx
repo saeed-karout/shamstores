@@ -58,7 +58,7 @@ const QRGenerator: React.FC<QRGeneratorProps> = ({
     frameStyle: 'modern',
     cornerStyle: 'rounded',
     gradient: false,
-    gradientStart: theme.primaryColor || '#084835',
+    gradientStart: '#084835',
     gradientEnd: '#2563EB',
     shadow: true
   });

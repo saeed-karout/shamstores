@@ -14,6 +14,7 @@
 
 import React from 'react';
 import { IoLanguage, IoInformationCircle, IoCheckmark, IoLockClosed } from 'react-icons/io5';
+import { tint } from '@/utils/dashColors';
 
 interface Palette {
   card: string;
@@ -99,8 +100,8 @@ const LanguageDisplaySettings: React.FC<Props> = ({
             display: 'flex',
             gap: 9,
             alignItems: 'flex-start',
-            background: `${C.accent}14`,
-            border: `1px solid ${C.accent}3d`,
+            background: tint(C.accent, '14'),
+            border: `1px solid ${tint(C.accent, '3d')}`,
             borderRadius: 11,
             padding: '11px 13px',
             marginBottom: 14
@@ -128,7 +129,7 @@ const LanguageDisplaySettings: React.FC<Props> = ({
                 alignItems: 'center',
                 gap: 11,
                 background: C.surf,
-                border: `1px solid ${on ? `${C.accent}55` : C.border}`,
+                border: `1px solid ${on ? tint(C.accent, '55') : C.border}`,
                 borderRadius: 11,
                 padding: '11px 13px',
                 opacity: lockedOff ? 0.55 : 1
@@ -174,7 +175,7 @@ const LanguageDisplaySettings: React.FC<Props> = ({
                 disabled={disabled || !on}
                 style={{
                   border: `1px solid ${isDefault ? C.accent : C.border}`,
-                  background: isDefault ? `${C.accent}22` : 'transparent',
+                  background: isDefault ? tint(C.accent, '22') : 'transparent',
                   color: isDefault ? C.accent : C.muted,
                   borderRadius: 999,
                   padding: '5px 11px',

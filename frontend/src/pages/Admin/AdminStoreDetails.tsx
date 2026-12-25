@@ -15,9 +15,9 @@ import { useAuth } from '@/hooks/useAuth';
 import { getImageUrl } from '@/utils/imageHelpers';
 
 const C = {
-  bg: '#F4F7F4', card: '#FFFFFF', surf: '#F1F5F2', accent: '#084835',
-  text: '#10231B', muted: '#5F736A', border: 'rgba(8,72,53,0.15)',
-  red: '#D64545', blue: '#2563EB', purple: '#8B45B5',
+  bg: 'rgb(var(--c-bg))', card: 'rgb(var(--c-card))', surf: 'rgb(var(--c-surf))', accent: 'rgb(var(--c-accent))',
+  text: 'rgb(var(--c-text))', muted: 'rgb(var(--c-muted))', border: 'rgba(var(--c-accent), 0.15)',
+  red: 'rgb(var(--c-red))', blue: 'rgb(var(--c-blue))', purple: 'rgb(var(--c-purple))',
 };
 
 interface StoreOwner {
@@ -337,7 +337,7 @@ const fetchStore = async () => {
           ) : (
             <div style={{
               width: 48, height: 48,
-              background: 'linear-gradient(135deg, #8B45B5, #7C3AED)',
+              background: 'linear-gradient(135deg, rgb(var(--c-purple)), rgb(var(--c-purple)))',
               borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center'
             }}>
               <IoStorefront style={{ color: '#fff', fontSize: 20 }} />
@@ -350,7 +350,7 @@ const fetchStore = async () => {
         </div>
         <span style={{
           padding: '2px 12px', borderRadius: 999, fontSize: 12,
-          background: store.isActive ? 'rgba(8,72,53,0.12)' : 'rgba(214,69,69,0.12)',
+          background: store.isActive ? 'rgba(var(--c-accent), 0.12)' : 'rgba(var(--c-red), 0.12)',
           color: store.isActive ? C.accent : C.red,
         }}>
           {store.isActive ? 'نشط' : 'غير نشط'}
@@ -360,7 +360,7 @@ const fetchStore = async () => {
           <button
             onClick={() => navigate(`/admin/business/store/${id}/marketing`)}
             style={{
-              background: 'rgba(37,99,235,0.12)', color: C.blue,
+              background: 'rgba(var(--c-blue), 0.12)', color: C.blue,
               padding: '6px 14px', borderRadius: 10, fontSize: 13,
               border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6,
               fontFamily: 'Cairo, sans-serif'
@@ -374,7 +374,7 @@ const fetchStore = async () => {
             style={{
               padding: '6px 14px', borderRadius: 10, fontSize: 13, border: 'none', cursor: 'pointer',
               fontFamily: 'Cairo, sans-serif',
-              background: store.isActive ? 'rgba(8,72,53,0.12)' : 'rgba(8,72,53,0.12)',
+              background: store.isActive ? 'rgba(var(--c-accent), 0.12)' : 'rgba(var(--c-accent), 0.12)',
               color: store.isActive ? C.muted : C.accent,
             }}
           >
@@ -383,7 +383,7 @@ const fetchStore = async () => {
           <button
             onClick={handleDelete}
             style={{
-              background: C.red, color: '#fff',
+              background: C.red, color: 'rgb(var(--c-on-accent))',
               padding: '6px 14px', borderRadius: 10, fontSize: 13,
               border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6,
               fontFamily: 'Cairo, sans-serif'
@@ -508,7 +508,7 @@ const fetchStore = async () => {
                         style={{
                           ...inputStyle, flex: 1,
                           border: `1px solid ${!slugAvailable && formData.slug !== store.slug ? C.red : C.border}`,
-                          background: !slugAvailable && formData.slug !== store.slug ? 'rgba(214,69,69,0.08)' : C.surf,
+                          background: !slugAvailable && formData.slug !== store.slug ? 'rgba(var(--c-red), 0.08)' : C.surf,
                         }}
                         placeholder="my-store"
                         dir="ltr"
@@ -741,7 +741,7 @@ const fetchStore = async () => {
           </div>
 
           {/* معلومات المالك */}
-          <div style={{ marginTop: 24, padding: 16, background: 'rgba(139,69,181,0.06)', border: '1px solid rgba(139,69,181,0.15)', borderRadius: 12 }}>
+          <div style={{ marginTop: 24, padding: 16, background: 'rgba(var(--c-purple), 0.06)', border: '1px solid rgba(var(--c-purple), 0.15)', borderRadius: 12 }}>
             <h3 style={{ color: C.text, fontWeight: 700, marginBottom: 12, marginTop: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
               <IoKey size={18} style={{ color: C.purple }} />
               معلومات المالك
@@ -754,7 +754,7 @@ const fetchStore = async () => {
           </div>
 
           {/* إعادة تعيين كلمة المرور */}
-          <div style={{ marginTop: 24, padding: 16, background: 'rgba(8,72,53,0.06)', border: '1px solid ' + C.border, borderRadius: 12 }}>
+          <div style={{ marginTop: 24, padding: 16, background: 'rgba(var(--c-accent), 0.06)', border: '1px solid ' + C.border, borderRadius: 12 }}>
             <h3 style={{ color: C.text, fontWeight: 700, marginBottom: 12, marginTop: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
               <IoKey size={18} style={{ color: C.accent }} />
               إعادة تعيين كلمة المرور

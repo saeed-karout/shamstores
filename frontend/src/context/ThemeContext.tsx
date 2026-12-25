@@ -74,8 +74,6 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children, initialC
     root.style.setProperty('--sham-muted', colors.mutedColor);
     root.style.setProperty('--sham-accent', colors.accentColor);
     root.style.setProperty('--font-primary', colors.fontFamily);
-    
-    console.log('🎨 Theme colors applied to CSS variables');
   }, [colors]);
 
   return (
@@ -89,5 +87,24 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children, initialC
     </ThemeContext.Provider>
   );
 };
+
+/** ألوان اللوحة لما يقرأ `useTheme` داخلها — لا ألوان واجهة المتجر */
+const dashColors: ThemeContextType = {
+  primaryColor: 'rgb(var(--c-accent))',
+  secondaryColor: 'rgb(var(--c-purple))',
+  backgroundColor: 'rgb(var(--c-bg))',
+  cardBgColor: 'rgb(var(--c-card))',
+  surfaceColor: 'rgb(var(--c-surf))',
+  textColor: 'rgb(var(--c-text))',
+  mutedColor: 'rgb(var(--c-muted))',
+  accentColor: 'rgb(var(--c-accent))',
+  fontFamily: 'Cairo, sans-serif',
+  // حفظ ألوان المتجر من الإعدادات لا يعيد تلوين اللوحة نفسها
+  setThemeColors: () => {},
+};
+
+export const DashThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) => (
+  <ThemeContext.Provider value={dashColors}>{children}</ThemeContext.Provider>
+);
 
 export default ThemeContext;

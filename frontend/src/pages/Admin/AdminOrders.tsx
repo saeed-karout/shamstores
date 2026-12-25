@@ -15,21 +15,22 @@ import toast from 'react-hot-toast';
 import { format } from 'date-fns';
 import { ar } from 'date-fns/locale';
 import { formatPrice, DEFAULT_CURRENCY } from '@/utils/currency';
+import { tint } from '@/utils/dashColors';
 
 const C = {
-  bg: '#F4F7F4',
-  card: '#FFFFFF',
-  prim: '#E8EFEA',
-  surf: '#F1F5F2',
-  accent: '#084835',
-  text: '#10231B',
-  muted: '#5F736A',
-  border: 'rgba(8,72,53,0.15)',
-  red: '#D64545',
-  blue: '#2563EB',
-  purple: '#8B45B5',
-  yellow: '#B7791F',
-  orange: '#C2410C',
+  bg: 'rgb(var(--c-bg))',
+  card: 'rgb(var(--c-card))',
+  prim: 'rgb(var(--c-prim))',
+  surf: 'rgb(var(--c-surf))',
+  accent: 'rgb(var(--c-accent))',
+  text: 'rgb(var(--c-text))',
+  muted: 'rgb(var(--c-muted))',
+  border: 'rgba(var(--c-accent), 0.15)',
+  red: 'rgb(var(--c-red))',
+  blue: 'rgb(var(--c-blue))',
+  purple: 'rgb(var(--c-purple))',
+  yellow: 'rgb(var(--c-yellow))',
+  orange: 'rgb(var(--c-orange))',
 };
 
 interface Order {
@@ -150,7 +151,7 @@ const AdminOrders: React.FC = () => {
         borderRadius: 20,
         fontSize: 11,
         fontWeight: 600,
-        background: `${config.color}20`,
+        background: tint(config.color, '20'),
         color: config.color,
       }}>
         {config.icon} {config.label}
@@ -169,7 +170,7 @@ const AdminOrders: React.FC = () => {
           borderRadius: 20,
           fontSize: 11,
           fontWeight: 600,
-          background: `${C.accent}20`,
+          background: tint(C.accent, '20'),
           color: C.accent,
         }}>
           <IoCheckmarkCircle size={12} /> مدفوع
@@ -185,7 +186,7 @@ const AdminOrders: React.FC = () => {
         borderRadius: 20,
         fontSize: 11,
         fontWeight: 600,
-        background: `${C.red}20`,
+        background: tint(C.red, '20'),
         color: C.red,
       }}>
         غير مدفوع
@@ -328,7 +329,7 @@ const AdminOrders: React.FC = () => {
                       borderRadius: 10,
                       border: 'none',
                       cursor: 'pointer',
-                      background: `${C.accent}15`,
+                      background: tint(C.accent, '15'),
                       color: C.accent,
                       fontFamily: 'Cairo, sans-serif',
                       fontWeight: 700,
@@ -367,7 +368,7 @@ const AdminOrders: React.FC = () => {
                     <tr
                       key={order.id}
                       style={{ transition: 'background 0.15s' }}
-                      onMouseEnter={e => (e.currentTarget.style.background = 'rgba(8,72,53,0.04)')}
+                      onMouseEnter={e => (e.currentTarget.style.background = 'rgba(var(--c-accent), 0.04)')}
                       onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
                     >
                       <td style={{ ...tdStyle, color: C.muted, width: 40 }}>
@@ -435,7 +436,7 @@ const AdminOrders: React.FC = () => {
                             borderRadius: 8,
                             border: 'none',
                             cursor: 'pointer',
-                            background: `${C.accent}15`,
+                            background: tint(C.accent, '15'),
                             color: C.accent,
                             display: 'flex',
                             alignItems: 'center',
@@ -552,7 +553,7 @@ const AdminOrders: React.FC = () => {
                   flex: 1,
                   padding: '8px',
                   background: selectedOrder.status === 'pending' ? C.blue : C.surf,
-                  color: selectedOrder.status === 'pending' ? '#fff' : C.muted,
+                  color: selectedOrder.status === 'pending' ? 'rgb(var(--c-card))' : C.muted,
                   border: 'none',
                   borderRadius: 8,
                   cursor: selectedOrder.status === 'pending' ? 'pointer' : 'not-allowed',
@@ -582,7 +583,7 @@ const AdminOrders: React.FC = () => {
                   flex: 1,
                   padding: '8px',
                   background: (selectedOrder.status !== 'delivered' && selectedOrder.status !== 'cancelled') ? C.red : C.surf,
-                  color: (selectedOrder.status !== 'delivered' && selectedOrder.status !== 'cancelled') ? '#fff' : C.muted,
+                  color: (selectedOrder.status !== 'delivered' && selectedOrder.status !== 'cancelled') ? 'rgb(var(--c-card))' : C.muted,
                   border: 'none',
                   borderRadius: 8,
                   cursor: (selectedOrder.status !== 'delivered' && selectedOrder.status !== 'cancelled') ? 'pointer' : 'not-allowed',

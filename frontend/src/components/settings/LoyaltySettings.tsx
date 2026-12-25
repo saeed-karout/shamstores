@@ -139,7 +139,7 @@ const LoyaltySettings: React.FC<{ colors: Palette; canEdit?: boolean }> = ({ col
                   value={form.minOrder} onChange={(e) => update({ minOrder: Math.max(0, Number(e.target.value)) })} />
               </div>
             </div>
-            {error && <div style={{ color: '#B42318', fontSize: 12, marginTop: 8 }}>{error}</div>}
+            {error && <div style={{ color: 'rgb(var(--c-red-dk))', fontSize: 12, marginTop: 8 }}>{error}</div>}
             <div style={{ color: C.muted, fontSize: 12, marginTop: 8 }}>
               يرى الزبائن في واجهتك: «اطلب {form.ordersRequired} مرات واحصل على{' '}
               {form.rewardType === 'percent' ? `خصم ${form.rewardValue}%` : `خصم ${form.rewardValue}`} على طلبك التالي».
@@ -171,7 +171,7 @@ const LoyaltySettings: React.FC<{ colors: Palette; canEdit?: boolean }> = ({ col
           disabled={saving || !!error || !dirty}
           style={{
             justifySelf: 'start', display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 44, padding: '0 20px',
-            borderRadius: 10, border: 'none', background: C.accent, color: '#fff', fontWeight: 800, fontSize: 14,
+            borderRadius: 10, border: 'none', background: C.accent, color: 'rgb(var(--c-on-accent))', fontWeight: 800, fontSize: 14,
             fontFamily: 'inherit', cursor: saving || error || !dirty ? 'not-allowed' : 'pointer',
             opacity: saving || error || !dirty ? 0.6 : 1
           }}

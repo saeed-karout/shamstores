@@ -19,11 +19,12 @@ import toast from 'react-hot-toast';
 import api from '@/services/api';
 import Loader from '@/components/common/Loader';
 import { formatPrice, DEFAULT_CURRENCY } from '@/utils/currency';
+import { tint } from '@/utils/dashColors';
 
 const C = {
-  bg: '#F4F7F4', card: '#FFFFFF', surf: '#F1F5F2', accent: '#084835',
-  text: '#10231B', muted: '#5F736A', border: 'rgba(8,72,53,0.15)',
-  warn: '#C2410C', green: '#15803D', red: '#D64545'
+  bg: 'rgb(var(--c-bg))', card: 'rgb(var(--c-card))', surf: 'rgb(var(--c-surf))', accent: 'rgb(var(--c-accent))',
+  text: 'rgb(var(--c-text))', muted: 'rgb(var(--c-muted))', border: 'rgba(var(--c-accent), 0.15)',
+  warn: 'rgb(var(--c-orange))', green: 'rgb(var(--c-green))', red: 'rgb(var(--c-red))'
 };
 
 interface Stats {
@@ -139,7 +140,7 @@ const AffiliatesPage: React.FC = () => {
     return (
       <div style={{ background: C.bg, minHeight: '100vh', color: C.text, display: 'grid', placeItems: 'center', padding: 24 }} dir="rtl">
         <div style={{ maxWidth: '30rem', textAlign: 'center', background: C.card, border: `1px solid ${C.border}`, borderRadius: 20, padding: '32px 26px' }}>
-          <div style={{ width: 56, height: 56, borderRadius: 18, margin: '0 auto 16px', background: `${C.accent}1A`, display: 'grid', placeItems: 'center' }}>
+          <div style={{ width: 56, height: 56, borderRadius: 18, margin: '0 auto 16px', background: tint(C.accent, '1A'), display: 'grid', placeItems: 'center' }}>
             <IoLockClosed size={26} color={C.accent} />
           </div>
           <h1 style={{ margin: '0 0 10px', fontSize: 20, fontWeight: 900 }}>المسوّقون بالعمولة — إضافة مدفوعة</h1>
@@ -150,7 +151,7 @@ const AffiliatesPage: React.FC = () => {
           <Link to="/features" style={{
             display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8,
             minHeight: 46, padding: '0 22px', borderRadius: 13, background: C.accent,
-            color: '#FFFFFF', textDecoration: 'none', fontWeight: 900, fontSize: 14
+            color: 'rgb(var(--c-on-accent))', textDecoration: 'none', fontWeight: 900, fontSize: 14
           }}>
             <IoSparkles size={16} /> اطلب تفعيلها من الميزات
           </Link>
@@ -174,7 +175,7 @@ const AffiliatesPage: React.FC = () => {
             onClick={() => setAdding(true)}
             style={{
               display: 'inline-flex', alignItems: 'center', gap: 7, minHeight: 42,
-              padding: '0 16px', borderRadius: 12, background: C.accent, color: '#FFFFFF',
+              padding: '0 16px', borderRadius: 12, background: C.accent, color: 'rgb(var(--c-on-accent))',
               border: 'none', fontWeight: 800, fontSize: 13.5, cursor: 'pointer', fontFamily: 'inherit'
             }}
           >
@@ -210,7 +211,7 @@ const AffiliatesPage: React.FC = () => {
                         <span style={{ fontSize: 14, fontWeight: 800 }}>{affiliate.name}</span>
                         <span style={{
                           fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 20,
-                          background: `${C.accent}1F`, color: C.accent, letterSpacing: '.05em'
+                          background: tint(C.accent, '1F'), color: C.accent, letterSpacing: '.05em'
                         }}>
                           {affiliate.code}
                         </span>
@@ -242,7 +243,7 @@ const AffiliatesPage: React.FC = () => {
                           onClick={() => pay(affiliate)}
                           style={{
                             minHeight: 34, padding: '0 12px', borderRadius: 10, cursor: 'pointer',
-                            background: C.accent, color: '#FFFFFF', border: 'none',
+                            background: C.accent, color: 'rgb(var(--c-on-accent))', border: 'none',
                             fontSize: 12, fontWeight: 800, fontFamily: 'inherit', whiteSpace: 'nowrap'
                           }}
                         >
@@ -331,7 +332,7 @@ const AffiliatesPage: React.FC = () => {
               style={{
                 width: '100%', marginTop: 14, minHeight: 46, borderRadius: 12, border: 'none',
                 background: form.name.trim() ? C.accent : C.surf,
-                color: form.name.trim() ? '#FFFFFF' : C.muted,
+                color: form.name.trim() ? 'rgb(var(--c-on-accent))' : C.muted,
                 fontWeight: 900, fontSize: 14, fontFamily: 'inherit',
                 cursor: form.name.trim() ? 'pointer' : 'not-allowed'
               }}

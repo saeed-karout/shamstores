@@ -7,6 +7,7 @@ import {
   updatePaymentStatus,
   getTodayOrders,
   getOrderStats,
+  getTopItems,
   getMyOrders,
   getDeliveryOrdersForRestaurant,
   getDeliveryOrdersForDriver,
@@ -98,6 +99,9 @@ router.get('/today', authenticate, checkPlanFeature('online_orders'), requireSta
  * @access  Private (Owner)
  */
 router.get('/stats', authenticate, checkPlanFeature('online_orders'), authorizeOwner, getOrderStats);
+
+// قبل `/:id` وإلا عُومل «top-items» معرّفَ طلب
+router.get('/top-items', authenticate, checkPlanFeature('online_orders'), authorizeOwner, getTopItems);
 
 /**
  * @route   GET /api/orders/:id

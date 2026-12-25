@@ -72,7 +72,7 @@ const ProductDepositField: React.FC<Props> = ({ type, value, onChange, colors: C
           </div>
         </div>
       )}
-      {error && <p style={{ color: '#B42318', fontSize: 12, margin: 0 }}>{error}</p>}
+      {error && <p style={{ color: 'rgb(var(--c-red-dk))', fontSize: 12, margin: 0 }}>{error}</p>}
       <p style={{ color: C.muted, fontSize: 11.5, margin: 0, lineHeight: 1.75 }}>
         يرى الزبون العربون المطلوب الآن والباقي في السلّة، وتعلّم أنت «استُلم العربون» من تفاصيل الطلب. ضمن
         خطة «النموّ» فما فوق.

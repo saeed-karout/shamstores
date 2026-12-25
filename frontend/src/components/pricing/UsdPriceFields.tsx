@@ -51,7 +51,7 @@ const UsdPriceFields: React.FC<Props> = ({
       <div style={{ display: 'grid', gridTemplateColumns: showOriginal ? '1fr 1fr' : '1fr', gap: 12 }}>
         <div>
           <label style={labelStyle}>
-            السعر بالدولار ($) {required && <span style={{ color: '#EF4444' }}>*</span>}
+            السعر بالدولار ($) {required && <span style={{ color: 'rgb(var(--c-red))' }}>*</span>}
           </label>
           <input
             type="text"

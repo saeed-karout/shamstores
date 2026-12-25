@@ -19,23 +19,23 @@ interface ContactMessage {
 }
 
 const C = {
-  bg: '#F4F7F4',
-  card: '#FFFFFF',
-  surf: '#F1F5F2',
-  accent: '#084835',
-  text: '#10231B',
-  muted: '#5F736A',
-  border: 'rgba(8,72,53,0.15)',
-  red: '#D64545',
-  blue: '#2563EB',
-  yellow: '#B7791F',
+  bg: 'rgb(var(--c-bg))',
+  card: 'rgb(var(--c-card))',
+  surf: 'rgb(var(--c-surf))',
+  accent: 'rgb(var(--c-accent))',
+  text: 'rgb(var(--c-text))',
+  muted: 'rgb(var(--c-muted))',
+  border: 'rgba(var(--c-accent), 0.15)',
+  red: 'rgb(var(--c-red))',
+  blue: 'rgb(var(--c-blue))',
+  yellow: 'rgb(var(--c-yellow))',
 };
 
 const statusMeta: Record<MessageStatus, { label: string; color: string; bg: string; icon: React.ElementType }> = {
-  new: { label: 'جديدة', color: C.yellow, bg: 'rgba(183,121,31,0.12)', icon: IoMailUnread },
-  read: { label: 'مقروءة', color: C.blue, bg: 'rgba(37,99,235,0.12)', icon: IoMailOpen },
-  replied: { label: 'تم الرد', color: C.accent, bg: 'rgba(8,72,53,0.12)', icon: IoCheckmarkCircle },
-  archived: { label: 'مؤرشفة', color: C.muted, bg: 'rgba(95,115,106,0.12)', icon: IoArchive },
+  new: { label: 'جديدة', color: C.yellow, bg: 'rgba(var(--c-yellow), 0.12)', icon: IoMailUnread },
+  read: { label: 'مقروءة', color: C.blue, bg: 'rgba(var(--c-blue), 0.12)', icon: IoMailOpen },
+  replied: { label: 'تم الرد', color: C.accent, bg: 'rgba(var(--c-accent), 0.12)', icon: IoCheckmarkCircle },
+  archived: { label: 'مؤرشفة', color: C.muted, bg: 'rgba(var(--c-muted), 0.12)', icon: IoArchive },
 };
 
 const AdminContactMessages: React.FC = () => {
@@ -111,7 +111,7 @@ const AdminContactMessages: React.FC = () => {
         </button>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 16, marginBottom: 20 }}>
+      <div className="ss-kpis" style={{ marginBottom: 20 }}>
         {[
           { label: 'الإجمالي', value: stats.total, color: C.accent },
           { label: 'الجديدة', value: stats.newCount, color: C.yellow },

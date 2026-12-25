@@ -9,11 +9,12 @@ import { IoEye, IoSearch, IoRefresh, IoStorefront, IoRestaurant, IoAdd, IoTrash,
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
 import { ar } from 'date-fns/locale';
+import { tint } from '@/utils/dashColors';
 
 const C = {
-  bg: '#F4F7F4', card: '#FFFFFF', surf: '#F1F5F2', accent: '#084835',
-  text: '#10231B', muted: '#5F736A', border: 'rgba(8,72,53,0.15)',
-  red: '#D64545', blue: '#2563EB', purple: '#8B45B5',
+  bg: 'rgb(var(--c-bg))', card: 'rgb(var(--c-card))', surf: 'rgb(var(--c-surf))', accent: 'rgb(var(--c-accent))',
+  text: 'rgb(var(--c-text))', muted: 'rgb(var(--c-muted))', border: 'rgba(var(--c-accent), 0.15)',
+  red: 'rgb(var(--c-red))', blue: 'rgb(var(--c-blue))', purple: 'rgb(var(--c-purple))',
 };
 
 interface StaffMember {
@@ -278,25 +279,25 @@ const fetchStaff = async () => {
               </thead>
               <tbody>
                 {filteredStaff.map((member, idx) => (
-                  <tr key={member.id} style={{ borderBottom: `1px solid ${C.border}` }} onMouseEnter={e => (e.currentTarget.style.background = 'rgba(8,72,53,0.04)')} onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}>
+                  <tr key={member.id} style={{ borderBottom: `1px solid ${C.border}` }} onMouseEnter={e => (e.currentTarget.style.background = 'rgba(var(--c-accent), 0.04)')} onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}>
                     <td style={{ padding: '12px 16px', color: C.muted }}>{idx + 1}</td>
                     <td style={{ padding: '12px 16px', color: C.text, fontWeight: 600, fontSize: 13 }}>{member.name}</td>
                     <td style={{ padding: '12px 16px', color: C.muted, fontSize: 13 }}>{member.email}</td>
                     <td style={{ padding: '12px 16px', color: C.muted, fontSize: 13 }}>{member.phone || '-'}</td>
                     <td style={{ padding: '12px 16px' }}>
                       {!member.storeId && !member.restaurantId ? (
-                        <span style={{ background: `${C.accent}20`, color: C.accent, padding: '3px 8px', borderRadius: 10, fontSize: 11 }}>👑 منصة</span>
+                        <span style={{ background: tint(C.accent, '20'), color: C.accent, padding: '3px 8px', borderRadius: 10, fontSize: 11 }}>👑 منصة</span>
                       ) : member.storeId ? (
-                        <span style={{ background: `${C.purple}20`, color: C.purple, padding: '3px 8px', borderRadius: 10, fontSize: 11 }}><IoStorefront size={11} /> متجر</span>
+                        <span style={{ background: tint(C.purple, '20'), color: C.purple, padding: '3px 8px', borderRadius: 10, fontSize: 11 }}><IoStorefront size={11} /> متجر</span>
                       ) : (
-                        <span style={{ background: `${C.blue}20`, color: C.blue, padding: '3px 8px', borderRadius: 10, fontSize: 11 }}><IoRestaurant size={11} /> مطعم</span>
+                        <span style={{ background: tint(C.blue, '20'), color: C.blue, padding: '3px 8px', borderRadius: 10, fontSize: 11 }}><IoRestaurant size={11} /> مطعم</span>
                       )}
                     </td>
                     <td style={{ padding: '12px 16px', color: C.muted, fontSize: 13 }}>
                       {member.store?.name || member.restaurant?.name || '-'}
                     </td>
                     <td style={{ padding: '12px 16px' }}>
-                      <button onClick={() => handleToggleActive(member)} style={{ background: member.isActive ? 'rgba(8,72,53,0.12)' : 'rgba(214,69,69,0.12)', color: member.isActive ? C.accent : C.red, border: 'none', borderRadius: 10, padding: '4px 10px', fontSize: 12, cursor: 'pointer' }}>
+                      <button onClick={() => handleToggleActive(member)} style={{ background: member.isActive ? 'rgba(var(--c-accent), 0.12)' : 'rgba(var(--c-red), 0.12)', color: member.isActive ? C.accent : C.red, border: 'none', borderRadius: 10, padding: '4px 10px', fontSize: 12, cursor: 'pointer' }}>
                         {member.isActive ? 'نشط' : 'غير نشط'}
                       </button>
                     </td>

@@ -9,20 +9,20 @@ import { IoAdd, IoPencil, IoTrash, IoQrCode, IoPrint } from 'react-icons/io5';
 import toast from 'react-hot-toast';
 
 const C = {
-  bg:     '#F4F7F4',
-  card:   '#FFFFFF',
-  prim:   '#E8EFEA',
-  surf:   '#F1F5F2',
-  surfL:  '#E2EBE5',
-  accent: '#084835',
-  acDk:   '#06382A',
-  text:   '#10231B',
-  muted:  '#5F736A',
-  border: 'rgba(8,72,53,0.15)',
-  red:    '#D64545',
-  blue:   '#2563EB',
-  yellow: '#B45309',
-  purple: '#8B45B5',
+  bg:     'rgb(var(--c-bg))',
+  card:   'rgb(var(--c-card))',
+  prim:   'rgb(var(--c-prim))',
+  surf:   'rgb(var(--c-surf))',
+  surfL:  'rgb(var(--c-surf-l))',
+  accent: 'rgb(var(--c-accent))',
+  acDk:   'rgb(var(--c-accent-dk))',
+  text:   'rgb(var(--c-text))',
+  muted:  'rgb(var(--c-muted))',
+  border: 'rgba(var(--c-accent), 0.15)',
+  red:    'rgb(var(--c-red))',
+  blue:   'rgb(var(--c-blue))',
+  yellow: 'rgb(var(--c-yellow))',
+  purple: 'rgb(var(--c-purple))',
 };
 
 const inputStyle: React.CSSProperties = {
@@ -191,9 +191,9 @@ const TablesPage: React.FC = () => {
   return (
     <div style={{ background: C.bg, minHeight: '100vh', padding: 24, direction: 'rtl', color: C.text }}>
       {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginBottom: 24 }}>
         <h1 style={{ fontSize: 24, fontWeight: 700, color: C.text, margin: 0 }}>إدارة الطاولات</h1>
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           <button
             onClick={generateAllQRs}
             style={{ background: C.surf, border: `1px solid ${C.border}`, color: C.text, padding: '8px 16px', borderRadius: 10, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600 }}
@@ -275,7 +275,7 @@ const TablesPage: React.FC = () => {
                   {table.qrSvg ? (
                     <div
                       dangerouslySetInnerHTML={{ __html: table.qrSvg }}
-                      style={{ width: 128, height: 128, margin: '0 auto 8px', background: '#fff', borderRadius: 8, padding: 4 }}
+                      style={{ width: 128, height: 128, margin: '0 auto 8px', background: 'rgb(var(--c-card))', borderRadius: 8, padding: 4 }}
                     />
                   ) : (
                     <img

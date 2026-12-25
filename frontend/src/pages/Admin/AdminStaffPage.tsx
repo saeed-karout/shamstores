@@ -11,9 +11,9 @@ import { format } from 'date-fns';
 import { ar } from 'date-fns/locale';
 
 const C = {
-  bg: '#F4F7F4', card: '#FFFFFF', surf: '#F1F5F2', accent: '#084835',
-  text: '#10231B', muted: '#5F736A', border: 'rgba(8,72,53,0.15)',
-  red: '#D64545', blue: '#2563EB', purple: '#8B45B5', yellow: '#B7791F',
+  bg: 'rgb(var(--c-bg))', card: 'rgb(var(--c-card))', surf: 'rgb(var(--c-surf))', accent: 'rgb(var(--c-accent))',
+  text: 'rgb(var(--c-text))', muted: 'rgb(var(--c-muted))', border: 'rgba(var(--c-accent), 0.15)',
+  red: 'rgb(var(--c-red))', blue: 'rgb(var(--c-blue))', purple: 'rgb(var(--c-purple))', yellow: 'rgb(var(--c-yellow))',
 };
 
 interface StaffMember {
@@ -396,7 +396,7 @@ const getFilteredStaff = () => {
           <IoArrowBack size={18} /> العودة
         </button>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div style={{ width: 44, height: 44, background: businessType === 'restaurant' ? 'rgba(37,99,235,0.15)' : 'rgba(139,69,181,0.15)', borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ width: 44, height: 44, background: businessType === 'restaurant' ? 'rgba(var(--c-blue), 0.15)' : 'rgba(var(--c-purple), 0.15)', borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             {businessType === 'restaurant' ? <IoRestaurant size={22} style={{ color: C.blue }} /> : <IoStorefront size={22} style={{ color: C.purple }} />}
           </div>
           <div>
@@ -458,12 +458,12 @@ const getFilteredStaff = () => {
               </thead>
               <tbody>
                 {filteredStaff.map(member => (
-                  <tr key={member.id} style={{ borderBottom: `1px solid ${C.border}` }} onMouseEnter={e => (e.currentTarget.style.background = 'rgba(8,72,53,0.04)')} onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}>
+                  <tr key={member.id} style={{ borderBottom: `1px solid ${C.border}` }} onMouseEnter={e => (e.currentTarget.style.background = 'rgba(var(--c-accent), 0.04)')} onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}>
                     <td style={{ padding: '12px 16px', color: C.text, fontWeight: 600, fontSize: 13 }}>{member.name}</td>
                     <td style={{ padding: '12px 16px', color: C.muted, fontSize: 13 }}>{member.email}</td>
                     <td style={{ padding: '12px 16px', color: C.muted, fontSize: 13 }}>{member.phone || '-'}</td>
                     <td style={{ padding: '12px 16px' }}>
-                      <button onClick={() => handleToggleActive(member)} style={{ background: member.isActive ? 'rgba(8,72,53,0.12)' : 'rgba(214,69,69,0.12)', color: member.isActive ? C.accent : C.red, border: 'none', borderRadius: 10, padding: '4px 10px', fontSize: 12, cursor: 'pointer', fontFamily: 'Cairo, sans-serif' }}>
+                      <button onClick={() => handleToggleActive(member)} style={{ background: member.isActive ? 'rgba(var(--c-accent), 0.12)' : 'rgba(var(--c-red), 0.12)', color: member.isActive ? C.accent : C.red, border: 'none', borderRadius: 10, padding: '4px 10px', fontSize: 12, cursor: 'pointer', fontFamily: 'Cairo, sans-serif' }}>
                         {member.isActive ? 'نشط' : 'غير نشط'}
                       </button>
                     </td>

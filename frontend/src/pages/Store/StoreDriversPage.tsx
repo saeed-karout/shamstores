@@ -18,9 +18,9 @@ import Loader from '../../components/common/Loader';
 import { motion } from 'framer-motion';
 
 const C = {
-  bg: '#F4F7F4', card: '#FFFFFF', surf: '#F1F5F2', accent: '#084835',
-  text: '#10231B', muted: '#5F736A', border: 'rgba(8,72,53,0.15)',
-  red: '#D64545', blue: '#2563EB', purple: '#8B45B5',
+  bg: 'rgb(var(--c-bg))', card: 'rgb(var(--c-card))', surf: 'rgb(var(--c-surf))', accent: 'rgb(var(--c-accent))',
+  text: 'rgb(var(--c-text))', muted: 'rgb(var(--c-muted))', border: 'rgba(var(--c-accent), 0.15)',
+  red: 'rgb(var(--c-red))', blue: 'rgb(var(--c-blue))', purple: 'rgb(var(--c-purple))',
 };
 
 interface Driver {
@@ -162,7 +162,7 @@ const StoreDriversPage: React.FC = () => {
       </div>
 
       {/* Stats */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16, marginBottom: 24 }}>
+      <div className="ss-kpis is-three" style={{ marginBottom: 24 }}>
         <div style={{ background: C.card, border: '1px solid ' + C.border, borderRadius: 16, padding: 16, textAlign: 'center' }}>
           <p style={{ color: C.muted, fontSize: 13, marginBottom: 4 }}>إجمالي السائقين</p>
           <p style={{ color: C.blue, fontSize: 24, fontWeight: 700 }}>{drivers.length}</p>
@@ -210,7 +210,7 @@ const StoreDriversPage: React.FC = () => {
             >
               <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 12 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                  <div style={{ width: 48, height: 48, background: 'rgba(8,72,53,0.1)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <div style={{ width: 48, height: 48, background: 'rgba(var(--c-accent), 0.1)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                     <IoCar style={{ color: C.accent, fontSize: 20 }} />
                   </div>
                   <div>
@@ -218,8 +218,8 @@ const StoreDriversPage: React.FC = () => {
                     <span style={{
                       display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 10px', borderRadius: 20, fontSize: 12,
                       ...(driver.isActive
-                        ? { background: 'rgba(8,72,53,0.12)', color: C.accent }
-                        : { background: 'rgba(214,69,69,0.12)', color: C.red })
+                        ? { background: 'rgba(var(--c-accent), 0.12)', color: C.accent }
+                        : { background: 'rgba(var(--c-red), 0.12)', color: C.red })
                     }}>
                       {driver.isActive ? <IoCheckmarkCircle /> : <IoCloseCircle />}
                       {driver.isActive ? 'نشط' : 'غير نشط'}
@@ -247,8 +247,8 @@ const StoreDriversPage: React.FC = () => {
                   style={{
                     flex: 1, padding: '8px 0', borderRadius: 12, fontSize: 13, fontWeight: 600, cursor: 'pointer', border: 'none', fontFamily: 'Cairo, sans-serif',
                     ...(driver.isActive
-                      ? { background: 'rgba(214,69,69,0.1)', color: C.red }
-                      : { background: 'rgba(8,72,53,0.1)', color: C.accent })
+                      ? { background: 'rgba(var(--c-red), 0.1)', color: C.red }
+                      : { background: 'rgba(var(--c-accent), 0.1)', color: C.accent })
                   }}
                 >
                   {driver.isActive ? 'تعطيل' : 'تفعيل'}
@@ -256,7 +256,7 @@ const StoreDriversPage: React.FC = () => {
                 <button
                   disabled={deletingId === driver.id}
                   onClick={() => deleteDriver(driver.id)}
-                  style={{ padding: '8px 12px', background: 'rgba(214,69,69,0.1)', color: C.red, border: 'none', borderRadius: 12, cursor: 'pointer', opacity: deletingId === driver.id ? 0.6 : 1 }}
+                  style={{ padding: '8px 12px', background: 'rgba(var(--c-red), 0.1)', color: C.red, border: 'none', borderRadius: 12, cursor: 'pointer', opacity: deletingId === driver.id ? 0.6 : 1 }}
                 >
                   <IoTrash />
                 </button>

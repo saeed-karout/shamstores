@@ -53,13 +53,13 @@ interface Props {
 
 /** ألوان لوحة التاجر — ثابتة، فهذه شاشة إدارة لا واجهة متجر */
 const C = {
-  text: '#10231B',
-  muted: '#5F736A',
-  card: '#FFFFFF',
-  surf: '#F1F5F2',
-  border: 'rgba(8,72,53,0.16)',
-  accent: '#084835',
-  bg: '#FFFFFF'
+  text: 'rgb(var(--c-text))',
+  muted: 'rgb(var(--c-muted))',
+  card: 'rgb(var(--c-card))',
+  surf: 'rgb(var(--c-surf))',
+  border: 'rgba(var(--c-accent), 0.16)',
+  accent: 'rgb(var(--c-accent))',
+  bg: 'rgb(var(--c-card))'
 };
 
 const Section: React.FC<{
@@ -177,7 +177,7 @@ const StorefrontDesignPicker: React.FC<Props> = ({ value, onChange, colors, kind
                   padding: 10,
                   borderRadius: 14,
                   border: `1.5px solid ${active ? C.accent : C.border}`,
-                  background: active ? 'rgba(8,72,53,0.09)' : C.surf,
+                  background: active ? 'rgba(var(--c-accent), 0.09)' : C.surf,
                   cursor: disabled ? 'not-allowed' : 'pointer',
                   fontFamily: 'inherit',
                   textAlign: 'start',
@@ -480,7 +480,7 @@ const ShellThumb: React.FC<{ variant: ShellVariant; tokens: Tokens }> = ({ varia
               <span key={i} style={{ width: 5, height: 5, borderRadius: '50%', background: 'rgba(255,255,255,0.75)' }} />
             ))}
           </div>
-          <div style={{ position: 'absolute', bottom: 4, insetInlineStart: 5, width: 26, height: 3, background: '#fff', borderRadius: 2 }} />
+          <div style={{ position: 'absolute', bottom: 4, insetInlineStart: 5, width: 26, height: 3, background: 'rgb(var(--c-card))', borderRadius: 2 }} />
         </div>
         <div style={{ display: 'flex', gap: 3, padding: '4px 6px', flexShrink: 0 }}>
           {[0, 1].map((i) => bar(11, tokens.card, { flex: 1, borderRadius: 3 }))}

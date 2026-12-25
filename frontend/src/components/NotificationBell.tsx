@@ -16,6 +16,7 @@ import {
   IoRefreshOutline
 } from 'react-icons/io5';
 import api from '@/services/api';
+import { tint } from '@/utils/dashColors';
 
 interface NotificationRow {
   id: string;
@@ -225,7 +226,7 @@ const NotificationBell: React.FC<{ colors: Palette }> = ({ colors: C }) => {
                   style={{
                     width: '100%', textAlign: 'start', padding: '12px 14px', border: 'none',
                     borderBottom: `1px solid ${C.border}`, cursor: 'pointer',
-                    background: row.isRead ? 'transparent' : `${C.accent}0F`,
+                    background: row.isRead ? 'transparent' : tint(C.accent, '0F'),
                     display: 'flex', gap: 9, alignItems: 'flex-start', fontFamily: 'inherit'
                   }}
                 >

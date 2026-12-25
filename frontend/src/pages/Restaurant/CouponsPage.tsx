@@ -24,20 +24,20 @@ import toast from 'react-hot-toast';
 import { CouponRecord, COUPON_STATUS_LABELS, CouponStatus, couponDate, couponPayload, couponStatus, couponToForm } from '@/utils/coupons';
 
 const C = {
-  bg:     '#F4F7F4',
-  card:   '#FFFFFF',
-  prim:   '#E8EFEA',
-  surf:   '#F1F5F2',
-  surfL:  '#E2EBE5',
-  accent: '#084835',
-  acDk:   '#06382A',
-  text:   '#10231B',
-  muted:  '#5F736A',
-  border: 'rgba(8,72,53,0.15)',
-  red:    '#D64545',
-  blue:   '#2563EB',
-  yellow: '#B45309',
-  purple: '#8B45B5',
+  bg:     'rgb(var(--c-bg))',
+  card:   'rgb(var(--c-card))',
+  prim:   'rgb(var(--c-prim))',
+  surf:   'rgb(var(--c-surf))',
+  surfL:  'rgb(var(--c-surf-l))',
+  accent: 'rgb(var(--c-accent))',
+  acDk:   'rgb(var(--c-accent-dk))',
+  text:   'rgb(var(--c-text))',
+  muted:  'rgb(var(--c-muted))',
+  border: 'rgba(var(--c-accent), 0.15)',
+  red:    'rgb(var(--c-red))',
+  blue:   'rgb(var(--c-blue))',
+  yellow: 'rgb(var(--c-yellow))',
+  purple: 'rgb(var(--c-purple))',
 };
 
 const inputStyle: React.CSSProperties = {
@@ -225,11 +225,11 @@ const CouponsPage: React.FC = () => {
 
   const getStatusStyle = (status: CouponStatus): React.CSSProperties => {
     switch (status) {
-      case 'active':    return { background: 'rgba(8,72,53,0.15)', color: C.accent };
-      case 'upcoming':  return { background: 'rgba(37,99,235,0.15)', color: C.blue };
-      case 'expired':   return { background: 'rgba(214,69,69,0.15)', color: C.red };
-      case 'exhausted': return { background: 'rgba(95,115,106,0.15)', color: C.muted };
-      default:          return { background: 'rgba(95,115,106,0.15)', color: C.muted };
+      case 'active':    return { background: 'rgba(var(--c-accent), 0.15)', color: C.accent };
+      case 'upcoming':  return { background: 'rgba(var(--c-blue), 0.15)', color: C.blue };
+      case 'expired':   return { background: 'rgba(var(--c-red), 0.15)', color: C.red };
+      case 'exhausted': return { background: 'rgba(var(--c-muted), 0.15)', color: C.muted };
+      default:          return { background: 'rgba(var(--c-muted), 0.15)', color: C.muted };
     }
   };
 
@@ -276,7 +276,7 @@ const CouponsPage: React.FC = () => {
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <h1 style={{ fontSize: 24, fontWeight: 700, color: C.text, margin: 0 }}>إدارة الكوبونات</h1>
           {isSuperAdmin && (
-            <span style={{ background: 'rgba(139,69,181,0.15)', color: C.purple, fontSize: 12, padding: '4px 10px', borderRadius: 20, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+            <span style={{ background: 'rgba(var(--c-purple), 0.15)', color: C.purple, fontSize: 12, padding: '4px 10px', borderRadius: 20, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
               <IoShield size={14} />
               صلاحية كاملة
             </span>
@@ -294,7 +294,7 @@ const CouponsPage: React.FC = () => {
       </div>
 
       {/* Stats Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16, marginBottom: 24 }}>
+      <div className="ss-kpis" style={{ marginBottom: 24 }}>
         <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 16, padding: 20 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div>
@@ -378,7 +378,7 @@ const CouponsPage: React.FC = () => {
                   <tr
                     key={coupon.id}
                     style={{ borderTop: `1px solid ${C.border}` }}
-                    onMouseEnter={e => (e.currentTarget as HTMLTableRowElement).style.background = 'rgba(8,72,53,0.04)'}
+                    onMouseEnter={e => (e.currentTarget as HTMLTableRowElement).style.background = 'rgba(var(--c-accent), 0.04)'}
                     onMouseLeave={e => (e.currentTarget as HTMLTableRowElement).style.background = 'transparent'}
                   >
                     <td style={{ padding: '14px 16px', whiteSpace: 'nowrap' }}>
@@ -397,12 +397,12 @@ const CouponsPage: React.FC = () => {
                     </td>
                     <td style={{ padding: '14px 16px', whiteSpace: 'nowrap' }}>
                       {coupon.isRestaurantOnly ? (
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '3px 10px', background: 'rgba(37,99,235,0.15)', color: C.blue, borderRadius: 20, fontSize: 12 }}>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '3px 10px', background: 'rgba(var(--c-blue), 0.15)', color: C.blue, borderRadius: 20, fontSize: 12 }}>
                           <IoRestaurant size={13} />
                           داخل المطعم
                         </span>
                       ) : (
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '3px 10px', background: 'rgba(8,72,53,0.15)', color: C.accent, borderRadius: 20, fontSize: 12 }}>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '3px 10px', background: 'rgba(var(--c-accent), 0.15)', color: C.accent, borderRadius: 20, fontSize: 12 }}>
                           <IoGlobe size={13} />
                           عام
                         </span>

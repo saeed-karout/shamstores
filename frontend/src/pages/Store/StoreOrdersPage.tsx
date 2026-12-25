@@ -13,20 +13,20 @@ import { ExportButton } from '@/components/common/CsvTools';
 import { OrderRow, OrdersEmpty, OrdersToolbar, matchesQuery, BoardStatus } from '@/components/orders/OrdersBoard';
 
 const C = {
-  bg:     '#F4F7F4',
-  card:   '#FFFFFF',
-  prim:   '#E8EFEA',
-  surf:   '#F1F5F2',
-  surfL:  '#E2EBE5',
-  accent: '#084835',
-  acDk:   '#06382A',
-  text:   '#10231B',
-  muted:  '#5F736A',
-  border: 'rgba(8,72,53,0.15)',
-  red:    '#D64545',
-  blue:   '#2563EB',
-  yellow: '#B45309',
-  purple: '#8B45B5',
+  bg:     'rgb(var(--c-bg))',
+  card:   'rgb(var(--c-card))',
+  prim:   'rgb(var(--c-prim))',
+  surf:   'rgb(var(--c-surf))',
+  surfL:  'rgb(var(--c-surf-l))',
+  accent: 'rgb(var(--c-accent))',
+  acDk:   'rgb(var(--c-accent-dk))',
+  text:   'rgb(var(--c-text))',
+  muted:  'rgb(var(--c-muted))',
+  border: 'rgba(var(--c-accent), 0.15)',
+  red:    'rgb(var(--c-red))',
+  blue:   'rgb(var(--c-blue))',
+  yellow: 'rgb(var(--c-yellow))',
+  purple: 'rgb(var(--c-purple))',
 };
 /** لوحة أدوات CSV — نفس ألوان الشاشة باسمٍ يفهمه المكوّن المشترك */
 const csvColors = {

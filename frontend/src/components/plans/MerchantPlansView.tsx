@@ -28,13 +28,13 @@ import { sortPlans, audienceTag, planHeadlines, planUsd, planIncludes, moreFeatu
 import './plans.css';
 
 const C = {
-  card: '#FFFFFF',
-  surf: '#F1F5F2',
-  accent: '#084835',
-  text: '#10231B',
-  muted: '#5F736A',
-  border: 'rgba(8,72,53,0.15)',
-  yellow: '#B7791F'
+  card: 'rgb(var(--c-card))',
+  surf: 'rgb(var(--c-surf))',
+  accent: 'rgb(var(--c-accent))',
+  text: 'rgb(var(--c-text))',
+  muted: 'rgb(var(--c-muted))',
+  border: 'rgba(var(--c-accent), 0.15)',
+  yellow: 'rgb(var(--c-yellow))'
 };
 
 const monthsOptions = [
@@ -189,12 +189,12 @@ const MerchantPlansView: React.FC<Props> = ({ kind }) => {
         <div
           style={{
             display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12,
-            background: 'linear-gradient(135deg, rgba(192,124,223,0.10), rgba(8,72,53,0.04))',
+            background: 'linear-gradient(135deg, rgba(192,124,223,0.10), rgba(var(--c-accent), 0.04))',
             border: '1px solid rgba(192,124,223,0.45)', borderRadius: 16, padding: '16px 20px', marginBottom: 22
           }}
         >
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: 12.5, color: '#7b3fa0', fontWeight: 800, marginBottom: 2 }}>خطتك الحالية</div>
+            <div style={{ fontSize: 12.5, color: 'rgb(var(--c-purple))', fontWeight: 800, marginBottom: 2 }}>خطتك الحالية</div>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
               <span style={{ fontSize: 22, fontWeight: 900, color: C.text }}>{planLabel(current)}</span>
               <PlanPrice plan={current} size="sm" />
@@ -356,7 +356,7 @@ const MerchantPlansView: React.FC<Props> = ({ kind }) => {
                       background: selectedMonths === value ? C.accent : C.surf,
                       border: `1px solid ${selectedMonths === value ? C.accent : C.border}`,
                       borderRadius: 10,
-                      color: selectedMonths === value ? '#fff' : C.text,
+                      color: selectedMonths === value ? 'rgb(var(--c-card))' : C.text,
                       cursor: 'pointer',
                       textAlign: 'center',
                       fontFamily: 'inherit'
@@ -364,7 +364,7 @@ const MerchantPlansView: React.FC<Props> = ({ kind }) => {
                   >
                     <div style={{ fontWeight: 600 }}>{label}</div>
                     {discount > 0 && (
-                      <div style={{ fontSize: 10, color: selectedMonths === value ? '#fff' : C.accent }}>{savings}</div>
+                      <div style={{ fontSize: 10, color: selectedMonths === value ? 'rgb(var(--c-card))' : C.accent }}>{savings}</div>
                     )}
                   </button>
                 ))}
@@ -401,7 +401,7 @@ const MerchantPlansView: React.FC<Props> = ({ kind }) => {
             </>
             )}
 
-            <div style={{ background: 'rgba(183,121,31,0.08)', border: '1px solid rgba(183,121,31,0.2)', borderRadius: 12, padding: 12, marginBottom: 20 }}>
+            <div style={{ background: 'rgba(var(--c-yellow), 0.08)', border: '1px solid rgba(var(--c-yellow), 0.2)', borderRadius: 12, padding: 12, marginBottom: 20 }}>
               <p style={{ color: C.muted, fontSize: 13, display: 'flex', alignItems: 'center', gap: 8, margin: 0 }}>
                 <IoAlertCircle size={18} style={{ color: C.yellow, flexShrink: 0 }} />
                 سيتم إرسال طلب الترقية إلى الإدارة للمراجعة. سيتم تفعيل الخطة بعد الموافقة عليها.
@@ -421,7 +421,7 @@ const MerchantPlansView: React.FC<Props> = ({ kind }) => {
                 onClick={handleSendUpgradeRequest}
                 disabled={processing}
                 style={{
-                  flex: 1, padding: '10px', background: C.accent, border: 'none', borderRadius: 10, color: '#fff', fontWeight: 600,
+                  flex: 1, padding: '10px', background: C.accent, border: 'none', borderRadius: 10, color: 'rgb(var(--c-on-accent))', fontWeight: 600,
                   cursor: processing ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
                   fontFamily: 'inherit'
                 }}

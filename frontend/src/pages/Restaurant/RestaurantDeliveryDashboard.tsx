@@ -34,9 +34,9 @@ import { motion } from 'framer-motion';
 // ==================== Color Tokens ====================
 
 const C = {
-  bg: '#F4F7F4', card: '#FFFFFF', surf: '#F1F5F2', accent: '#084835',
-  text: '#10231B', muted: '#5F736A', border: 'rgba(8,72,53,0.15)',
-  red: '#D64545', blue: '#2563EB', purple: '#8B45B5', orange: '#C2410C',
+  bg: 'rgb(var(--c-bg))', card: 'rgb(var(--c-card))', surf: 'rgb(var(--c-surf))', accent: 'rgb(var(--c-accent))',
+  text: 'rgb(var(--c-text))', muted: 'rgb(var(--c-muted))', border: 'rgba(var(--c-accent), 0.15)',
+  red: 'rgb(var(--c-red))', blue: 'rgb(var(--c-blue))', purple: 'rgb(var(--c-purple))', orange: 'rgb(var(--c-orange))',
 };
 
 // ==================== Types ====================
@@ -138,13 +138,13 @@ const parseAddons = (addons: any): string[] => {
 
 const getStatusStyle = (status: string): React.CSSProperties => {
   switch (status) {
-    case 'pending': return { background: 'rgba(183,121,31,0.15)', color: '#B7791F', border: '1px solid rgba(183,121,31,0.3)' };
-    case 'preparing': return { background: 'rgba(37,99,235,0.15)', color: C.blue, border: '1px solid rgba(37,99,235,0.3)' };
-    case 'ready': return { background: 'rgba(8,72,53,0.15)', color: C.accent, border: '1px solid rgba(8,72,53,0.3)' };
-    case 'delivering': return { background: 'rgba(139,69,181,0.15)', color: C.purple, border: '1px solid rgba(139,69,181,0.3)' };
-    case 'delivered': return { background: 'rgba(95,115,106,0.15)', color: C.muted, border: '1px solid rgba(95,115,106,0.3)' };
-    case 'cancelled': return { background: 'rgba(214,69,69,0.15)', color: C.red, border: '1px solid rgba(214,69,69,0.3)' };
-    default: return { background: 'rgba(95,115,106,0.15)', color: C.muted, border: '1px solid rgba(95,115,106,0.3)' };
+    case 'pending': return { background: 'rgba(var(--c-yellow), 0.15)', color: 'rgb(var(--c-yellow))', border: '1px solid rgba(var(--c-yellow), 0.3)' };
+    case 'preparing': return { background: 'rgba(var(--c-blue), 0.15)', color: C.blue, border: '1px solid rgba(var(--c-blue), 0.3)' };
+    case 'ready': return { background: 'rgba(var(--c-accent), 0.15)', color: C.accent, border: '1px solid rgba(var(--c-accent), 0.3)' };
+    case 'delivering': return { background: 'rgba(var(--c-purple), 0.15)', color: C.purple, border: '1px solid rgba(var(--c-purple), 0.3)' };
+    case 'delivered': return { background: 'rgba(var(--c-muted), 0.15)', color: C.muted, border: '1px solid rgba(var(--c-muted), 0.3)' };
+    case 'cancelled': return { background: 'rgba(var(--c-red), 0.15)', color: C.red, border: '1px solid rgba(var(--c-red), 0.3)' };
+    default: return { background: 'rgba(var(--c-muted), 0.15)', color: C.muted, border: '1px solid rgba(var(--c-muted), 0.3)' };
   }
 };
 
@@ -204,7 +204,7 @@ const RestaurantDeliveryDashboard: React.FC = () => {
 
   const fetchDeliveryOrders = useCallback(async () => {
     try {
-      const response = await api.get('/delivery/restaurant/orders');
+      const response = await api.get('/delivery/orders');
       setOrders(response);
 
       const newStats = {
@@ -320,33 +320,29 @@ const RestaurantDeliveryDashboard: React.FC = () => {
     <div style={{ background: C.bg, minHeight: '100vh', fontFamily: 'Cairo, sans-serif' }} dir="rtl">
       {/* Header */}
       <div style={{
-        background: 'linear-gradient(135deg, #F4F7F4, #0A2A1E)',
-        color: C.text,
-        position: 'sticky',
-        top: 0,
-        zIndex: 20,
-        boxShadow: '0 4px 20px rgba(0,0,0,0.4)'
+        background: C.bg,
+        color: C.text
       }}>
         <div style={{ maxWidth: 1280, margin: '0 auto', padding: '20px 24px' }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 16 }}>
             <div>
               <h1 style={{ fontSize: 28, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 12, margin: 0 }}>
-                <div style={{ background: 'rgba(8,72,53,0.15)', padding: 8, borderRadius: 12 }}>
+                <div style={{ background: 'rgba(var(--c-accent), 0.15)', padding: 8, borderRadius: 12 }}>
                   <IoCar style={{ color: C.accent }} size={28} />
                 </div>
                 <span>طلبات التوصيل</span>
               </h1>
               <p style={{ color: C.muted, fontSize: 13, marginTop: 4 }}>إدارة طلبات التوصيل وتعيين السائقين</p>
             </div>
-            <div style={{ display: 'flex', gap: 12 }}>
-              <div style={{ position: 'relative' }}>
+            <div style={{ display: 'flex', gap: 12, flex: '1 1 260px', maxWidth: 360 }}>
+              <div style={{ position: 'relative', flex: 1 }}>
                 <input
                   type="text"
                   placeholder="بحث برقم الطلب أو اسم العميل..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   style={{
-                    background: 'rgba(8,72,53,0.1)',
+                    background: 'rgba(var(--c-accent), 0.1)',
                     border: `1px solid ${C.border}`,
                     borderRadius: 12,
                     padding: '8px 40px 8px 16px',
@@ -354,7 +350,7 @@ const RestaurantDeliveryDashboard: React.FC = () => {
                     outline: 'none',
                     fontFamily: 'Cairo, sans-serif',
                     fontSize: 13,
-                    width: 260
+                    width: '100%'
                   }}
                 />
                 <IoSearch style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: C.muted }} size={18} />
@@ -363,7 +359,7 @@ const RestaurantDeliveryDashboard: React.FC = () => {
                 onClick={() => { setRefreshing(true); fetchDeliveryOrders(); }}
                 disabled={refreshing}
                 style={{
-                  background: 'rgba(8,72,53,0.1)',
+                  background: 'rgba(var(--c-accent), 0.1)',
                   border: `1px solid ${C.border}`,
                   borderRadius: 12,
                   padding: 8,
@@ -378,7 +374,7 @@ const RestaurantDeliveryDashboard: React.FC = () => {
           </div>
 
           {/* Stats Cards */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 12, marginTop: 24 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(96px, 1fr))', gap: 10, marginTop: 24 }}>
             <StatCard title="جميع الطلبات" value={stats.total} color="blue" />
             <StatCard title="قيد الانتظار" value={stats.pending} color="amber" />
             <StatCard title="قيد التحضير" value={stats.preparing} color="blue" />
@@ -403,7 +399,7 @@ const RestaurantDeliveryDashboard: React.FC = () => {
                   cursor: 'pointer',
                   fontFamily: 'Cairo, sans-serif',
                   transition: 'all 0.2s',
-                  background: activeFilter === filter ? C.accent : 'rgba(8,72,53,0.1)',
+                  background: activeFilter === filter ? C.accent : 'rgba(var(--c-accent), 0.1)',
                   color: activeFilter === filter ? C.bg : C.text
                 }}
               >
@@ -416,9 +412,9 @@ const RestaurantDeliveryDashboard: React.FC = () => {
 
       {/* Main Content */}
       <div style={{ maxWidth: 1280, margin: '0 auto', padding: 24 }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 32 }}>
+        <div className="ss-split">
           {/* Orders List */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 16, maxHeight: 'calc(100vh - 280px)', overflowY: 'auto', paddingRight: 8 }}>
+          <div className="ss-split-list">
             {deliveryOrders.length === 0 ? (
               <EmptyState />
             ) : (
@@ -449,7 +445,7 @@ const RestaurantDeliveryDashboard: React.FC = () => {
           </div>
 
           {/* Map Section */}
-          <div style={{ background: C.card, borderRadius: 16, border: `1px solid ${C.border}`, overflow: 'hidden', position: 'sticky', top: 112 }}>
+          <div style={{ background: C.card, borderRadius: 16, border: `1px solid ${C.border}`, overflow: 'hidden', position: 'sticky', top: 88 }}>
             <MapSection
               selectedOrder={selectedOrder}
               getLat={getLat}
@@ -490,16 +486,16 @@ const RestaurantDeliveryDashboard: React.FC = () => {
 
 const StatCard: React.FC<{ title: string; value: number | string; color: string }> = ({ title, value, color }) => {
   const bgMap: Record<string, string> = {
-    blue: 'rgba(37,99,235,0.12)',
-    amber: 'rgba(183,121,31,0.12)',
-    emerald: 'rgba(8,72,53,0.12)',
-    purple: 'rgba(139,69,181,0.12)',
-    gray: 'rgba(95,115,106,0.12)',
-    green: 'rgba(8,72,53,0.12)'
+    blue: 'rgba(var(--c-blue), 0.12)',
+    amber: 'rgba(var(--c-yellow), 0.12)',
+    emerald: 'rgba(var(--c-accent), 0.12)',
+    purple: 'rgba(var(--c-purple), 0.12)',
+    gray: 'rgba(var(--c-muted), 0.12)',
+    green: 'rgba(var(--c-accent), 0.12)'
   };
   const textMap: Record<string, string> = {
     blue: C.blue,
-    amber: '#B7791F',
+    amber: 'rgb(var(--c-yellow))',
     emerald: C.accent,
     purple: C.purple,
     gray: C.muted,
@@ -507,7 +503,7 @@ const StatCard: React.FC<{ title: string; value: number | string; color: string 
   };
 
   return (
-    <div style={{ background: bgMap[color] || 'rgba(8,72,53,0.08)', borderRadius: 12, padding: 12, textAlign: 'center' }}>
+    <div style={{ background: bgMap[color] || 'rgba(var(--c-accent), 0.08)', borderRadius: 12, padding: 12, textAlign: 'center' }}>
       <div style={{ fontSize: 22, fontWeight: 700, color: textMap[color] || C.text }}>{value}</div>
       <div style={{ fontSize: 11, color: C.muted, marginTop: 2 }}>{title}</div>
     </div>
@@ -516,7 +512,7 @@ const StatCard: React.FC<{ title: string; value: number | string; color: string 
 
 const EmptyState: React.FC = () => (
   <div style={{ textAlign: 'center', padding: '64px 24px', background: C.card, borderRadius: 16, border: `1px solid ${C.border}` }}>
-    <div style={{ width: 96, height: 96, background: 'rgba(8,72,53,0.08)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
+    <div style={{ width: 96, height: 96, background: 'rgba(var(--c-accent), 0.08)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
       <IoCar style={{ color: C.muted, fontSize: 40 }} />
     </div>
     <p style={{ color: C.muted, fontSize: 17 }}>لا توجد طلبات توصيل حالياً</p>
@@ -547,10 +543,10 @@ const OrderCard: React.FC<{
         borderRadius: 16,
         overflow: 'hidden',
         border: isSelected ? `2px solid ${C.accent}` : `1px solid ${C.border}`,
-        boxShadow: isSelected ? `0 0 0 2px rgba(8,72,53,0.2)` : 'none',
+        boxShadow: isSelected ? `0 0 0 2px rgba(var(--c-accent), 0.2)` : 'none',
         cursor: 'pointer',
         transition: 'all 0.2s',
-        backgroundColor: hovered ? 'rgba(8,72,53,0.04)' : C.card
+        backgroundColor: hovered ? 'rgba(var(--c-accent), 0.04)' : C.card
       }}
       onClick={onSelect}
       onMouseEnter={() => setHovered(true)}
@@ -558,9 +554,9 @@ const OrderCard: React.FC<{
     >
       {/* Card Header */}
       <div style={{ padding: 16, borderBottom: `1px solid ${C.border}`, background: C.surf }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
               <span style={{ fontFamily: 'monospace', fontWeight: 700, fontSize: 17, color: C.text }}>#{order.orderNumber}</span>
               <span style={{ fontSize: 11, padding: '2px 8px', borderRadius: 9999, ...getStatusStyle(order.status) }}>
                 {getStatusText(order.status)}
@@ -577,7 +573,7 @@ const OrderCard: React.FC<{
               {getPaymentMethodIcon(order.paymentMethod)}
               <span>{getPaymentMethodText(order.paymentMethod)}</span>
               {!order.isPaid && order.paymentMethod === 'cash' && (
-                <span style={{ color: '#B7791F', marginRight: 4 }}>(غير مدفوع)</span>
+                <span style={{ color: 'rgb(var(--c-yellow))', marginRight: 4 }}>(غير مدفوع)</span>
               )}
             </div>
             {deliveryFee > 0 && (
@@ -590,7 +586,7 @@ const OrderCard: React.FC<{
       {/* Card Body */}
       <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div style={{ width: 40, height: 40, background: 'rgba(37,99,235,0.15)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+          <div style={{ width: 40, height: 40, background: 'rgba(var(--c-blue), 0.15)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
             <IoPerson style={{ color: C.blue }} size={18} />
           </div>
           <div>
@@ -603,14 +599,14 @@ const OrderCard: React.FC<{
         </div>
 
         {order.deliveryAddress && (
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 13, background: 'rgba(0,0,0,0.2)', padding: 8, borderRadius: 12 }}>
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 13, background: C.surf, padding: 8, borderRadius: 12 }}>
             <IoLocation style={{ color: C.muted, flexShrink: 0, marginTop: 2 }} size={16} />
             <span style={{ color: C.muted }}>{order.deliveryAddress}</span>
           </div>
         )}
 
         {order.orderItems && order.orderItems.length > 0 && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: C.muted, background: 'rgba(0,0,0,0.2)', padding: 8, borderRadius: 12 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: C.muted, background: C.surf, padding: 8, borderRadius: 12 }}>
             <IoFastFood size={14} />
             <span>
               {order.orderItems.slice(0, 2).map(item => item.menuItem.name).join(', ')}
@@ -620,23 +616,23 @@ const OrderCard: React.FC<{
         )}
 
         {order.assignedDriver && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, background: 'rgba(139,69,181,0.1)', padding: 8, borderRadius: 12 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, background: 'rgba(var(--c-purple), 0.1)', padding: 8, borderRadius: 12 }}>
             <IoCar style={{ color: C.purple }} size={14} />
             <span style={{ color: C.purple }}>السائق: {order.assignedDriver.name}</span>
           </div>
         )}
 
         {hasLocation && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, background: 'rgba(8,72,53,0.08)', padding: 8, borderRadius: 12 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, background: 'rgba(var(--c-accent), 0.08)', padding: 8, borderRadius: 12 }}>
             <IoMap style={{ color: C.accent }} size={14} />
             <span style={{ color: C.accent }}>موقع متوفر على الخريطة</span>
           </div>
         )}
 
         {order.notes && (
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 13, background: 'rgba(183,121,31,0.08)', padding: 8, borderRadius: 12 }}>
-            <IoAlertCircle style={{ color: '#B7791F', flexShrink: 0, marginTop: 2 }} size={14} />
-            <span style={{ color: '#B7791F' }}>{order.notes}</span>
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 13, background: 'rgba(var(--c-yellow), 0.08)', padding: 8, borderRadius: 12 }}>
+            <IoAlertCircle style={{ color: 'rgb(var(--c-yellow))', flexShrink: 0, marginTop: 2 }} size={14} />
+            <span style={{ color: 'rgb(var(--c-yellow))' }}>{order.notes}</span>
           </div>
         )}
       </div>
@@ -694,12 +690,12 @@ const ActionButton: React.FC<{
   children: React.ReactNode;
 }> = ({ onClick, color, icon: Icon, children }) => {
   const bgMap: Record<string, string> = {
-    blue: '#2563EB',
-    emerald: '#059669',
-    purple: '#7C3AED',
+    blue: 'rgb(var(--c-blue))',
+    emerald: 'rgb(var(--c-green))',
+    purple: 'rgb(var(--c-purple))',
     orange: C.orange,
-    green: '#16A34A',
-    gray: '#4B5563'
+    green: 'rgb(var(--c-green))',
+    gray: 'rgb(var(--c-muted))'
   };
 
   return (
@@ -708,8 +704,10 @@ const ActionButton: React.FC<{
       style={{
         flex: 1,
         background: bgMap[color],
-        color: '#fff',
-        padding: '8px 4px',
+        color: 'rgb(var(--c-on-accent))',
+        minHeight: 44,
+        fontWeight: 700,
+        padding: '8px 10px',
         borderRadius: 12,
         fontSize: 12,
         display: 'flex',
@@ -773,7 +771,7 @@ const MapSection: React.FC<{
         <div style={{ padding: 16, borderTop: `1px solid ${C.border}`, background: C.surf, display: 'flex', gap: 8 }}>
           <button
             onClick={() => openInMaps(lat!, lng!)}
-            style={{ flex: 1, background: '#2563EB', color: '#fff', padding: '8px 16px', borderRadius: 12, border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontFamily: 'Cairo, sans-serif', fontSize: 13 }}
+            style={{ flex: 1, background: 'rgb(var(--c-blue))', color: 'rgb(var(--c-on-accent))', padding: '8px 16px', borderRadius: 12, border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontFamily: 'Cairo, sans-serif', fontSize: 13 }}
           >
             <IoNavigate size={18} />
             فتح في خرائط جوجل
@@ -810,7 +808,7 @@ const AssignDriverModal: React.FC<{
         style={{ background: C.card, borderRadius: 16, maxWidth: 480, width: '100%', maxHeight: '80vh', overflow: 'hidden', border: `1px solid ${C.border}` }}
         onClick={e => e.stopPropagation()}
       >
-        <div style={{ padding: 16, borderBottom: `1px solid ${C.border}`, background: 'linear-gradient(135deg, #2D1B69, #1E1145)' }}>
+        <div style={{ padding: 16, borderBottom: `1px solid ${C.border}`, background: C.surf }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <h3 style={{ fontSize: 18, fontWeight: 700, color: C.text, margin: 0 }}>تعيين سائق للطلب #{selectedOrder.orderNumber}</h3>
             <button onClick={onClose} style={{ background: 'none', border: 'none', color: C.text, cursor: 'pointer', padding: 4 }} aria-label="إغلاق">
@@ -851,7 +849,7 @@ const DriverButton: React.FC<{ driver: Driver; onAssign: () => void }> = ({ driv
         border: hovered ? `1px solid ${C.accent}` : `1px solid ${C.border}`,
         borderRadius: 12,
         textAlign: 'right',
-        background: hovered ? 'rgba(8,72,53,0.06)' : C.surf,
+        background: hovered ? 'rgba(var(--c-accent), 0.06)' : C.surf,
         cursor: 'pointer',
         display: 'flex',
         justifyContent: 'space-between',
@@ -933,7 +931,7 @@ const OrderDetailsModal: React.FC<{
         {/* Modal Body */}
         <div style={{ padding: 24, overflowY: 'auto', maxHeight: 'calc(90vh - 80px)', display: 'flex', flexDirection: 'column', gap: 24 }}>
           {/* Customer Info */}
-          <div style={{ background: C.surf, borderRadius: 12, padding: 16, border: `1px solid rgba(37,99,235,0.2)` }}>
+          <div style={{ background: C.surf, borderRadius: 12, padding: 16, border: `1px solid rgba(var(--c-blue), 0.2)` }}>
             <h4 style={{ fontWeight: 700, fontSize: 17, marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8, color: C.blue, margin: '0 0 12px' }}>
               <IoPerson size={20} />
               معلومات العميل
@@ -960,8 +958,8 @@ const OrderDetailsModal: React.FC<{
           </div>
 
           {/* Order Items */}
-          <div style={{ background: C.surf, borderRadius: 12, padding: 16, border: `1px solid rgba(183,121,31,0.2)` }}>
-            <h4 style={{ fontWeight: 700, fontSize: 17, marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8, color: '#B7791F', margin: '0 0 12px' }}>
+          <div style={{ background: C.surf, borderRadius: 12, padding: 16, border: `1px solid rgba(var(--c-yellow), 0.2)` }}>
+            <h4 style={{ fontWeight: 700, fontSize: 17, marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8, color: 'rgb(var(--c-yellow))', margin: '0 0 12px' }}>
               <IoFastFood size={20} />
               تفاصيل الطلب
             </h4>
@@ -969,7 +967,7 @@ const OrderDetailsModal: React.FC<{
               {order.orderItems?.map((item, idx) => {
                 const addonsList = parseAddons(item.addons);
                 return (
-                  <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: 8, borderBottom: `1px solid rgba(183,121,31,0.1)` }}>
+                  <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: 8, borderBottom: `1px solid rgba(var(--c-yellow), 0.1)` }}>
                     <div>
                       <span style={{ fontWeight: 500, color: C.text }}>{item.menuItem?.name || 'منتج'}</span>
                       <span style={{ color: C.muted, marginRight: 8 }}>x{item.quantity}</span>
@@ -977,7 +975,7 @@ const OrderDetailsModal: React.FC<{
                       {addonsList.length > 0 && (
                         <span style={{ fontSize: 12, color: C.muted, display: 'block' }}>إضافات: {addonsList.join(', ')}</span>
                       )}
-                      {item.notes && <span style={{ fontSize: 12, color: '#B7791F', display: 'block' }}>ملاحظة: {item.notes}</span>}
+                      {item.notes && <span style={{ fontSize: 12, color: 'rgb(var(--c-yellow))', display: 'block' }}>ملاحظة: {item.notes}</span>}
                     </div>
                     <span style={{ fontWeight: 700, color: C.text }}>{item.price * item.quantity} ل.س</span>
                   </div>
@@ -987,7 +985,7 @@ const OrderDetailsModal: React.FC<{
           </div>
 
           {/* Payment Details */}
-          <div style={{ background: C.surf, borderRadius: 12, padding: 16, border: `1px solid rgba(8,72,53,0.2)` }}>
+          <div style={{ background: C.surf, borderRadius: 12, padding: 16, border: `1px solid rgba(var(--c-accent), 0.2)` }}>
             <h4 style={{ fontWeight: 700, fontSize: 17, marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8, color: C.accent, margin: '0 0 12px' }}>
               <IoWallet size={20} />
               تفاصيل الدفع
@@ -1028,7 +1026,7 @@ const OrderDetailsModal: React.FC<{
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <span style={{ color: C.muted }}>حالة الدفع:</span>
-                <span style={{ color: order.isPaid ? C.accent : '#B7791F' }}>
+                <span style={{ color: order.isPaid ? C.accent : 'rgb(var(--c-yellow))' }}>
                   {order.isPaid ? 'مدفوع' : 'غير مدفوع'}
                 </span>
               </div>
@@ -1037,7 +1035,7 @@ const OrderDetailsModal: React.FC<{
 
           {/* Delivery Info */}
           {(order.estimatedDeliveryTime || order.actualDeliveryTime || order.driverAcceptedAt) && (
-            <div style={{ background: C.surf, borderRadius: 12, padding: 16, border: `1px solid rgba(139,69,181,0.2)` }}>
+            <div style={{ background: C.surf, borderRadius: 12, padding: 16, border: `1px solid rgba(var(--c-purple), 0.2)` }}>
               <h4 style={{ fontWeight: 700, fontSize: 17, marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8, color: C.purple, margin: '0 0 12px' }}>
                 <IoTime size={20} />
                 معلومات التوصيل
@@ -1067,7 +1065,7 @@ const OrderDetailsModal: React.FC<{
 
           {/* Driver Info */}
           {order.assignedDriver && (
-            <div style={{ background: C.surf, borderRadius: 12, padding: 16, border: `1px solid rgba(37,99,235,0.2)` }}>
+            <div style={{ background: C.surf, borderRadius: 12, padding: 16, border: `1px solid rgba(var(--c-blue), 0.2)` }}>
               <h4 style={{ fontWeight: 700, fontSize: 17, marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8, color: C.blue, margin: '0 0 12px' }}>
                 <IoCar size={20} />
                 معلومات السائق
@@ -1089,8 +1087,8 @@ const OrderDetailsModal: React.FC<{
 
           {/* Notes */}
           {order.notes && (
-            <div style={{ background: C.surf, borderRadius: 12, padding: 16, border: `1px solid rgba(183,121,31,0.2)` }}>
-              <h4 style={{ fontWeight: 700, fontSize: 17, marginBottom: 8, display: 'flex', alignItems: 'center', gap: 8, color: '#B7791F', margin: '0 0 8px' }}>
+            <div style={{ background: C.surf, borderRadius: 12, padding: 16, border: `1px solid rgba(var(--c-yellow), 0.2)` }}>
+              <h4 style={{ fontWeight: 700, fontSize: 17, marginBottom: 8, display: 'flex', alignItems: 'center', gap: 8, color: 'rgb(var(--c-yellow))', margin: '0 0 8px' }}>
                 <IoClipboard size={20} />
                 ملاحظات
               </h4>
@@ -1103,7 +1101,7 @@ const OrderDetailsModal: React.FC<{
             <div style={{ display: 'flex', gap: 12, paddingTop: 8 }}>
               <button
                 onClick={() => openInMaps(lat, lng)}
-                style={{ flex: 1, background: '#2563EB', color: '#fff', padding: '12px 16px', borderRadius: 12, border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontFamily: 'Cairo, sans-serif', fontSize: 14 }}
+                style={{ flex: 1, background: 'rgb(var(--c-blue))', color: 'rgb(var(--c-on-accent))', padding: '12px 16px', borderRadius: 12, border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontFamily: 'Cairo, sans-serif', fontSize: 14 }}
               >
                 <IoNavigate size={18} />
                 فتح في خرائط جوجل

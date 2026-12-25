@@ -15,20 +15,20 @@ import toast from 'react-hot-toast';
 import VisitsPanel from '../../components/store/VisitsPanel';
 
 const C = {
-  bg:     '#F4F7F4',
-  card:   '#FFFFFF',
-  prim:   '#E8EFEA',
-  surf:   '#F1F5F2',
-  surfL:  '#E2EBE5',
-  accent: '#084835',
-  acDk:   '#06382A',
-  text:   '#10231B',
-  muted:  '#5F736A',
-  border: 'rgba(8,72,53,0.15)',
-  red:    '#D64545',
-  blue:   '#2563EB',
-  yellow: '#B45309',
-  purple: '#8B45B5',
+  bg:     'rgb(var(--c-bg))',
+  card:   'rgb(var(--c-card))',
+  prim:   'rgb(var(--c-prim))',
+  surf:   'rgb(var(--c-surf))',
+  surfL:  'rgb(var(--c-surf-l))',
+  accent: 'rgb(var(--c-accent))',
+  acDk:   'rgb(var(--c-accent-dk))',
+  text:   'rgb(var(--c-text))',
+  muted:  'rgb(var(--c-muted))',
+  border: 'rgba(var(--c-accent), 0.15)',
+  red:    'rgb(var(--c-red))',
+  blue:   'rgb(var(--c-blue))',
+  yellow: 'rgb(var(--c-yellow))',
+  purple: 'rgb(var(--c-purple))',
 };
 
 interface DailyStat { date: string; orders: number; sales: number; }
@@ -246,7 +246,7 @@ const StoreAnalyticsPage: React.FC = () => {
                       </td>
                       <td style={{ padding: '14px 20px', color: C.text, fontWeight: 500 }}>{item.name || 'غير معروف'}</td>
                       <td style={{ padding: '14px 20px' }}>
-                        <span style={{ background: `rgba(37,99,235,0.15)`, color: C.blue, padding: '3px 10px', borderRadius: 12, fontSize: 13 }}>{item.count || 0}</span>
+                        <span style={{ background: `rgba(var(--c-blue), 0.15)`, color: C.blue, padding: '3px 10px', borderRadius: 12, fontSize: 13 }}>{item.count || 0}</span>
                       </td>
                       <td style={{ padding: '14px 20px', color: C.accent, fontWeight: 600 }}>{formatPrice((item.total || 0))}</td>
                       <td style={{ padding: '14px 20px' }}>
@@ -272,7 +272,7 @@ const StoreAnalyticsPage: React.FC = () => {
 
       {/* تنبيه المخزون المنخفض */}
       {(stats.lowStock || 0) > 0 && (
-        <div style={{ marginTop: 24, background: `rgba(180,83,9,0.1)`, border: `1px solid rgba(180,83,9,0.3)`, borderRadius: 16, padding: 16, display: 'flex', alignItems: 'flex-start', gap: 12 }}>
+        <div style={{ marginTop: 24, background: `rgba(var(--c-yellow), 0.1)`, border: `1px solid rgba(var(--c-yellow), 0.3)`, borderRadius: 16, padding: 16, display: 'flex', alignItems: 'flex-start', gap: 12 }}>
           <IoWarning style={{ color: C.yellow, fontSize: 20, flexShrink: 0, marginTop: 2 }} />
           <div>
             <p style={{ color: C.yellow, fontWeight: 600, margin: 0 }}>تنبيه: منتجات منخفضة المخزون</p>

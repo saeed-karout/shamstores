@@ -13,11 +13,12 @@ import toast from 'react-hot-toast';
 import { format } from 'date-fns';
 import { ar } from 'date-fns/locale';
 import { waLink } from '../../utils/whatsapp';
+import { tint } from '@/utils/dashColors';
 
 const C = {
-  bg: '#F4F7F4', card: '#FFFFFF', surf: '#F1F5F2', accent: '#084835',
-  text: '#10231B', muted: '#5F736A', border: 'rgba(8,72,53,0.15)',
-  red: '#D64545', blue: '#2563EB', purple: '#8B45B5', yellow: '#B7791F',
+  bg: 'rgb(var(--c-bg))', card: 'rgb(var(--c-card))', surf: 'rgb(var(--c-surf))', accent: 'rgb(var(--c-accent))',
+  text: 'rgb(var(--c-text))', muted: 'rgb(var(--c-muted))', border: 'rgba(var(--c-accent), 0.15)',
+  red: 'rgb(var(--c-red))', blue: 'rgb(var(--c-blue))', purple: 'rgb(var(--c-purple))', yellow: 'rgb(var(--c-yellow))',
 };
 
 // ✅ تحديث الـ Interface ليتوافق مع البيانات الفعلية من API
@@ -234,21 +235,21 @@ const AdminPlans: React.FC = () => {
     switch (status) {
       case 'pending':
         return (
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 10px', background: 'rgba(183,121,31,0.12)', color: C.yellow, borderRadius: 999, fontSize: 12 }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 10px', background: 'rgba(var(--c-yellow), 0.12)', color: C.yellow, borderRadius: 999, fontSize: 12 }}>
             <IoTime size={12} />
             قيد الانتظار
           </span>
         );
       case 'approved':
         return (
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 10px', background: 'rgba(8,72,53,0.12)', color: C.accent, borderRadius: 999, fontSize: 12 }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 10px', background: 'rgba(var(--c-accent), 0.12)', color: C.accent, borderRadius: 999, fontSize: 12 }}>
             <IoCheckmarkCircle size={12} />
             تمت الموافقة
           </span>
         );
       case 'rejected':
         return (
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 10px', background: 'rgba(214,69,69,0.12)', color: C.red, borderRadius: 999, fontSize: 12 }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 10px', background: 'rgba(var(--c-red), 0.12)', color: C.red, borderRadius: 999, fontSize: 12 }}>
             <IoCloseCircle size={12} />
             مرفوض
           </span>
@@ -322,7 +323,7 @@ const AdminPlans: React.FC = () => {
             <span style={{
               marginRight: 6,
               background: C.red,
-              color: '#fff',
+              color: 'rgb(var(--c-on-accent))',
               fontSize: 11,
               padding: '1px 8px',
               borderRadius: 999
@@ -376,7 +377,7 @@ const AdminPlans: React.FC = () => {
                 <div style={{
                   padding: 16,
                   background: plan.isActive
-                    ? `linear-gradient(135deg, ${C.accent}15, ${C.accent}05)`
+                    ? `linear-gradient(135deg, ${tint(C.accent, '15')}, ${tint(C.accent, '05')})`
                     : `rgba(156,163,175,0.08)`,
                   borderBottom: '1px solid ' + C.border,
                   position: 'relative',
@@ -387,7 +388,7 @@ const AdminPlans: React.FC = () => {
                       top: 12,
                       left: 12,
                       background: C.red,
-                      color: '#fff',
+                      color: 'rgb(var(--c-on-accent))',
                       fontSize: 10,
                       padding: '2px 8px',
                       borderRadius: 20,
@@ -397,7 +398,7 @@ const AdminPlans: React.FC = () => {
                   )}
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
                     <h3 style={{ color: C.text, fontWeight: 700, fontSize: 18, margin: 0 }}>{plan.name}</h3>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'rgba(8,72,53,0.12)', color: C.accent, borderRadius: 999, padding: '4px 10px', fontSize: 11, fontWeight: 700 }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'rgba(var(--c-accent), 0.12)', color: C.accent, borderRadius: 999, padding: '4px 10px', fontSize: 11, fontWeight: 700 }}>
                       <span style={{ width: 18, height: 18, borderRadius: 5, background: C.accent, color: C.bg, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 10 }}>ش</span>
                       شام ستورز
                     </span>
@@ -434,15 +435,15 @@ const AdminPlans: React.FC = () => {
                     </div>
                   </div>
                   <div style={{ borderTop: '1px solid ' + C.border, paddingTop: 12, marginTop: 12, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                    {plan.hasWhatsapp && <span style={{ fontSize: 11, background: `${C.accent}20`, color: C.accent, padding: '2px 8px', borderRadius: 20 }}>✓ واتساب</span>}
-                    {plan.hasOnlineOrders && <span style={{ fontSize: 11, background: `${C.accent}20`, color: C.accent, padding: '2px 8px', borderRadius: 20 }}>✓ طلبات أونلاين</span>}
-                    {plan.hasCustomDomain && <span style={{ fontSize: 11, background: `${C.accent}20`, color: C.accent, padding: '2px 8px', borderRadius: 20 }}>✓ دومين مخصص</span>}
-                    {plan.hasAnalytics && <span style={{ fontSize: 11, background: `${C.accent}20`, color: C.accent, padding: '2px 8px', borderRadius: 20 }}>✓ تحليلات</span>}
-                    {plan.hasTableQr && <span style={{ fontSize: 11, background: `${C.accent}20`, color: C.accent, padding: '2px 8px', borderRadius: 20 }}>✓ QR للطاولات</span>}
-                    {plan.hasMultiLanguage && <span style={{ fontSize: 11, background: `${C.accent}20`, color: C.accent, padding: '2px 8px', borderRadius: 20 }}>✓ لغات متعددة</span>}
-                    {plan.hasPromotions && <span style={{ fontSize: 11, background: `${C.accent}20`, color: C.accent, padding: '2px 8px', borderRadius: 20 }}>✓ عروض</span>}
-                    {plan.hasCoupons && <span style={{ fontSize: 11, background: `${C.accent}20`, color: C.accent, padding: '2px 8px', borderRadius: 20 }}>✓ كوبونات</span>}
-                    {plan.hasBrandingRemoval && <span style={{ fontSize: 11, background: `${C.accent}20`, color: C.accent, padding: '2px 8px', borderRadius: 20 }}>✓ إزالة شعار شام ستورز</span>}
+                    {plan.hasWhatsapp && <span style={{ fontSize: 11, background: tint(C.accent, '20'), color: C.accent, padding: '2px 8px', borderRadius: 20 }}>✓ واتساب</span>}
+                    {plan.hasOnlineOrders && <span style={{ fontSize: 11, background: tint(C.accent, '20'), color: C.accent, padding: '2px 8px', borderRadius: 20 }}>✓ طلبات أونلاين</span>}
+                    {plan.hasCustomDomain && <span style={{ fontSize: 11, background: tint(C.accent, '20'), color: C.accent, padding: '2px 8px', borderRadius: 20 }}>✓ دومين مخصص</span>}
+                    {plan.hasAnalytics && <span style={{ fontSize: 11, background: tint(C.accent, '20'), color: C.accent, padding: '2px 8px', borderRadius: 20 }}>✓ تحليلات</span>}
+                    {plan.hasTableQr && <span style={{ fontSize: 11, background: tint(C.accent, '20'), color: C.accent, padding: '2px 8px', borderRadius: 20 }}>✓ QR للطاولات</span>}
+                    {plan.hasMultiLanguage && <span style={{ fontSize: 11, background: tint(C.accent, '20'), color: C.accent, padding: '2px 8px', borderRadius: 20 }}>✓ لغات متعددة</span>}
+                    {plan.hasPromotions && <span style={{ fontSize: 11, background: tint(C.accent, '20'), color: C.accent, padding: '2px 8px', borderRadius: 20 }}>✓ عروض</span>}
+                    {plan.hasCoupons && <span style={{ fontSize: 11, background: tint(C.accent, '20'), color: C.accent, padding: '2px 8px', borderRadius: 20 }}>✓ كوبونات</span>}
+                    {plan.hasBrandingRemoval && <span style={{ fontSize: 11, background: tint(C.accent, '20'), color: C.accent, padding: '2px 8px', borderRadius: 20 }}>✓ إزالة شعار شام ستورز</span>}
                   </div>
                   {plan.description && (
                     <p style={{ color: C.muted, fontSize: 12, marginTop: 12, paddingTop: 8, borderTop: `1px solid ${C.border}` }}>
@@ -466,7 +467,7 @@ const AdminPlans: React.FC = () => {
                     <button
                       onClick={() => deletePlan(plan.id, plan.name)}
                       style={{
-                        flex: 1, background: C.red, color: '#fff', padding: '8px 0', borderRadius: 10,
+                        flex: 1, background: C.red, color: 'rgb(var(--c-on-accent))', padding: '8px 0', borderRadius: 10,
                         border: 'none', cursor: 'pointer', fontSize: 13,
                         display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4,
                         fontFamily: 'Cairo, sans-serif'
@@ -493,7 +494,7 @@ const AdminPlans: React.FC = () => {
         <div style={{ background: C.card, border: '1px solid ' + C.border, borderRadius: 16, overflow: 'hidden' }}>
           <div style={{
             padding: 16,
-            background: `linear-gradient(135deg, ${C.purple}15, ${C.purple}05)`,
+            background: `linear-gradient(135deg, ${tint(C.purple, '15')}, ${tint(C.purple, '05')})`,
             borderBottom: '1px solid ' + C.border,
           }}>
             <h2 style={{ color: C.text, fontWeight: 700, fontSize: 18, margin: 0 }}>📋 طلبات ترقية الخطط</h2>
@@ -526,7 +527,7 @@ const AdminPlans: React.FC = () => {
                   {upgradeRequests.map((req) => (
                     <tr
                       key={req.id}
-                      onMouseEnter={e => (e.currentTarget.style.background = 'rgba(8,72,53,0.04)')}
+                      onMouseEnter={e => (e.currentTarget.style.background = 'rgba(var(--c-accent), 0.04)')}
                       onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
                       style={{ borderBottom: '1px solid ' + C.border }}
                     >
@@ -585,7 +586,7 @@ const AdminPlans: React.FC = () => {
                             </button>
                             <button
                               onClick={() => openRejectModal(req)}
-                              style={{ background: C.red, color: '#fff', padding: '4px 12px', borderRadius: 8, border: 'none', cursor: 'pointer', fontSize: 12, fontFamily: 'Cairo, sans-serif' }}
+                              style={{ background: C.red, color: 'rgb(var(--c-on-accent))', padding: '4px 12px', borderRadius: 8, border: 'none', cursor: 'pointer', fontSize: 12, fontFamily: 'Cairo, sans-serif' }}
                             >
                               رفض
                             </button>
@@ -767,7 +768,7 @@ const AdminPlans: React.FC = () => {
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50, padding: 16 }}>
           <div style={{ background: C.card, border: '1px solid ' + C.border, borderRadius: 16, maxWidth: 420, width: '100%', padding: 24 }}>
             <div style={{ textAlign: 'center', marginBottom: 20 }}>
-              <div style={{ width: 64, height: 64, background: 'rgba(214,69,69,0.12)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
+              <div style={{ width: 64, height: 64, background: 'rgba(var(--c-red), 0.12)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
                 <IoCloseCircle size={32} style={{ color: C.red }} />
               </div>
               <h3 style={{ color: C.text, fontWeight: 700, fontSize: 18, margin: 0 }}>رفض طلب الترقية</h3>
@@ -801,7 +802,7 @@ const AdminPlans: React.FC = () => {
               </button>
               <button
                 onClick={handleRejectRequest}
-                style={{ flex: 1, background: C.red, color: '#fff', padding: '10px 0', borderRadius: 10, border: 'none', cursor: 'pointer', fontWeight: 700 }}
+                style={{ flex: 1, background: C.red, color: 'rgb(var(--c-on-accent))', padding: '10px 0', borderRadius: 10, border: 'none', cursor: 'pointer', fontWeight: 700 }}
               >
                 تأكيد الرفض
               </button>

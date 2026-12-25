@@ -48,14 +48,14 @@ interface PendingOrder {
 }
 
 const C = {
-  accent: '#084835',
-  text: '#10231B',
-  muted: '#5F736A',
-  surf: '#F1F5F2',
-  card: '#FFFFFF',
-  border: 'rgba(8,72,53,0.15)',
-  warn: '#B45309',
-  red: '#B42318'
+  accent: 'rgb(var(--c-accent))',
+  text: 'rgb(var(--c-text))',
+  muted: 'rgb(var(--c-muted))',
+  surf: 'rgb(var(--c-surf))',
+  card: 'rgb(var(--c-card))',
+  border: 'rgba(var(--c-accent), 0.15)',
+  warn: 'rgb(var(--c-yellow))',
+  red: 'rgb(var(--c-red-dk))'
 };
 
 const money = (n: number) => formatPrice(Number(n) || 0, DEFAULT_CURRENCY);
@@ -422,7 +422,7 @@ const s: Record<string, React.CSSProperties> = {
     border: 'none', padding: 0, cursor: 'pointer', fontFamily: 'inherit', textAlign: 'start'
   },
   nums: { display: 'flex', gap: 14, flexWrap: 'wrap' },
-  badge: { background: 'rgba(8,72,53,0.1)', color: C.accent, borderRadius: 999, padding: '2px 9px', fontSize: 11, fontWeight: 700 },
+  badge: { background: 'rgba(var(--c-accent), 0.1)', color: C.accent, borderRadius: 999, padding: '2px 9px', fontSize: 11, fontWeight: 700 },
   field: { display: 'flex', flexDirection: 'column', gap: 4, flex: '1 1 140px', minWidth: 0 },
   label: { fontSize: 11.5, color: C.muted },
   input: {
@@ -435,7 +435,7 @@ const s: Record<string, React.CSSProperties> = {
     display: 'grid', placeItems: 'center', color: C.red, cursor: 'pointer'
   },
   primary: {
-    alignItems: 'center', gap: 6, background: C.accent, color: '#FFFFFF', border: 'none', borderRadius: 10,
+    alignItems: 'center', gap: 6, background: C.accent, color: 'rgb(var(--c-on-accent))', border: 'none', borderRadius: 10,
     padding: '10px 16px', fontSize: 13, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit'
   },
   ghost: {
@@ -445,7 +445,7 @@ const s: Record<string, React.CSSProperties> = {
   },
   note: {
     display: 'flex', gap: 9, fontSize: 12.5, color: C.muted, lineHeight: 1.9, padding: '12px 14px',
-    background: 'rgba(37,99,235,0.08)', border: '1px solid rgba(37,99,235,0.22)', borderRadius: 14
+    background: 'rgba(var(--c-blue), 0.08)', border: '1px solid rgba(var(--c-blue), 0.22)', borderRadius: 14
   }
 };
 

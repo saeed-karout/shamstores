@@ -2,6 +2,7 @@
 
 import React, { useEffect } from 'react';
 import { IoClose } from 'react-icons/io5';
+import { tint } from '@/utils/dashColors';
 
 interface ModalProps {
   isOpen: boolean;
@@ -15,23 +16,30 @@ const maxWidths = { sm: 440, md: 560, lg: 720, xl: 960 };
 
 // ✅ الألوان الثابتة للمودال
 const colors = {
-  background: '#FFFFFF',
-  border: 'rgba(8,72,53,0.15)',
-  text: '#10231B',
-  muted: '#5F736A',
-  accent: '#084835',
+  background: 'rgb(var(--c-card))',
+  border: 'rgba(var(--c-accent), 0.15)',
+  text: 'rgb(var(--c-text))',
+  muted: 'rgb(var(--c-muted))',
+  accent: 'rgb(var(--c-accent))',
 };
 
 const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, size = 'md' }) => {
   useEffect(() => {
     document.body.style.overflow = isOpen ? 'hidden' : 'unset';
-    return () => { document.body.style.overflow = 'unset'; };
-  }, [isOpen]);
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = 'unset';
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
   return (
     <div
+      className="ss-modal"
       style={{
         position: 'fixed', inset: 0, zIndex: 50,
         display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
@@ -40,6 +48,10 @@ const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, size = 
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className="ss-modal-box"
         style={{
           background: colors.background,
           border: `1px solid ${colors.border}`,
@@ -56,6 +68,7 @@ const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, size = 
         {/* Header */}
         {title && (
           <div
+            className="ss-modal-head"
             style={{
               display: 'flex', alignItems: 'center', justifyContent: 'space-between',
               padding: '18px 24px', borderBottom: `1px solid ${colors.border}`,
@@ -68,7 +81,7 @@ const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, size = 
               onClick={onClose}
               aria-label="إغلاق"
               style={{
-                background: `${colors.accent}14`, border: 'none', borderRadius: 8,
+                background: tint(colors.accent, '14'), border: 'none', borderRadius: 8,
                 color: colors.muted, cursor: 'pointer', padding: 6, display: 'flex',
                 transition: 'all 0.15s',
               }}
@@ -85,7 +98,7 @@ const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, size = 
               onClick={onClose}
               aria-label="إغلاق"
               style={{
-                float: 'left', background: `${colors.accent}14`, border: 'none',
+                float: 'left', background: tint(colors.accent, '14'), border: 'none',
                 borderRadius: 8, color: colors.muted, cursor: 'pointer', padding: 6,
                 display: 'flex', marginBottom: 8,
               }}

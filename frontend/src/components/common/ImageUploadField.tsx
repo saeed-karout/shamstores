@@ -94,7 +94,7 @@ const ImageUploadField: React.FC<ImageUploadFieldProps> = ({
     <div>
       {label && (
         <label style={{ display: 'block', marginBottom: 6, fontSize: 13, fontWeight: 600 }}>
-          {label} {required && <span style={{ color: '#EF4444' }}>*</span>}
+          {label} {required && <span style={{ color: 'rgb(var(--c-red))' }}>*</span>}
         </label>
       )}
 
@@ -112,7 +112,7 @@ const ImageUploadField: React.FC<ImageUploadFieldProps> = ({
       />
 
       {value ? (
-        <div style={{ position: 'relative', borderRadius: 12, overflow: 'hidden', border: '1px solid rgba(8,72,53,0.2)' }}>
+        <div style={{ position: 'relative', borderRadius: 12, overflow: 'hidden', border: '1px solid rgba(var(--c-accent), 0.2)' }}>
           <img
             src={getImageUrl(value)}
             alt="معاينة الصورة المرفوعة"
@@ -132,7 +132,7 @@ const ImageUploadField: React.FC<ImageUploadFieldProps> = ({
               type="button"
               onClick={() => onChange('')}
               aria-label="حذف الصورة"
-              style={{ ...smallBtn, background: 'rgba(239,68,68,0.85)', color: '#fff' }}
+              style={{ ...smallBtn, background: 'rgba(var(--c-red), 0.85)', color: '#fff' }}
             >
               <IoTrashOutline size={15} />
               حذف
@@ -162,20 +162,20 @@ const ImageUploadField: React.FC<ImageUploadFieldProps> = ({
             gap: 8,
             padding: '30px 16px',
             borderRadius: 12,
-            border: `2px dashed ${dragging ? '#084835' : 'rgba(8,72,53,0.3)'}`,
-            background: dragging ? 'rgba(8,72,53,0.08)' : 'transparent',
+            border: `2px dashed ${dragging ? 'rgb(var(--c-accent))' : 'rgba(var(--c-accent), 0.3)'}`,
+            background: dragging ? 'rgba(var(--c-accent), 0.08)' : 'transparent',
             cursor: uploading ? 'wait' : 'pointer',
             transition: 'all 0.15s ease'
           }}
         >
           {uploading ? (
             <>
-              <IoImageOutline size={26} style={{ color: '#084835' }} />
+              <IoImageOutline size={26} style={{ color: 'rgb(var(--c-accent))' }} />
               <div style={{ fontSize: 13, fontWeight: 600 }}>جارٍ الرفع…</div>
             </>
           ) : (
             <>
-              <IoCloudUploadOutline size={26} style={{ color: '#084835' }} />
+              <IoCloudUploadOutline size={26} style={{ color: 'rgb(var(--c-accent))' }} />
               <div style={{ fontSize: 13.5, fontWeight: 700 }}>اسحب الصورة هنا أو اضغط للاختيار</div>
               <div style={{ fontSize: 11.5, opacity: 0.7 }}>
                 {hint || 'JPG أو PNG أو WEBP — حتى 8 ميغابايت'}

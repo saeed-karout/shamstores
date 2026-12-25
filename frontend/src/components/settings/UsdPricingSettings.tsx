@@ -83,7 +83,7 @@ const UsdPricingSettings: React.FC<{ colors: Palette; disabled?: boolean }> = ({
 
   const saved = useMemo(() => toDraft(config), [config]);
   const dirty = !sameDraft(draft, saved);
-  const warn = C.warn || '#D97706';
+  const warn = C.warn || 'rgb(var(--c-yellow))';
 
   // المعاينة تُحسب على الخادم بنفس دالة الحفظ — لا تقديرٌ في المتصفّح
   useEffect(() => {
@@ -300,7 +300,7 @@ const UsdPricingSettings: React.FC<{ colors: Palette; disabled?: boolean }> = ({
           onClick={() => save()}
           style={{
             marginTop: 14, width: '100%', padding: '11px 14px', borderRadius: 12, border: 'none',
-            background: C.accent, color: '#FFFFFF', fontWeight: 800, fontSize: 13.5,
+            background: C.accent, color: 'rgb(var(--c-on-accent))', fontWeight: 800, fontSize: 13.5,
             cursor: disabled || saving || previewError ? 'not-allowed' : 'pointer', opacity: saving || previewError ? 0.6 : 1,
           }}
         >

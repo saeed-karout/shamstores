@@ -98,7 +98,7 @@ const SnowEffectCard: React.FC<{ colors: Palette }> = ({ colors: C }) => {
         <span
           style={{
             position: 'absolute', top: 3, left: snow ? 31 : 3, width: 24, height: 24, borderRadius: '50%',
-            background: '#fff', boxShadow: '0 1px 4px rgba(16,35,27,0.35)', transition: 'left 0.2s'
+            background: 'rgb(var(--c-card))', boxShadow: '0 1px 4px rgba(var(--c-shadow), 0.35)', transition: 'left 0.2s'
           }}
         />
       </button>

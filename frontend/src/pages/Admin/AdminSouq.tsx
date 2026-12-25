@@ -14,15 +14,15 @@ import { formatPrice } from '../../utils/currency';
 import { IoRefresh, IoCheckmarkCircle, IoHourglassOutline, IoOpenOutline } from 'react-icons/io5';
 
 const C = {
-  card: '#FFFFFF',
-  surf: '#F1F5F2',
-  accent: '#084835',
+  card: 'rgb(var(--c-card))',
+  surf: 'rgb(var(--c-surf))',
+  accent: 'rgb(var(--c-accent))',
   soft: '#9DC4AC',
-  text: '#10231B',
-  muted: '#5F736A',
-  border: 'rgba(8,72,53,0.15)',
-  green: '#15803D',
-  yellow: '#B7791F'
+  text: 'rgb(var(--c-text))',
+  muted: 'rgb(var(--c-muted))',
+  border: 'rgba(var(--c-accent), 0.15)',
+  green: 'rgb(var(--c-green))',
+  yellow: 'rgb(var(--c-yellow))'
 };
 
 interface SouqStats {
@@ -94,7 +94,7 @@ const AdminSouq: React.FC = () => {
   const sales = Object.entries(data.totals.souqSales);
 
   return (
-    <div style={{ maxWidth: 1100, margin: '0 auto' }}>
+    <div className="ss-page" style={{ maxWidth: 1100 }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginBottom: 16 }}>
         <div role="group" aria-label="المدة" style={{ display: 'inline-flex', gap: 6 }}>
           {[7, 30, 90].map((d) => (
@@ -105,7 +105,7 @@ const AdminSouq: React.FC = () => {
               style={{
                 padding: '8px 14px', borderRadius: 10, fontFamily: 'inherit', fontWeight: 700, cursor: 'pointer',
                 border: `1px solid ${days === d ? C.accent : C.border}`,
-                background: days === d ? C.accent : C.card, color: days === d ? '#fff' : C.text
+                background: days === d ? C.accent : C.card, color: days === d ? 'rgb(var(--c-card))' : C.text
               }}
             >
               آخر {n(d)} يوماً

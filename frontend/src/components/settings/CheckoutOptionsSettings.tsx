@@ -133,7 +133,7 @@ const CheckoutOptionsSettings: React.FC<{ colors: Palette; canEdit?: boolean }> 
               عادية — بلا اشتراك ولا رسوم.
             </div>
             {!hasWhatsapp && (
-              <div style={{ ...hint, color: '#B45309' }}>أضف رقم واتساب في «عام» — بدونه لا يظهر الزرّ للزبون.</div>
+              <div style={{ ...hint, color: 'rgb(var(--c-yellow))' }}>أضف رقم واتساب في «عام» — بدونه لا يظهر الزرّ للزبون.</div>
             )}
             <div style={{ display: 'grid', gap: 8, marginTop: 12 }}>
               {STEPS.map((s) => (
@@ -201,7 +201,7 @@ const CheckoutOptionsSettings: React.FC<{ colors: Palette; canEdit?: boolean }> 
               يُجهَّز حتى تضغط «تم استلام الدفعة». لافتة «اشترِ لأهلك في سوريا» تظهر في واجهتك.
             </div>
             {!ent.gift && form.giftEnabled && (
-              <div style={{ ...hint, color: '#B45309' }}>محفوظ، لكنه لا يظهر لزبائنك قبل الترقية إلى «النموّ» أو أعلى.</div>
+              <div style={{ ...hint, color: 'rgb(var(--c-yellow))' }}>محفوظ، لكنه لا يظهر لزبائنك قبل الترقية إلى «النموّ» أو أعلى.</div>
             )}
             {form.giftEnabled && (
               <div style={{ marginTop: 12 }}>
@@ -216,7 +216,7 @@ const CheckoutOptionsSettings: React.FC<{ colors: Palette; canEdit?: boolean }> 
                   placeholder={'مثال: حوّل المبلغ عبر ويسترن يونيون باسم …، أو إلى محفظة شام كاش رقم …\nثم أرسل صورة الإيصال مع رقم الطلب على واتساب.'}
                   style={textarea}
                 />
-                {giftError && <div style={{ color: '#B42318', fontSize: 12, marginTop: 6 }}>{giftError}</div>}
+                {giftError && <div style={{ color: 'rgb(var(--c-red-dk))', fontSize: 12, marginTop: 6 }}>{giftError}</div>}
               </div>
             )}
           </div>
@@ -268,7 +268,7 @@ const CheckoutOptionsSettings: React.FC<{ colors: Palette; canEdit?: boolean }> 
             borderRadius: 10,
             border: 'none',
             background: C.accent,
-            color: '#fff',
+            color: 'rgb(var(--c-on-accent))',
             fontWeight: 800,
             fontSize: 14,
             fontFamily: 'inherit',

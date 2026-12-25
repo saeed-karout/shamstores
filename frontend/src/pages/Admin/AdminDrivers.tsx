@@ -7,23 +7,24 @@ import Loader from '../../components/common/Loader';
 import Modal from '../../components/common/Modal';
 import toast from 'react-hot-toast';
 import { formatPrice, DEFAULT_CURRENCY } from '@/utils/currency';
+import { tint } from '@/utils/dashColors';
 
 const C = {
-  bg: '#F4F7F4',
-  card: '#FFFFFF',
-  prim: '#E8EFEA',
-  surf: '#F1F5F2',
-  surfL: '#E2EBE5',
-  accent: '#084835',
-  acDk: '#06382A',
-  text: '#10231B',
-  muted: '#5F736A',
-  border: 'rgba(8,72,53,0.15)',
-  red: '#D64545',
-  blue: '#2563EB',
-  yellow: '#B45309',
-  purple: '#8B45B5',
-  orange: '#C2410C',
+  bg: 'rgb(var(--c-bg))',
+  card: 'rgb(var(--c-card))',
+  prim: 'rgb(var(--c-prim))',
+  surf: 'rgb(var(--c-surf))',
+  surfL: 'rgb(var(--c-surf-l))',
+  accent: 'rgb(var(--c-accent))',
+  acDk: 'rgb(var(--c-accent-dk))',
+  text: 'rgb(var(--c-text))',
+  muted: 'rgb(var(--c-muted))',
+  border: 'rgba(var(--c-accent), 0.15)',
+  red: 'rgb(var(--c-red))',
+  blue: 'rgb(var(--c-blue))',
+  yellow: 'rgb(var(--c-yellow))',
+  purple: 'rgb(var(--c-purple))',
+  orange: 'rgb(var(--c-orange))',
 };
 
 interface Driver {
@@ -499,7 +500,7 @@ const fetchBusinessesWithoutDrivers = async () => {
             onClick={() => setShowAssignModal(true)}
             style={{
               padding: '8px 16px',
-              background: `${C.blue}20`,
+              background: tint(C.blue, '20'),
               border: `1px solid ${C.blue}`,
               borderRadius: 10,
               color: C.blue,
@@ -539,7 +540,7 @@ const fetchBusinessesWithoutDrivers = async () => {
       <div style={{ display: 'flex', gap: 16, marginBottom: 24, flexWrap: 'wrap' }}>
         <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, padding: '12px 20px', flex: 1 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div style={{ background: `${C.accent}20`, padding: 8, borderRadius: 10 }}>
+            <div style={{ background: tint(C.accent, '20'), padding: 8, borderRadius: 10 }}>
               <IoPerson size={20} color={C.accent} />
             </div>
             <div>
@@ -550,7 +551,7 @@ const fetchBusinessesWithoutDrivers = async () => {
         </div>
         <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, padding: '12px 20px', flex: 1 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div style={{ background: `${C.accent}20`, padding: 8, borderRadius: 10 }}>
+            <div style={{ background: tint(C.accent, '20'), padding: 8, borderRadius: 10 }}>
               <IoCheckmarkCircle size={20} color={C.accent} />
             </div>
             <div>
@@ -561,7 +562,7 @@ const fetchBusinessesWithoutDrivers = async () => {
         </div>
         <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, padding: '12px 20px', flex: 1 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div style={{ background: `${C.blue}20`, padding: 8, borderRadius: 10 }}>
+            <div style={{ background: tint(C.blue, '20'), padding: 8, borderRadius: 10 }}>
               <IoLocation size={20} color={C.blue} />
             </div>
             <div>
@@ -572,7 +573,7 @@ const fetchBusinessesWithoutDrivers = async () => {
         </div>
         <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, padding: '12px 20px', flex: 1 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div style={{ background: `${C.purple}20`, padding: 8, borderRadius: 10 }}>
+            <div style={{ background: tint(C.purple, '20'), padding: 8, borderRadius: 10 }}>
               <IoBusiness size={20} color={C.purple} />
             </div>
             <div>
@@ -598,7 +599,7 @@ const fetchBusinessesWithoutDrivers = async () => {
                 key={period}
                 type="button"
                 onClick={() => setFeaturedPeriod(period)}
-                style={{ border: 'none', borderRadius: 7, padding: '7px 12px', cursor: 'pointer', background: featuredPeriod === period ? C.accent : 'transparent', color: featuredPeriod === period ? '#fff' : C.muted, fontSize: 12, fontWeight: 700 }}
+                style={{ border: 'none', borderRadius: 7, padding: '7px 12px', cursor: 'pointer', background: featuredPeriod === period ? C.accent : 'transparent', color: featuredPeriod === period ? 'rgb(var(--c-card))' : C.muted, fontSize: 12, fontWeight: 700 }}
               >
                 {period === 'week' ? 'هذا الأسبوع' : 'هذا الشهر'}
               </button>
@@ -682,7 +683,7 @@ const fetchBusinessesWithoutDrivers = async () => {
                 <tr
                   key={driver.id}
                   style={{ transition: 'background 0.15s' }}
-                  onMouseEnter={e => (e.currentTarget.style.background = 'rgba(8,72,53,0.04)')}
+                  onMouseEnter={e => (e.currentTarget.style.background = 'rgba(var(--c-accent), 0.04)')}
                   onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
                 >
                   <td style={{ ...tdStyle, color: C.muted, width: 40 }}>{index + 1}</td>
@@ -697,7 +698,7 @@ const fetchBusinessesWithoutDrivers = async () => {
                           borderRadius: 99,
                           fontSize: 11,
                           fontWeight: 600,
-                          background: driver.business.type === 'restaurant' ? `${C.blue}20` : `${C.purple}20`,
+                          background: driver.business.type === 'restaurant' ? tint(C.blue, '20') : tint(C.purple, '20'),
                           color: driver.business.type === 'restaurant' ? C.blue : C.purple,
                         }}>
                           {driver.business.type === 'restaurant' ? '🍽️ ' : '🛍️ '}
@@ -711,7 +712,7 @@ const fetchBusinessesWithoutDrivers = async () => {
                             borderRadius: 6,
                             border: 'none',
                             cursor: 'pointer',
-                            background: `${C.red}20`,
+                            background: tint(C.red, '20'),
                             color: C.red,
                             fontSize: 10,
                             display: 'flex',
@@ -742,7 +743,7 @@ const fetchBusinessesWithoutDrivers = async () => {
                           fontWeight: 600,
                           border: 'none',
                           cursor: 'pointer',
-                          background: driver.isActive ? `${C.accent}20` : `${C.red}20`,
+                          background: driver.isActive ? tint(C.accent, '20') : tint(C.red, '20'),
                           color: driver.isActive ? C.accent : C.red,
                         }}
                       >
@@ -753,7 +754,7 @@ const fetchBusinessesWithoutDrivers = async () => {
                         borderRadius: 99,
                         fontSize: 10,
                         fontWeight: 500,
-                        background: driver.isOnline ? `${C.blue}15` : `${C.muted}10`,
+                        background: driver.isOnline ? tint(C.blue, '15') : tint(C.muted, '10'),
                         color: driver.isOnline ? C.blue : C.muted,
                         textAlign: 'center'
                       }}>
@@ -774,7 +775,7 @@ const fetchBusinessesWithoutDrivers = async () => {
                           borderRadius: 8,
                           border: 'none',
                           cursor: 'pointer',
-                          background: `${C.accent}15`,
+                          background: tint(C.accent, '15'),
                           color: C.accent,
                           display: 'flex',
                           alignItems: 'center',
@@ -790,7 +791,7 @@ const fetchBusinessesWithoutDrivers = async () => {
                           borderRadius: 8,
                           border: 'none',
                           cursor: 'pointer',
-                          background: `${C.red}20`,
+                          background: tint(C.red, '20'),
                           color: C.red,
                           display: 'flex',
                           alignItems: 'center',
@@ -981,7 +982,7 @@ const fetchBusinessesWithoutDrivers = async () => {
         background: (!assignData.driverId || !assignData.businessId) ? C.muted : C.blue, 
         border: 'none', 
         borderRadius: 8, 
-        color: '#fff', 
+        color: 'rgb(var(--c-on-accent))', 
         cursor: (!assignData.driverId || !assignData.businessId) ? 'not-allowed' : 'pointer', 
         fontWeight: 600,
         opacity: (!assignData.driverId || !assignData.businessId) ? 0.6 : 1
@@ -1006,7 +1007,7 @@ const fetchBusinessesWithoutDrivers = async () => {
             <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap', marginBottom: 24, paddingBottom: 20, borderBottom: `1px solid ${C.border}` }}>
               <div style={{ flex: 1 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
-                  <div style={{ background: `${C.accent}20`, padding: 12, borderRadius: 50 }}>
+                  <div style={{ background: tint(C.accent, '20'), padding: 12, borderRadius: 50 }}>
                     <IoPerson size={24} color={C.accent} />
                   </div>
                   <div>
@@ -1045,7 +1046,7 @@ const fetchBusinessesWithoutDrivers = async () => {
                       <span style={{
                         padding: '2px 8px',
                         borderRadius: 99,
-                        background: `${C.blue}20`,
+                        background: tint(C.blue, '20'),
                         color: C.blue,
                       }}>
                         🍽️ {driverStats.restaurant.name}
@@ -1057,7 +1058,7 @@ const fetchBusinessesWithoutDrivers = async () => {
                           borderRadius: 6,
                           border: 'none',
                           cursor: 'pointer',
-                          background: `${C.red}20`,
+                          background: tint(C.red, '20'),
                           color: C.red,
                           fontSize: 11,
                           display: 'flex',
@@ -1075,7 +1076,7 @@ const fetchBusinessesWithoutDrivers = async () => {
                       <span style={{
                         padding: '2px 8px',
                         borderRadius: 99,
-                        background: `${C.purple}20`,
+                        background: tint(C.purple, '20'),
                         color: C.purple,
                       }}>
                         🛍️ {driverStats.store.name}
@@ -1087,7 +1088,7 @@ const fetchBusinessesWithoutDrivers = async () => {
                           borderRadius: 6,
                           border: 'none',
                           cursor: 'pointer',
-                          background: `${C.red}20`,
+                          background: tint(C.red, '20'),
                           color: C.red,
                           fontSize: 11,
                           display: 'flex',
@@ -1170,7 +1171,7 @@ const fetchBusinessesWithoutDrivers = async () => {
                       fontSize: 12,
                       border: 'none',
                       cursor: 'pointer',
-                      background: driverStats.isActive ? `${C.accent}20` : `${C.red}20`,
+                      background: driverStats.isActive ? tint(C.accent, '20') : tint(C.red, '20'),
                       color: driverStats.isActive ? C.accent : C.red,
                     }}
                   >
@@ -1188,7 +1189,7 @@ const fetchBusinessesWithoutDrivers = async () => {
                     padding: '4px 12px',
                     borderRadius: 99,
                     fontSize: 12,
-                    background: driverStats.isOnline ? `${C.blue}20` : `${C.muted}15`,
+                    background: driverStats.isOnline ? tint(C.blue, '20') : tint(C.muted, '15'),
                     color: driverStats.isOnline ? C.blue : C.muted,
                   }}>
                     {driverStats.isOnline ? '🟢 متصل حالياً' : '⚫ غير متصل'}
@@ -1208,7 +1209,7 @@ const fetchBusinessesWithoutDrivers = async () => {
                 onClick={() => resetDriverPassword(driverStats.id)}
                 style={{
                   padding: '8px 20px',
-                  background: `${C.accent}20`,
+                  background: tint(C.accent, '20'),
                   border: `1px solid ${C.accent}`,
                   borderRadius: 8,
                   color: C.accent,
@@ -1229,7 +1230,7 @@ const fetchBusinessesWithoutDrivers = async () => {
                 }}
                 style={{
                   padding: '8px 20px',
-                  background: driverStats.isActive ? `${C.red}20` : `${C.accent}20`,
+                  background: driverStats.isActive ? tint(C.red, '20') : tint(C.accent, '20'),
                   border: `1px solid ${driverStats.isActive ? C.red : C.accent}`,
                   borderRadius: 8,
                   color: driverStats.isActive ? C.red : C.accent,
@@ -1252,7 +1253,7 @@ const fetchBusinessesWithoutDrivers = async () => {
                 }}
                 style={{
                   padding: '8px 20px',
-                  background: `${C.red}20`,
+                  background: tint(C.red, '20'),
                   border: `1px solid ${C.red}`,
                   borderRadius: 8,
                   color: C.red,

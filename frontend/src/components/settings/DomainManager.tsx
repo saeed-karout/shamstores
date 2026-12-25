@@ -21,22 +21,23 @@ import toast from 'react-hot-toast';
 import api from '@/services/api';
 import { SkeletonScope, SkeletonLine, SkeletonBlock, BusyDots } from '@/components/common/Skeleton';
 import { APP_DOMAIN, isValidSubdomain, isValidCustomDomain, isReservedSubdomain } from '@/utils/subdomain';
+import { tint } from '@/utils/dashColors';
 
 // ==================== الثيم ====================
 const C = {
-  bg: '#F4F7F4',
-  card: '#FFFFFF',
-  surf: '#F1F5F2',
+  bg: 'rgb(var(--c-bg))',
+  card: 'rgb(var(--c-card))',
+  surf: 'rgb(var(--c-surf))',
   surfHi: '#134838',
-  accent: '#084835',
-  text: '#10231B',
-  muted: '#5F736A',
-  border: 'rgba(8,72,53,0.16)',
-  borderSoft: 'rgba(16,35,27,0.08)',
-  red: '#D64545',
-  green: '#15803D',
-  yellow: '#B7791F',
-  blue: '#2563EB'
+  accent: 'rgb(var(--c-accent))',
+  text: 'rgb(var(--c-text))',
+  muted: 'rgb(var(--c-muted))',
+  border: 'rgba(var(--c-accent), 0.16)',
+  borderSoft: 'rgba(var(--c-text), 0.08)',
+  red: 'rgb(var(--c-red))',
+  green: 'rgb(var(--c-green))',
+  yellow: 'rgb(var(--c-yellow))',
+  blue: 'rgb(var(--c-blue))'
 };
 
 // ==================== الأنواع ====================
@@ -139,9 +140,9 @@ const btnGhost: React.CSSProperties = {
 };
 const btnDanger: React.CSSProperties = {
   ...btnBase,
-  background: 'rgba(214,69,69,0.12)',
+  background: 'rgba(var(--c-red), 0.12)',
   color: C.red,
-  border: `1px solid rgba(214,69,69,0.3)`
+  border: `1px solid rgba(var(--c-red), 0.3)`
 };
 
 // ==================== مكونات صغيرة ====================
@@ -208,7 +209,7 @@ const LinkRow: React.FC<{ label: string; url: string; badge?: string; badgeColor
         {badge && (
           <span
             style={{
-              background: `${badgeColor || C.green}22`,
+              background: tint(badgeColor || C.green, '22'),
               color: badgeColor || C.green,
               borderRadius: 999,
               padding: '2px 8px',
@@ -256,7 +257,7 @@ const DnsRecordCard: React.FC<{ record: DnsRecord; hint?: string }> = ({ record,
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
       <span
         style={{
-          background: `${C.blue}22`,
+          background: tint(C.blue, '22'),
           color: C.blue,
           borderRadius: 6,
           padding: '3px 10px',
@@ -631,7 +632,7 @@ const DomainManager: React.FC<DomainManagerProps> = ({
                 borderRadius: '0 10px 10px 0',
                 borderColor:
                   availability.available === false
-                    ? 'rgba(214,69,69,0.5)'
+                    ? 'rgba(var(--c-red), 0.5)'
                     : availability.available === true
                     ? 'rgba(21,128,61,0.5)'
                     : C.borderSoft
@@ -833,8 +834,8 @@ const DomainManager: React.FC<DomainManagerProps> = ({
               <div
                 style={{
                   marginTop: 14,
-                  background: 'rgba(183,121,31,0.08)',
-                  border: '1px solid rgba(183,121,31,0.28)',
+                  background: 'rgba(var(--c-yellow), 0.08)',
+                  border: '1px solid rgba(var(--c-yellow), 0.28)',
                   borderRadius: 12,
                   padding: 14
                 }}
@@ -871,8 +872,8 @@ const DomainManager: React.FC<DomainManagerProps> = ({
                   <div
                     style={{
                       marginTop: 12,
-                      background: 'rgba(214,69,69,0.08)',
-                      border: '1px solid rgba(214,69,69,0.25)',
+                      background: 'rgba(var(--c-red), 0.08)',
+                      border: '1px solid rgba(var(--c-red), 0.25)',
                       borderRadius: 10,
                       padding: 10,
                       color: C.red,
@@ -921,8 +922,8 @@ const DomainManager: React.FC<DomainManagerProps> = ({
                     display: 'flex',
                     alignItems: 'flex-start',
                     gap: 8,
-                    background: 'rgba(37,99,235,0.08)',
-                    border: '1px solid rgba(37,99,235,0.25)',
+                    background: 'rgba(var(--c-blue), 0.08)',
+                    border: '1px solid rgba(var(--c-blue), 0.25)',
                     borderRadius: 10,
                     padding: 12,
                     marginBottom: 14
@@ -948,8 +949,8 @@ const DomainManager: React.FC<DomainManagerProps> = ({
                     display: 'flex',
                     alignItems: 'flex-start',
                     gap: 8,
-                    background: 'rgba(37,99,235,0.08)',
-                    border: '1px solid rgba(37,99,235,0.25)',
+                    background: 'rgba(var(--c-blue), 0.08)',
+                    border: '1px solid rgba(var(--c-blue), 0.25)',
                     borderRadius: 10,
                     padding: 12,
                     marginBottom: 14

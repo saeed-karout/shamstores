@@ -8,9 +8,9 @@ import { IoQrCode, IoDownload, IoPrint } from 'react-icons/io5';
 import { useRestaurant } from '../../hooks/useRestaurant';
 
 const C = {
-  bg: '#F4F7F4', card: '#FFFFFF', surf: '#F1F5F2', accent: '#084835',
-  text: '#10231B', muted: '#5F736A', border: 'rgba(8,72,53,0.15)',
-  red: '#D64545', blue: '#2563EB', purple: '#8B45B5',
+  bg: 'rgb(var(--c-bg))', card: 'rgb(var(--c-card))', surf: 'rgb(var(--c-surf))', accent: 'rgb(var(--c-accent))',
+  text: 'rgb(var(--c-text))', muted: 'rgb(var(--c-muted))', border: 'rgba(var(--c-accent), 0.15)',
+  red: 'rgb(var(--c-red))', blue: 'rgb(var(--c-blue))', purple: 'rgb(var(--c-purple))',
 };
 
 const QRCodesPage: React.FC = () => {
@@ -219,7 +219,7 @@ const QRCodesPage: React.FC = () => {
         </div>
 
         {/* ملاحظات */}
-        <div style={{ marginTop: 32, padding: 16, background: 'rgba(37,99,235,0.08)', borderRadius: 12, border: '1px solid rgba(37,99,235,0.2)' }}>
+        <div style={{ marginTop: 32, padding: 16, background: 'rgba(var(--c-blue), 0.08)', borderRadius: 12, border: '1px solid rgba(var(--c-blue), 0.2)' }}>
           <h3 style={{ color: C.blue, fontWeight: 600, marginBottom: 8 }}>💡 نصائح:</h3>
           <ul style={{ color: C.muted, fontSize: 13, lineHeight: 2 }}>
             <li>• يمكنك تخصيص ألوان وتصميم QR Code من خلال زر "تخصيص التصميم"</li>

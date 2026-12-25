@@ -21,6 +21,7 @@ import {
 import toast from 'react-hot-toast';
 import api from '@/services/api';
 import Loader from '@/components/common/Loader';
+import { tint } from '@/utils/dashColors';
 
 interface CatalogFeature {
   code: string;
@@ -39,15 +40,15 @@ interface CatalogFeature {
 }
 
 const C = {
-  bg: '#F4F7F4',
-  card: '#FFFFFF',
-  surf: '#F1F5F2',
-  accent: '#084835',
-  text: '#10231B',
-  muted: '#5F736A',
-  border: 'rgba(8,72,53,0.15)',
-  blue: '#2563EB',
-  orange: '#C2410C'
+  bg: 'rgb(var(--c-bg))',
+  card: 'rgb(var(--c-card))',
+  surf: 'rgb(var(--c-surf))',
+  accent: 'rgb(var(--c-accent))',
+  text: 'rgb(var(--c-text))',
+  muted: 'rgb(var(--c-muted))',
+  border: 'rgba(var(--c-accent), 0.15)',
+  blue: 'rgb(var(--c-blue))',
+  orange: 'rgb(var(--c-orange))'
 };
 
 const priceLabel = (feature: CatalogFeature): string => {
@@ -118,7 +119,7 @@ const FeaturesPage: React.FC = () => {
       </div>
 
       {error && (
-        <div style={{ background: 'rgba(214,69,69,0.1)', border: '1px solid rgba(214,69,69,0.3)', borderRadius: 12, padding: 16, color: C.text, marginBottom: 20 }}>
+        <div style={{ background: 'rgba(var(--c-red), 0.1)', border: '1px solid rgba(var(--c-red), 0.3)', borderRadius: 12, padding: 16, color: C.text, marginBottom: 20 }}>
           {error}
         </div>
       )}
@@ -192,7 +193,7 @@ const FeatureCard: React.FC<{
   <div
     style={{
       background: C.card,
-      border: `1px solid ${state === 'included' || state === 'owned' ? `${C.accent}44` : C.border}`,
+      border: `1px solid ${state === 'included' || state === 'owned' ? tint(C.accent, '44') : C.border}`,
       borderRadius: 14,
       padding: 18,
       display: 'flex',

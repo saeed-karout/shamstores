@@ -14,9 +14,9 @@ import Button from '../../components/common/Button';
 import toast from 'react-hot-toast';
 
 const C = {
-  bg: '#F4F7F4', card: '#FFFFFF', surf: '#F1F5F2', accent: '#084835',
-  text: '#10231B', muted: '#5F736A', border: 'rgba(8,72,53,0.15)',
-  red: '#D64545', blue: '#2563EB', purple: '#8B45B5',
+  bg: 'rgb(var(--c-bg))', card: 'rgb(var(--c-card))', surf: 'rgb(var(--c-surf))', accent: 'rgb(var(--c-accent))',
+  text: 'rgb(var(--c-text))', muted: 'rgb(var(--c-muted))', border: 'rgba(var(--c-accent), 0.15)',
+  red: 'rgb(var(--c-red))', blue: 'rgb(var(--c-blue))', purple: 'rgb(var(--c-purple))',
 };
 
 interface Restaurant {
@@ -212,7 +212,7 @@ const AdminRestaurantDetails: React.FC = () => {
         <h1 style={{ color: C.text, fontWeight: 700, fontSize: 22, margin: 0 }}>{restaurant.name}</h1>
         <span style={{
           padding: '2px 12px', borderRadius: 999, fontSize: 12,
-          background: restaurant.isActive ? 'rgba(8,72,53,0.12)' : 'rgba(214,69,69,0.12)',
+          background: restaurant.isActive ? 'rgba(var(--c-accent), 0.12)' : 'rgba(var(--c-red), 0.12)',
           color: restaurant.isActive ? C.accent : C.red,
         }}>
           {restaurant.isActive ? 'نشط' : 'غير نشط'}
@@ -221,7 +221,7 @@ const AdminRestaurantDetails: React.FC = () => {
         <button
           onClick={() => navigate(`/admin/business/restaurant/${id}/marketing`)}
           style={{
-            background: 'rgba(37,99,235,0.12)', color: C.blue,
+            background: 'rgba(var(--c-blue), 0.12)', color: C.blue,
             padding: '6px 14px', borderRadius: 10, fontSize: 13,
             border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6,
             fontFamily: 'Cairo, sans-serif'
@@ -242,7 +242,7 @@ const AdminRestaurantDetails: React.FC = () => {
                 {!editing ? (
                   <button
                     onClick={() => setEditing(true)}
-                    style={{ background: C.blue, color: '#fff', padding: '8px 16px', borderRadius: 10, border: 'none', cursor: 'pointer', fontFamily: 'Cairo, sans-serif' }}
+                    style={{ background: C.blue, color: 'rgb(var(--c-on-accent))', padding: '8px 16px', borderRadius: 10, border: 'none', cursor: 'pointer', fontFamily: 'Cairo, sans-serif' }}
                   >
                     تعديل
                   </button>
@@ -265,7 +265,7 @@ const AdminRestaurantDetails: React.FC = () => {
                 )}
                 <button
                   onClick={handleDelete}
-                  style={{ background: C.red, color: '#fff', padding: '8px 16px', borderRadius: 10, border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8, fontFamily: 'Cairo, sans-serif' }}
+                  style={{ background: C.red, color: 'rgb(var(--c-on-accent))', padding: '8px 16px', borderRadius: 10, border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8, fontFamily: 'Cairo, sans-serif' }}
                 >
                   <IoTrash size={18} />
                   حذف
@@ -306,7 +306,7 @@ const AdminRestaurantDetails: React.FC = () => {
                           ...inputStyle,
                           flex: 1,
                           border: `1px solid ${!slugAvailable && formData.slug !== restaurant.slug ? C.red : C.border}`,
-                          background: !slugAvailable && formData.slug !== restaurant.slug ? 'rgba(214,69,69,0.08)' : C.surf,
+                          background: !slugAvailable && formData.slug !== restaurant.slug ? 'rgba(var(--c-red), 0.08)' : C.surf,
                         }}
                         placeholder="my-restaurant"
                         dir="ltr"

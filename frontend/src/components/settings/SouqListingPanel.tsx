@@ -220,7 +220,7 @@ const SouqListingPanel: React.FC<Props> = ({ canEdit = true, colors: C }) => {
             disabled={saving || !data}
             style={{
               display: 'inline-flex', alignItems: 'center', gap: 6, padding: '10px 18px', borderRadius: 10,
-              border: 'none', background: C.accent, color: '#fff', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit'
+              border: 'none', background: C.accent, color: 'rgb(var(--c-on-accent))', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit'
             }}
           >
             <IoSaveOutline /> {saving ? 'جارٍ الحفظ…' : 'حفظ'}
@@ -275,7 +275,7 @@ const SouqListingPanel: React.FC<Props> = ({ canEdit = true, colors: C }) => {
               disabled={savingLinks || changedLinks.length === 0}
               style={{
                 display: 'inline-flex', alignItems: 'center', gap: 6, padding: '10px 18px', borderRadius: 10, marginTop: 12,
-                border: 'none', background: C.accent, color: '#fff', fontWeight: 700, fontFamily: 'inherit',
+                border: 'none', background: C.accent, color: 'rgb(var(--c-on-accent))', fontWeight: 700, fontFamily: 'inherit',
                 cursor: changedLinks.length ? 'pointer' : 'default', opacity: changedLinks.length ? 1 : 0.5
               }}
             >

@@ -8,19 +8,20 @@ import Button from '../../components/common/Button';
 import toast from 'react-hot-toast';
 import ImageUploadField from '@/components/common/ImageUploadField';
 import { formatPrice } from '@/utils/currency';
+import { tint } from '@/utils/dashColors';
 
 const C = {
-  bg: '#F4F7F4',
-  card: '#FFFFFF',
-  surf: '#F1F5F2',
-  accent: '#084835',
-  text: '#10231B',
-  muted: '#5F736A',
-  border: 'rgba(8,72,53,0.15)',
-  red: '#D64545',
-  blue: '#2563EB',
-  purple: '#8B45B5',
-  yellow: '#B7791F',
+  bg: 'rgb(var(--c-bg))',
+  card: 'rgb(var(--c-card))',
+  surf: 'rgb(var(--c-surf))',
+  accent: 'rgb(var(--c-accent))',
+  text: 'rgb(var(--c-text))',
+  muted: 'rgb(var(--c-muted))',
+  border: 'rgba(var(--c-accent), 0.15)',
+  red: 'rgb(var(--c-red))',
+  blue: 'rgb(var(--c-blue))',
+  purple: 'rgb(var(--c-purple))',
+  yellow: 'rgb(var(--c-yellow))',
 };
 
 interface Advertisement {
@@ -438,7 +439,7 @@ const AdminAdvertisements: React.FC = () => {
                               fontWeight: 600,
                               border: 'none',
                               cursor: 'pointer',
-                              background: ad.isActive ? `${C.accent}20` : `${C.red}20`,
+                              background: ad.isActive ? tint(C.accent, '20') : tint(C.red, '20'),
                               color: ad.isActive ? C.accent : C.red,
                             }}
                           >
@@ -449,7 +450,7 @@ const AdminAdvertisements: React.FC = () => {
                             borderRadius: 20,
                             fontSize: 10,
                             fontWeight: 500,
-                            background: `${color}20`,
+                            background: tint(color, '20'),
                             color: color,
                             textAlign: 'center'
                           }}>
@@ -461,14 +462,14 @@ const AdminAdvertisements: React.FC = () => {
                         <div style={{ display: 'flex', gap: 8 }}>
                           <button
                             onClick={() => openEditModal(ad)}
-                            style={{ padding: 6, borderRadius: 8, background: `${C.accent}15`, color: C.accent, border: 'none', cursor: 'pointer' }}
+                            style={{ padding: 6, borderRadius: 8, background: tint(C.accent, '15'), color: C.accent, border: 'none', cursor: 'pointer' }}
                             title="تعديل"
                           >
                             <IoPencil size={16} />
                           </button>
                           <button
                             onClick={() => deleteAd(ad.id, ad.title)}
-                            style={{ padding: 6, borderRadius: 8, background: `${C.red}20`, color: C.red, border: 'none', cursor: 'pointer' }}
+                            style={{ padding: 6, borderRadius: 8, background: tint(C.red, '20'), color: C.red, border: 'none', cursor: 'pointer' }}
                             title="حذف"
                           >
                             <IoTrash size={16} />

@@ -35,19 +35,20 @@ import { getImageUrl, sizedImage } from '@/utils/imageHelpers';
 import { formatPrice, DEFAULT_CURRENCY } from '@/utils/currency';
 import OrderCheckoutPanel from '@/components/orders/OrderCheckoutPanel';
 import { DeliveryAddressView, CodCollectionCard } from '@/components/orders/OrderDeliveryInfo';
+import { tint } from '@/utils/dashColors';
 
 const C = {
-  bg: '#F4F7F4',
-  card: '#FFFFFF',
-  surf: '#F1F5F2',
-  accent: '#084835',
-  text: '#10231B',
-  muted: '#5F736A',
-  border: 'rgba(8,72,53,0.15)',
-  red: '#D64545',
-  yellow: '#B45309',
-  blue: '#2563EB',
-  purple: '#8B45B5'
+  bg: 'rgb(var(--c-bg))',
+  card: 'rgb(var(--c-card))',
+  surf: 'rgb(var(--c-surf))',
+  accent: 'rgb(var(--c-accent))',
+  text: 'rgb(var(--c-text))',
+  muted: 'rgb(var(--c-muted))',
+  border: 'rgba(var(--c-accent), 0.15)',
+  red: 'rgb(var(--c-red))',
+  yellow: 'rgb(var(--c-yellow))',
+  blue: 'rgb(var(--c-blue))',
+  purple: 'rgb(var(--c-purple))'
 };
 
 interface StoreOrder {
@@ -161,7 +162,7 @@ const StoreOrderDetails: React.FC<StoreOrderDetailsProps> = ({ order, onUpdateSt
           <span style={{ color: C.accent, fontWeight: 800, fontSize: 16 }}>#{order.orderNumber}</span>
           <span
             style={{
-              background: `${meta.color}22`,
+              background: tint(meta.color, '22'),
               color: meta.color,
               borderRadius: 999,
               padding: '4px 12px',
@@ -203,7 +204,7 @@ const StoreOrderDetails: React.FC<StoreOrderDetailsProps> = ({ order, onUpdateSt
                   minHeight: 38,
                   borderRadius: 10,
                   border: `1px solid ${active ? statusMeta.color : C.border}`,
-                  background: active ? `${statusMeta.color}22` : C.surf,
+                  background: active ? tint(statusMeta.color, '22') : C.surf,
                   color: active ? statusMeta.color : C.text,
                   fontWeight: active ? 800 : 600,
                   fontSize: 12.5,
@@ -360,7 +361,7 @@ const StoreOrderDetails: React.FC<StoreOrderDetailsProps> = ({ order, onUpdateSt
                     minHeight: 44,
                     borderRadius: 10,
                     border: `1px solid ${isPaid === paid ? C.accent : C.border}`,
-                    background: isPaid === paid ? `${C.accent}18` : C.surf,
+                    background: isPaid === paid ? tint(C.accent, '18') : C.surf,
                     color: isPaid === paid ? C.accent : C.text,
                     fontFamily: 'Cairo, sans-serif',
                     fontWeight: isPaid === paid ? 800 : 600,
@@ -392,7 +393,7 @@ const StoreOrderDetails: React.FC<StoreOrderDetailsProps> = ({ order, onUpdateSt
                       padding: '13px 8px',
                       borderRadius: 12,
                       border: `1px solid ${active ? C.accent : C.border}`,
-                      background: active ? `${C.accent}18` : C.surf,
+                      background: active ? tint(C.accent, '18') : C.surf,
                       color: active ? C.accent : C.text,
                       fontFamily: 'Cairo, sans-serif',
                       fontWeight: active ? 800 : 600,

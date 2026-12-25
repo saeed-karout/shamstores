@@ -1,0 +1,129 @@
+/* ألوان لوحة التحكّم — الوضعان النهاريّ والليليّ.
+ *
+ * القيم قنوات RGB كي يعمل التخفيف `rgba(var(--c-x), 0.2)` في كل متصفّح.
+ * والوضع الليليّ مربوطٌ بسمةٍ على <html> يضعها هيكل اللوحة وحده ويرفعها عند
+ * الخروج: فلا يصل إلى واجهات المتاجر، ويشمل النوافذ المرسومة خارج الهيكل. */
+
+:root {
+  --c-bg: 244, 247, 244;
+  --c-card: 255, 255, 255;
+  --c-surf: 241, 245, 242;
+  --c-surf-l: 226, 235, 229;
+  --c-prim: 232, 239, 234;
+  --c-text: 16, 35, 27;
+  --c-muted: 95, 115, 106;
+  --c-faint: 102, 120, 111;
+  --c-accent: 8, 72, 53;
+  --c-accent-dk: 6, 56, 42;
+  --c-on-accent: 255, 255, 255;
+  --c-red: 200, 50, 50;
+  --c-red-dk: 179, 38, 30;
+  --c-blue: 37, 99, 235;
+  --c-purple: 139, 69, 181;
+  --c-yellow: 143, 85, 8;
+  --c-orange: 180, 58, 10;
+  --c-green: 21, 128, 61;
+  --c-lime: 229, 243, 208;
+  --c-red-soft: 253, 228, 225;
+  --c-amber-soft: 253, 240, 213;
+  --c-shadow: 16, 35, 27;
+}
+
+html[data-dash-theme='dark'] {
+  color-scheme: dark;
+  --c-bg: 13, 23, 19;
+  --c-card: 21, 35, 29;
+  --c-surf: 28, 45, 37;
+  --c-surf-l: 41, 62, 52;
+  --c-prim: 34, 54, 44;
+  --c-text: 232, 242, 236;
+  --c-muted: 158, 180, 169;
+  --c-faint: 134, 156, 145;
+  --c-accent: 198, 234, 120;
+  --c-accent-dk: 178, 216, 98;
+  --c-on-accent: 11, 31, 23;
+  --c-red: 248, 128, 122;
+  --c-red-dk: 252, 150, 143;
+  --c-blue: 133, 178, 255;
+  --c-purple: 212, 162, 238;
+  --c-yellow: 243, 190, 92;
+  --c-orange: 252, 160, 104;
+  --c-green: 108, 213, 147;
+  --c-lime: 45, 68, 40;
+  --c-red-soft: 70, 34, 32;
+  --c-amber-soft: 66, 50, 22;
+  --c-shadow: 0, 0, 0;
+}
+
+/* حقول النماذج وخلفية الصفحة تُلوَّن في index.css من ثيم المتجر — وداخل
+ * اللوحة تتبع اللوحة، حتى بعد زيارة واجهة متجرٍ في التبويب نفسه. */
+html[data-dash-theme] {
+  --sham-bg: rgb(var(--c-bg)) !important;
+  --sham-card: rgb(var(--c-card)) !important;
+  --sham-surface: rgb(var(--c-surf)) !important;
+  --sham-text: rgb(var(--c-text)) !important;
+  --sham-muted: rgb(var(--c-muted)) !important;
+  --sham-primary: rgb(var(--c-accent)) !important;
+  --sham-accent: rgb(var(--c-accent)) !important;
+  --sham-accent-dark: rgb(var(--c-accent-dk)) !important;
+  --sham-border: rgba(var(--c-text), 0.14);
+  background: rgb(var(--c-bg));
+}
+
+/* ===== ما لا تصله المتغيّرات في الوضع الليليّ ===== */
+
+/* صفحاتٌ مكتوبة بفئات الألوان الجاهزة */
+html[data-dash-theme='dark'] :is(.bg-white, .bg-gray-50, .bg-gray-100, .bg-gray-200) { background-color: rgb(var(--c-surf)); }
+html[data-dash-theme='dark'] :is(.text-gray-900, .text-gray-800, .text-gray-700, .text-slate-900, .text-slate-800, .text-slate-700) { color: rgb(var(--c-text)); }
+html[data-dash-theme='dark'] :is(.text-gray-600, .text-gray-500, .text-gray-400, .text-slate-600, .text-slate-500, .text-slate-400) { color: rgb(var(--c-muted)); }
+html[data-dash-theme='dark'] :is(.border-gray-100, .border-gray-200, .border-gray-300) { border-color: rgba(var(--c-text), 0.12); }
+html[data-dash-theme='dark'] :is(.bg-red-50, .bg-red-100) { background-color: rgb(var(--c-red-soft)); }
+html[data-dash-theme='dark'] :is(.bg-green-50, .bg-green-100, .bg-emerald-50, .bg-emerald-100) { background-color: rgb(var(--c-lime)); }
+html[data-dash-theme='dark'] :is(.bg-amber-50, .bg-amber-100, .bg-yellow-50, .bg-yellow-100, .bg-orange-50, .bg-orange-100) { background-color: rgb(var(--c-amber-soft)); }
+html[data-dash-theme='dark'] :is(.bg-blue-50, .bg-blue-100, .bg-purple-50, .bg-purple-100) { background-color: rgba(var(--c-blue), 0.16); }
+html[data-dash-theme='dark'] :is(.text-red-500, .text-red-600, .text-red-700, .text-red-800) { color: rgb(var(--c-red)); }
+html[data-dash-theme='dark'] :is(.text-green-500, .text-green-600, .text-green-700, .text-green-800, .text-emerald-500, .text-emerald-700) { color: rgb(var(--c-green)); }
+html[data-dash-theme='dark'] :is(.text-amber-700, .text-amber-800, .text-yellow-700, .text-yellow-800) { color: rgb(var(--c-yellow)); }
+html[data-dash-theme='dark'] :is(.text-purple-600, .text-purple-700, .text-purple-800) { color: rgb(var(--c-purple)); }
+html[data-dash-theme='dark'] :is(.text-orange-600, .text-orange-700, .text-orange-800) { color: rgb(var(--c-orange)); }
+html[data-dash-theme='dark'] :is(.text-blue-500, .text-blue-600, .text-blue-700, .text-blue-800) { color: rgb(var(--c-blue)); }
+
+/* الرسوم البيانية */
+html[data-dash-theme] .recharts-default-tooltip {
+  background-color: rgb(var(--c-card)) !important;
+  border-color: rgba(var(--c-text), 0.14) !important;
+  color: rgb(var(--c-text));
+  border-radius: 10px;
+}
+
+/* صفحة الخطط مشتركة مع صفحة الأسعار العامّة، وألوانها متغيّراتٌ خاصّة بها */
+html[data-dash-theme='dark'] .ss-dash :is(.pc, .pc-addons, .pc-cards, .ss-pl) {
+  --pc-green: rgb(var(--c-accent));
+  --pc-green-600: rgb(var(--c-accent-dk));
+  --pc-green-500: rgb(var(--c-accent-dk));
+  --pc-purple-ink: rgb(var(--c-purple));
+  --pc-ink: rgb(var(--c-text));
+  --pc-muted: rgb(var(--c-muted));
+  --pc-line: rgba(var(--c-text), 0.12);
+  --pc-line-soft: rgba(var(--c-text), 0.08);
+  --pc-card: rgb(var(--c-card));
+  --pc-tint: rgb(var(--c-surf));
+}
+
+/* النوافذ على الهاتف: تصعد من الأسفل، ورأسها ثابت فيبقى زرّ الإغلاق ظاهراً */
+@media (max-width: 640px) {
+  html[data-dash-theme] .ss-modal { align-items: flex-end !important; padding: 0 !important; z-index: 70 !important; }
+  html[data-dash-theme] .ss-modal-box {
+    max-width: none !important;
+    max-height: 92dvh !important;
+    border-radius: 22px 22px 0 0 !important;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  html[data-dash-theme] .ss-modal-head {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding: 12px 16px !important;
+    background: rgb(var(--c-card));
+  }
+}

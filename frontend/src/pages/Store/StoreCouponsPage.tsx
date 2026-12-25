@@ -16,20 +16,20 @@ import toast from 'react-hot-toast';
 import { CouponRecord, COUPON_STATUS_LABELS, CouponStatus, couponDate, couponPayload, couponStatus, couponToForm } from '@/utils/coupons';
 
 const C = {
-  bg:     '#F4F7F4',
-  card:   '#FFFFFF',
-  prim:   '#E8EFEA',
-  surf:   '#F1F5F2',
-  surfL:  '#E2EBE5',
-  accent: '#084835',
-  acDk:   '#06382A',
-  text:   '#10231B',
-  muted:  '#5F736A',
-  border: 'rgba(8,72,53,0.15)',
-  red:    '#D64545',
-  blue:   '#2563EB',
-  yellow: '#B45309',
-  purple: '#8B45B5',
+  bg:     'rgb(var(--c-bg))',
+  card:   'rgb(var(--c-card))',
+  prim:   'rgb(var(--c-prim))',
+  surf:   'rgb(var(--c-surf))',
+  surfL:  'rgb(var(--c-surf-l))',
+  accent: 'rgb(var(--c-accent))',
+  acDk:   'rgb(var(--c-accent-dk))',
+  text:   'rgb(var(--c-text))',
+  muted:  'rgb(var(--c-muted))',
+  border: 'rgba(var(--c-accent), 0.15)',
+  red:    'rgb(var(--c-red))',
+  blue:   'rgb(var(--c-blue))',
+  yellow: 'rgb(var(--c-yellow))',
+  purple: 'rgb(var(--c-purple))',
 };
 
 const inputStyle: React.CSSProperties = {
@@ -126,10 +126,10 @@ const StoreCouponsPage: React.FC = () => {
 
   const getStatusStyle = (status: CouponStatus): React.CSSProperties => {
     const map: Record<string, { bg: string; color: string }> = {
-      active:    { bg: `rgba(8,72,53,0.15)`,  color: C.accent },
-      upcoming:  { bg: `rgba(37,99,235,0.15)`,   color: C.blue },
-      expired:   { bg: `rgba(214,69,69,0.15)`,  color: C.red },
-      exhausted: { bg: `rgba(95,115,106,0.15)`,  color: C.muted },
+      active:    { bg: `rgba(var(--c-accent), 0.15)`,  color: C.accent },
+      upcoming:  { bg: `rgba(var(--c-blue), 0.15)`,   color: C.blue },
+      expired:   { bg: `rgba(var(--c-red), 0.15)`,  color: C.red },
+      exhausted: { bg: `rgba(var(--c-muted), 0.15)`,  color: C.muted },
     };
     const s = map[status] || map.exhausted;
     return { background: s.bg, color: s.color, padding: '3px 10px', borderRadius: 12, fontSize: 12 };
@@ -215,11 +215,11 @@ const StoreCouponsPage: React.FC = () => {
                       </td>
                       <td style={{ padding: '14px 16px', whiteSpace: 'nowrap' }}>
                         {coupon.isStoreOnly ? (
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: `rgba(8,72,53,0.12)`, color: C.accent, padding: '3px 8px', borderRadius: 12, fontSize: 12 }}>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: `rgba(var(--c-accent), 0.12)`, color: C.accent, padding: '3px 8px', borderRadius: 12, fontSize: 12 }}>
                             <IoStorefront size={12} /> خاص بالمتجر
                           </span>
                         ) : (
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: `rgba(95,115,106,0.12)`, color: C.muted, padding: '3px 8px', borderRadius: 12, fontSize: 12 }}>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: `rgba(var(--c-muted), 0.12)`, color: C.muted, padding: '3px 8px', borderRadius: 12, fontSize: 12 }}>
                             <IoGlobe size={12} /> عام
                           </span>
                         )}
@@ -328,7 +328,7 @@ const StoreCouponsPage: React.FC = () => {
               <input type="checkbox" checked={formData.isStoreOnly} onChange={(e) => setFormData({ ...formData, isStoreOnly: e.target.checked })} style={{ width: 16, height: 16, accentColor: C.accent }} />
               <span style={{ color: C.text, fontSize: 14, fontWeight: 500 }}>كوبون خاص بالمتجر فقط</span>
             </label>
-            <div style={{ background: formData.isStoreOnly ? `rgba(8,72,53,0.08)` : C.surf, border: `1px solid ${formData.isStoreOnly ? `rgba(8,72,53,0.3)` : C.border}`, borderRadius: 10, padding: 12, display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+            <div style={{ background: formData.isStoreOnly ? `rgba(var(--c-accent), 0.08)` : C.surf, border: `1px solid ${formData.isStoreOnly ? `rgba(var(--c-accent), 0.3)` : C.border}`, borderRadius: 10, padding: 12, display: 'flex', alignItems: 'flex-start', gap: 10 }}>
               {formData.isStoreOnly ? <IoStorefront style={{ color: C.accent, marginTop: 2 }} size={17} /> : <IoGlobe style={{ color: C.muted, marginTop: 2 }} size={17} />}
               <div>
                 <p style={{ color: C.text, fontSize: 13, fontWeight: 500, margin: 0 }}>{formData.isStoreOnly ? 'يعمل فقط عند الطلب من المتجر' : 'يعمل في أي مكان'}</p>

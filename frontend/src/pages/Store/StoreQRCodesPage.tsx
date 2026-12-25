@@ -8,12 +8,13 @@ import { useTheme } from '@/context/ThemeContext';
 import Loader from '../../components/common/Loader';
 import QRGenerator from '../../components/qr/QRGenerator';
 import { IoQrCode, IoDownload, IoPrint, IoStorefront, IoCube, IoCart, IoGlobe } from 'react-icons/io5';
+import { tint } from '@/utils/dashColors';
 
 // ✅ الألوان الثابتة فقط للعناصر التي لا تتغير
 const staticColors = {
-  red: '#D64545',
-  blue: '#2563EB',
-  purple: '#8B45B5',
+  red: 'rgb(var(--c-red))',
+  blue: 'rgb(var(--c-blue))',
+  purple: 'rgb(var(--c-purple))',
 };
 
 interface Product {
@@ -35,15 +36,15 @@ const StoreQRCodesPage: React.FC = () => {
 
   // ✅ استخدام ألوان المتجر الديناميكية
   const dynamicColors = {
-    bg: theme.backgroundColor || '#F4F7F4',
-    card: theme.cardBgColor || '#FFFFFF',
-    surf: theme.surfaceColor || '#F1F5F2',
-    accent: theme.primaryColor || '#084835',
-    text: theme.textColor || '#10231B',
-    muted: theme.mutedColor || '#5F736A',
-    border: `rgba(8,72,53,0.15)`,
-    blue: '#2563EB',
-    purple: '#8B45B5',
+    bg: theme.backgroundColor || 'rgb(var(--c-bg))',
+    card: theme.cardBgColor || 'rgb(var(--c-card))',
+    surf: theme.surfaceColor || 'rgb(var(--c-surf))',
+    accent: theme.primaryColor || 'rgb(var(--c-accent))',
+    text: theme.textColor || 'rgb(var(--c-text))',
+    muted: theme.mutedColor || 'rgb(var(--c-muted))',
+    border: `rgba(var(--c-accent), 0.15)`,
+    blue: 'rgb(var(--c-blue))',
+    purple: 'rgb(var(--c-purple))',
   };
 
   // ✅ دالة للحصول على الرابط الصحيح مع subdomain (بدون process.env)
@@ -226,7 +227,7 @@ const StoreQRCodesPage: React.FC = () => {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 16, marginBottom: 32 }}>
           <div style={{ background: dynamicColors.card, border: `1px solid ${dynamicColors.border}`, borderRadius: 16, padding: 16 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <div style={{ width: 40, height: 40, background: 'rgba(37,99,235,0.15)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <div style={{ width: 40, height: 40, background: 'rgba(var(--c-blue), 0.15)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <IoStorefront style={{ color: staticColors.blue, fontSize: 20 }} />
               </div>
               <div style={{ flex: 1 }}>
@@ -239,7 +240,7 @@ const StoreQRCodesPage: React.FC = () => {
           </div>
           <div style={{ background: dynamicColors.card, border: `1px solid ${dynamicColors.border}`, borderRadius: 16, padding: 16 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <div style={{ width: 40, height: 40, background: `${dynamicColors.accent}20`, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <div style={{ width: 40, height: 40, background: tint(dynamicColors.accent, '20'), borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <IoCube style={{ color: dynamicColors.accent, fontSize: 20 }} />
               </div>
               <div>
@@ -250,7 +251,7 @@ const StoreQRCodesPage: React.FC = () => {
           </div>
           <div style={{ background: dynamicColors.card, border: `1px solid ${dynamicColors.border}`, borderRadius: 16, padding: 16 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <div style={{ width: 40, height: 40, background: 'rgba(139,69,181,0.12)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <div style={{ width: 40, height: 40, background: 'rgba(var(--c-purple), 0.12)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <IoCart style={{ color: staticColors.purple, fontSize: 20 }} />
               </div>
               <div>
@@ -262,7 +263,7 @@ const StoreQRCodesPage: React.FC = () => {
         </div>
 
         {/* نصائح */}
-        <div style={{ padding: 16, background: 'rgba(37,99,235,0.08)', borderRadius: 12, border: '1px solid rgba(37,99,235,0.2)' }}>
+        <div style={{ padding: 16, background: 'rgba(var(--c-blue), 0.08)', borderRadius: 12, border: '1px solid rgba(var(--c-blue), 0.2)' }}>
           <h3 style={{ color: staticColors.blue, fontWeight: 600, marginBottom: 8 }}>💡 نصائح لاستخدام QR في متجرك:</h3>
           <ul style={{ color: dynamicColors.muted, fontSize: 13, lineHeight: 2 }}>
             <li>• ضع QR المتجر في مكان واضح ليزوره العملاء مباشرة</li>

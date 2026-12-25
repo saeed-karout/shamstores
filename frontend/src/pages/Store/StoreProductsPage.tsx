@@ -31,13 +31,14 @@ import EnhanceImageButton from '@/components/ai/EnhanceImageButton';
 import { apiClient } from '@/services/api/client';
 import ProductDepositField, { DepositKind, depositPayload } from '@/components/store/ProductDepositField';
 import { waLink } from '../../utils/whatsapp';
+import { tint } from '@/utils/dashColors';
 
 // ✅ الألوان الثابتة فقط للعناصر التي لا تتغير (الأحمر، الأزرق، إلخ)
 const staticColors = {
-  red: '#D64545',
-  blue: '#2563EB',
-  yellow: '#B45309',
-  purple: '#8B45B5',
+  red: 'rgb(var(--c-red))',
+  blue: 'rgb(var(--c-blue))',
+  yellow: 'rgb(var(--c-yellow))',
+  purple: 'rgb(var(--c-purple))',
 };
 
 interface Product {
@@ -126,16 +127,16 @@ const StoreProductsPage: React.FC = () => {
   // ألوان اللوحة لا ألوان واجهة المتجر: كانت تُقرأ من `useTheme` فتتبدّل
   // الشاشة بثيم كلّ تاجر وتخرج عن بقيّة اللوحة
   const dynamicColors = {
-    bg: '#F4F7F4',
-    card: '#FFFFFF',
-    prim: '#E8EFEA',
-    surf: '#F1F5F2',
-    surfL: '#E2EBE5',
-    accent: '#084835',
-    acDk: '#06382A',
-    text: '#10231B',
-    muted: '#5F736A',
-    border: 'rgba(16,35,27,0.12)',
+    bg: 'rgb(var(--c-bg))',
+    card: 'rgb(var(--c-card))',
+    prim: 'rgb(var(--c-prim))',
+    surf: 'rgb(var(--c-surf))',
+    surfL: 'rgb(var(--c-surf-l))',
+    accent: 'rgb(var(--c-accent))',
+    acDk: 'rgb(var(--c-accent-dk))',
+    text: 'rgb(var(--c-text))',
+    muted: 'rgb(var(--c-muted))',
+    border: 'rgba(var(--c-text), 0.12)',
   };
 
   const [query, setQuery] = useState('');
@@ -597,10 +598,10 @@ const StoreProductsPage: React.FC = () => {
   };
 
   const getStockStatus = (stock: number) => {
-    if (stock <= 0) return { text: 'نفد من المخزون', bg: `${staticColors.red}20`, color: staticColors.red };
-    if (stock <= 5) return { text: 'مخزون منخفض', bg: `${staticColors.yellow}20`, color: staticColors.yellow };
-    if (stock <= 20) return { text: 'مخزون متوسط', bg: `${staticColors.blue}20`, color: staticColors.blue };
-    return { text: 'مخزون جيد', bg: `${dynamicColors.accent}20`, color: dynamicColors.accent };
+    if (stock <= 0) return { text: 'نفد من المخزون', bg: tint(staticColors.red, '20'), color: staticColors.red };
+    if (stock <= 5) return { text: 'مخزون منخفض', bg: tint(staticColors.yellow, '20'), color: staticColors.yellow };
+    if (stock <= 20) return { text: 'مخزون متوسط', bg: tint(staticColors.blue, '20'), color: staticColors.blue };
+    return { text: 'مخزون جيد', bg: tint(dynamicColors.accent, '20'), color: dynamicColors.accent };
   };
 
   const getCategoryName = (categoryId: string) => {

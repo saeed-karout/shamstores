@@ -10,23 +10,24 @@ import api from '../../services/api';
 import Loader from '../../components/common/Loader';
 import Modal from '../../components/common/Modal';
 import toast from 'react-hot-toast';
+import { tint } from '@/utils/dashColors';
 
 const C = {
-  bg: '#F4F7F4',
-  card: '#FFFFFF',
-  prim: '#E8EFEA',
-  surf: '#F1F5F2',
-  surfL: '#E2EBE5',
-  accent: '#084835',
-  acDk: '#06382A',
-  text: '#10231B',
-  muted: '#5F736A',
-  border: 'rgba(8,72,53,0.15)',
-  red: '#D64545',
-  blue: '#2563EB',
-  yellow: '#B45309',
-  purple: '#8B45B5',
-  orange: '#C2410C',
+  bg: 'rgb(var(--c-bg))',
+  card: 'rgb(var(--c-card))',
+  prim: 'rgb(var(--c-prim))',
+  surf: 'rgb(var(--c-surf))',
+  surfL: 'rgb(var(--c-surf-l))',
+  accent: 'rgb(var(--c-accent))',
+  acDk: 'rgb(var(--c-accent-dk))',
+  text: 'rgb(var(--c-text))',
+  muted: 'rgb(var(--c-muted))',
+  border: 'rgba(var(--c-accent), 0.15)',
+  red: 'rgb(var(--c-red))',
+  blue: 'rgb(var(--c-blue))',
+  yellow: 'rgb(var(--c-yellow))',
+  purple: 'rgb(var(--c-purple))',
+  orange: 'rgb(var(--c-orange))',
 };
 
 interface Branch {
@@ -244,7 +245,7 @@ const AdminBranches: React.FC = () => {
             onClick={fetchBranches}
             style={{
               padding: '8px 14px',
-              background: `${C.accent}15`,
+              background: tint(C.accent, '15'),
               border: `1px solid ${C.accent}`,
               borderRadius: 10,
               color: C.accent,
@@ -264,7 +265,7 @@ const AdminBranches: React.FC = () => {
       <div style={{ display: 'flex', gap: 16, marginBottom: 24, flexWrap: 'wrap' }}>
         <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, padding: '12px 20px', flex: 1 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div style={{ background: `${C.accent}20`, padding: 8, borderRadius: 10 }}>
+            <div style={{ background: tint(C.accent, '20'), padding: 8, borderRadius: 10 }}>
               <IoStorefront size={20} color={C.accent} />
             </div>
             <div>
@@ -275,7 +276,7 @@ const AdminBranches: React.FC = () => {
         </div>
         <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, padding: '12px 20px', flex: 1 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div style={{ background: `${C.accent}20`, padding: 8, borderRadius: 10 }}>
+            <div style={{ background: tint(C.accent, '20'), padding: 8, borderRadius: 10 }}>
               <IoCheckmark size={20} color={C.accent} />
             </div>
             <div>
@@ -286,7 +287,7 @@ const AdminBranches: React.FC = () => {
         </div>
         <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, padding: '12px 20px', flex: 1 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div style={{ background: `${C.red}20`, padding: 8, borderRadius: 10 }}>
+            <div style={{ background: tint(C.red, '20'), padding: 8, borderRadius: 10 }}>
               <IoClose size={20} color={C.red} />
             </div>
             <div>
@@ -328,7 +329,7 @@ const AdminBranches: React.FC = () => {
                   <tr
                     key={branch.id}
                     style={{ transition: 'background 0.15s' }}
-                    onMouseEnter={e => (e.currentTarget.style.background = 'rgba(8,72,53,0.04)')}
+                    onMouseEnter={e => (e.currentTarget.style.background = 'rgba(var(--c-accent), 0.04)')}
                     onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
                   >
                     <td style={{ ...tdStyle, color: C.muted, width: 40 }}>{index + 1}</td>
@@ -348,7 +349,7 @@ const AdminBranches: React.FC = () => {
                     <td style={tdStyle}>
                       <span style={{
                         padding: '3px 10px', borderRadius: 99, fontSize: 11, fontWeight: 600,
-                        background: `${C.blue}20`, color: C.blue,
+                        background: tint(C.blue, '20'), color: C.blue,
                       }}>
                         {branch.plan?.name || 'free'} {branch.plan?.price ? `(⁦$${branch.plan.price}⁩)` : ''}
                       </span>
@@ -379,7 +380,7 @@ const AdminBranches: React.FC = () => {
                         style={{
                           padding: '3px 12px', borderRadius: 99, fontSize: 11, fontWeight: 600,
                           border: 'none', cursor: 'pointer',
-                          background: branch.isActive ? `${C.accent}20` : `${C.red}20`,
+                          background: branch.isActive ? tint(C.accent, '20') : tint(C.red, '20'),
                           color: branch.isActive ? C.accent : C.red,
                         }}
                       >
@@ -399,7 +400,7 @@ const AdminBranches: React.FC = () => {
                           title="عرض التفاصيل"
                           style={{
                             padding: 6, borderRadius: 8, border: 'none', cursor: 'pointer',
-                            background: `${C.accent}15`, color: C.accent,
+                            background: tint(C.accent, '15'), color: C.accent,
                             display: 'flex', alignItems: 'center',
                           }}
                         >
@@ -410,7 +411,7 @@ const AdminBranches: React.FC = () => {
                           title="إدارة الفرع"
                           style={{
                             padding: 6, borderRadius: 8, border: 'none', cursor: 'pointer',
-                            background: `${C.blue}15`, color: C.blue,
+                            background: tint(C.blue, '15'), color: C.blue,
                             display: 'flex', alignItems: 'center',
                           }}
                         >
@@ -421,7 +422,7 @@ const AdminBranches: React.FC = () => {
                           title="حذف"
                           style={{
                             padding: 6, borderRadius: 8, border: 'none', cursor: 'pointer',
-                            background: `${C.red}15`, color: C.red,
+                            background: tint(C.red, '15'), color: C.red,
                             display: 'flex', alignItems: 'center',
                           }}
                         >
@@ -449,7 +450,7 @@ const AdminBranches: React.FC = () => {
             <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap', marginBottom: 24, paddingBottom: 20, borderBottom: `1px solid ${C.border}` }}>
               <div style={{ flex: 1 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
-                  <div style={{ background: `${C.accent}20`, padding: 12, borderRadius: 50 }}>
+                  <div style={{ background: tint(C.accent, '20'), padding: 12, borderRadius: 50 }}>
                     <IoStorefront size={24} color={C.accent} />
                   </div>
                   <div>

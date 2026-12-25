@@ -11,9 +11,9 @@ import toast from 'react-hot-toast';
 import { useCurrentPlan } from '../../hooks/stores/useCurrentPlan';
 
 const C = {
-  bg: '#F4F7F4', card: '#FFFFFF', surf: '#F1F5F2', accent: '#084835',
-  text: '#10231B', muted: '#5F736A', border: 'rgba(8,72,53,0.15)',
-  red: '#D64545', blue: '#2563EB', purple: '#8B45B5',
+  bg: 'rgb(var(--c-bg))', card: 'rgb(var(--c-card))', surf: 'rgb(var(--c-surf))', accent: 'rgb(var(--c-accent))',
+  text: 'rgb(var(--c-text))', muted: 'rgb(var(--c-muted))', border: 'rgba(var(--c-accent), 0.15)',
+  red: 'rgb(var(--c-red))', blue: 'rgb(var(--c-blue))', purple: 'rgb(var(--c-purple))',
 };
 
 interface StaffMember {
@@ -246,7 +246,7 @@ const StoreStaffPage: React.FC = () => {
                 {staff.map(member => (
                   <tr
                     key={member.id}
-                    onMouseEnter={e => (e.currentTarget.style.background = 'rgba(8,72,53,0.04)')}
+                    onMouseEnter={e => (e.currentTarget.style.background = 'rgba(var(--c-accent), 0.04)')}
                     onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
                     style={{ borderBottom: '1px solid ' + C.border }}
                   >
@@ -265,8 +265,8 @@ const StoreStaffPage: React.FC = () => {
                         style={{
                           padding: '4px 12px', borderRadius: 20, fontSize: 12, border: 'none', cursor: 'pointer', fontFamily: 'Cairo, sans-serif', fontWeight: 600,
                           ...(member.isActive
-                            ? { background: 'rgba(8,72,53,0.12)', color: C.accent }
-                            : { background: 'rgba(214,69,69,0.12)', color: C.red })
+                            ? { background: 'rgba(var(--c-accent), 0.12)', color: C.accent }
+                            : { background: 'rgba(var(--c-red), 0.12)', color: C.red })
                         }}
                       >
                         {member.isActive ? 'نشط' : 'غير نشط'}
@@ -428,7 +428,7 @@ const StoreStaffPage: React.FC = () => {
 
           <div>
             <h3 style={{ color: C.text, fontWeight: 600, marginBottom: 8, display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span style={{ width: 8, height: 8, background: '#B7791F', borderRadius: '50%', display: 'inline-block' }}></span>
+              <span style={{ width: 8, height: 8, background: 'rgb(var(--c-yellow))', borderRadius: '50%', display: 'inline-block' }}></span>
               المخزون
             </h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingRight: 16 }}>

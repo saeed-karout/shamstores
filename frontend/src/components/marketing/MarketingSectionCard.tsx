@@ -71,7 +71,7 @@ const MarketingSectionCard: React.FC<Props> = ({
           <div className="flex items-center gap-2">
             <button
               onClick={() => onToggleActive(section.id, section.isActive)}
-              className="p-1.5 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-100"
+              className="p-1.5 text-gray-500 hover:text-gray-600 rounded-lg hover:bg-gray-100"
               title={section.isActive ? 'تعطيل' : 'تفعيل'}
             >
               {section.isActive ? (
@@ -130,7 +130,7 @@ const MarketingSectionCard: React.FC<Props> = ({
           <div className="mb-3 text-sm text-gray-600">
             {section.description && <p>{section.description}</p>}
             {section.descriptionEn && (
-              <p className="text-gray-400 text-xs mt-1">{section.descriptionEn}</p>
+              <p className="text-gray-500 text-xs mt-1">{section.descriptionEn}</p>
             )}
           </div>
         )}
@@ -159,7 +159,7 @@ const MarketingSectionCard: React.FC<Props> = ({
         )}
 
         {/* Sort order */}
-        <div className="mt-2 text-xs text-gray-400">
+        <div className="mt-2 text-xs text-gray-500">
           ترتيب العرض: {section.sortOrder}
         </div>
       </div>

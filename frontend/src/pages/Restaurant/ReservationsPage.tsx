@@ -13,8 +13,8 @@ import { useRestaurant } from '@/hooks/useRestaurant';
 import { waLink } from '../../utils/whatsapp';
 
 const C = {
-  bg: '#F4F7F4', card: '#FFFFFF', surf: '#F1F5F2', accent: '#084835', text: '#10231B',
-  muted: '#5F736A', border: 'rgba(8,72,53,0.15)', red: '#D64545', yellow: '#B45309', blue: '#2563EB'
+  bg: 'rgb(var(--c-bg))', card: 'rgb(var(--c-card))', surf: 'rgb(var(--c-surf))', accent: 'rgb(var(--c-accent))', text: 'rgb(var(--c-text))',
+  muted: 'rgb(var(--c-muted))', border: 'rgba(var(--c-accent), 0.15)', red: 'rgb(var(--c-red))', yellow: 'rgb(var(--c-yellow))', blue: 'rgb(var(--c-blue))'
 };
 
 interface Settings { enabled: boolean; maxPartySize: number; minNoticeHours: number; maxDaysAhead: number; note: string }
@@ -112,14 +112,14 @@ const ReservationsPage: React.FC = () => {
     background: C.surf, color: C.text, fontSize: 14, fontFamily: 'inherit', boxSizing: 'border-box'
   };
   const label: React.CSSProperties = { display: 'block', color: C.muted, fontSize: 12.5, fontWeight: 600, marginBottom: 6 };
-  const btn = (bg: string, fg = '#fff'): React.CSSProperties => ({
+  const btn = (bg: string, fg = 'rgb(var(--c-card))'): React.CSSProperties => ({
     display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 36, padding: '0 12px', borderRadius: 10,
     border: 'none', background: bg, color: fg, fontWeight: 700, fontSize: 13, fontFamily: 'inherit', cursor: 'pointer',
     textDecoration: 'none'
   });
 
   return (
-    <div dir="rtl" style={{ display: 'grid', gap: 16, maxWidth: 860 }}>
+    <div dir="rtl" className="ss-page" style={{ display: 'grid', gap: 16, maxWidth: 900 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <IoCalendarOutline size={24} style={{ color: C.accent }} />
         <h1 style={{ margin: 0, fontSize: 20, fontWeight: 800, color: C.text }}>حجوزات الطاولات</h1>
@@ -167,7 +167,7 @@ const ReservationsPage: React.FC = () => {
       <div style={{ display: 'flex', gap: 8 }}>
         {(['upcoming', 'past'] as const).map((s) => (
           <button key={s} type="button" onClick={() => setScope(s)}
-            style={btn(scope === s ? C.accent : C.surf, scope === s ? '#fff' : C.text)}>
+            style={btn(scope === s ? C.accent : C.surf, scope === s ? 'rgb(var(--c-card))' : C.text)}>
             {s === 'upcoming' ? 'القادمة' : 'السابقة'}
           </button>
         ))}

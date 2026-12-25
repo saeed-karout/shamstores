@@ -41,9 +41,9 @@ import MarketingSectionForm from '../../components/marketing/MarketingSectionFor
 import Loader from '../../components/common/Loader';
 
 const C = {
-  bg: '#F4F7F4', card: '#FFFFFF', surf: '#F1F5F2', accent: '#084835',
-  text: '#10231B', muted: '#5F736A', border: 'rgba(8,72,53,0.15)',
-  red: '#D64545', blue: '#2563EB', purple: '#8B45B5',
+  bg: 'rgb(var(--c-bg))', card: 'rgb(var(--c-card))', surf: 'rgb(var(--c-surf))', accent: 'rgb(var(--c-accent))',
+  text: 'rgb(var(--c-text))', muted: 'rgb(var(--c-muted))', border: 'rgba(var(--c-accent), 0.15)',
+  red: 'rgb(var(--c-red))', blue: 'rgb(var(--c-blue))', purple: 'rgb(var(--c-purple))',
 };
 
 const sectionTypeNames: Record<MarketingSectionType, { title: string; icon: JSX.Element; description: string }> = {
@@ -238,8 +238,8 @@ const AdminBusinessMarketing: React.FC = () => {
         {/* Admin Info Banner */}
         <div style={{
           marginBottom: 24, padding: 16,
-          background: 'rgba(37,99,235,0.08)',
-          border: '1px solid rgba(37,99,235,0.2)',
+          background: 'rgba(var(--c-blue), 0.08)',
+          border: '1px solid rgba(var(--c-blue), 0.2)',
           borderRadius: 12, display: 'flex', alignItems: 'flex-start', gap: 12
         }}>
           <IoMegaphone style={{ width: 20, height: 20, color: C.blue, flexShrink: 0, marginTop: 2 }} />
@@ -283,9 +283,9 @@ const AdminBusinessMarketing: React.FC = () => {
                               padding: '8px 16px', borderRadius: 10, cursor: 'move',
                               border: `2px solid ${snapshot.isDragging ? C.accent : (isAdminOnly ? C.purple : C.border)}`,
                               background: snapshot.isDragging
-                                ? 'rgba(8,72,53,0.08)'
+                                ? 'rgba(var(--c-accent), 0.08)'
                                 : isAdminOnly
-                                ? 'rgba(139,69,181,0.08)'
+                                ? 'rgba(var(--c-purple), 0.08)'
                                 : C.surf,
                               color: C.text,
                               ...provided.draggableProps.style,
@@ -295,7 +295,7 @@ const AdminBusinessMarketing: React.FC = () => {
                             <span style={{ fontWeight: 600, fontSize: 14 }}>{info.title}</span>
                             {isAdminOnly && (
                               <span style={{
-                                fontSize: 11, background: 'rgba(139,69,181,0.2)',
+                                fontSize: 11, background: 'rgba(var(--c-purple), 0.2)',
                                 color: C.purple, padding: '2px 8px', borderRadius: 999
                               }}>
                                 للمدير فقط

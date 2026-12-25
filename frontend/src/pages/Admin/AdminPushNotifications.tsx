@@ -17,19 +17,20 @@ import {
 } from 'react-icons/io5';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
+import { tint } from '@/utils/dashColors';
 
 const C = {
-  bg: '#F4F7F4',
-  card: '#FFFFFF',
-  surf: '#F1F5F2',
-  accent: '#084835',
-  text: '#10231B',
-  muted: '#5F736A',
-  border: 'rgba(8,72,53,0.15)',
-  red: '#D64545',
-  blue: '#2563EB',
-  yellow: '#B45309',
-  green: '#15803D',
+  bg: 'rgb(var(--c-bg))',
+  card: 'rgb(var(--c-card))',
+  surf: 'rgb(var(--c-surf))',
+  accent: 'rgb(var(--c-accent))',
+  text: 'rgb(var(--c-text))',
+  muted: 'rgb(var(--c-muted))',
+  border: 'rgba(var(--c-accent), 0.15)',
+  red: 'rgb(var(--c-red))',
+  blue: 'rgb(var(--c-blue))',
+  yellow: 'rgb(var(--c-yellow))',
+  green: 'rgb(var(--c-green))',
 };
 
 const MAX_TITLE = 65;
@@ -199,7 +200,7 @@ const AdminPushNotifications: React.FC = () => {
 
         <header style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
           <div style={{
-            width: 44, height: 44, borderRadius: 14, background: `${C.accent}22`,
+            width: 44, height: 44, borderRadius: 14, background: tint(C.accent, '22'),
             display: 'grid', placeItems: 'center',
           }}>
             <IoNotifications size={22} color={C.accent} />
@@ -215,7 +216,7 @@ const AdminPushNotifications: React.FC = () => {
         {/* أخطر من الغياب: كل شيء يبدو مضبوطاً ولا يصل شيء */}
         {stats?.credentialMismatch && (
           <div style={{
-            background: `${C.red}18`, border: `1px solid ${C.red}55`, borderRadius: 14,
+            background: tint(C.red, '18'), border: `1px solid ${tint(C.red, '55')}`, borderRadius: 14,
             padding: 14, margin: '16px 0', display: 'flex', gap: 10, alignItems: 'flex-start',
           }}>
             <IoWarningOutline size={20} color={C.red} style={{ flexShrink: 0, marginTop: 2 }} />
@@ -233,7 +234,7 @@ const AdminPushNotifications: React.FC = () => {
 
         {stats && !stats.firebaseConfigured && (
           <div style={{
-            background: `${C.red}18`, border: `1px solid ${C.red}55`, borderRadius: 14,
+            background: tint(C.red, '18'), border: `1px solid ${tint(C.red, '55')}`, borderRadius: 14,
             padding: 14, margin: '16px 0', display: 'flex', gap: 10, alignItems: 'flex-start',
           }}>
             <IoWarningOutline size={20} color={C.red} style={{ flexShrink: 0, marginTop: 2 }} />
@@ -264,7 +265,7 @@ const AdminPushNotifications: React.FC = () => {
                     style={{
                       display: 'flex', alignItems: 'center', gap: 12, textAlign: 'right',
                       padding: '12px 14px', borderRadius: 12, cursor: 'pointer',
-                      background: active ? `${C.accent}18` : C.surf,
+                      background: active ? tint(C.accent, '18') : C.surf,
                       border: `1px solid ${active ? C.accent : 'transparent'}`,
                       color: C.text,
                     }}
@@ -346,7 +347,7 @@ const AdminPushNotifications: React.FC = () => {
                 style={{
                   width: '100%', marginTop: 18, padding: '13px', borderRadius: 14,
                   background: canSend ? C.accent : C.surf,
-                  color: canSend ? '#FFFFFF' : C.muted,
+                  color: canSend ? 'rgb(var(--c-on-accent))' : C.muted,
                   border: 'none', fontWeight: 900, fontSize: 14,
                   cursor: canSend ? 'pointer' : 'not-allowed',
                   display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
@@ -358,7 +359,7 @@ const AdminPushNotifications: React.FC = () => {
             ) : (
               <div style={{
                 marginTop: 18, padding: 14, borderRadius: 14,
-                background: `${C.yellow}14`, border: `1px solid ${C.yellow}55`,
+                background: tint(C.yellow, '14'), border: `1px solid ${tint(C.yellow, '55')}`,
               }}>
                 <p style={{ margin: '0 0 12px', fontSize: 13, lineHeight: 1.8 }}>
                   سيصل هذا الإشعار إلى <b style={{ color: C.yellow }}>{stats?.total ?? 0}</b> سائقاً
@@ -370,7 +371,7 @@ const AdminPushNotifications: React.FC = () => {
                     disabled={sending}
                     style={{
                       flex: 1, padding: '11px', borderRadius: 12, background: C.accent,
-                      color: '#FFFFFF', border: 'none', fontWeight: 900, fontSize: 13.5,
+                      color: 'rgb(var(--c-on-accent))', border: 'none', fontWeight: 900, fontSize: 13.5,
                       cursor: sending ? 'wait' : 'pointer',
                     }}
                   >
@@ -408,7 +409,7 @@ const AdminPushNotifications: React.FC = () => {
                   width: 30, height: 30, borderRadius: 8, background: C.accent,
                   display: 'grid', placeItems: 'center', flexShrink: 0,
                 }}>
-                  <IoNotifications size={15} color="#FFFFFF" />
+                  <IoNotifications size={15} color="rgb(var(--c-on-accent))" />
                 </div>
                 <div style={{ minWidth: 0 }}>
                   <div style={{ fontSize: 11, color: '#8E8E93', marginBottom: 2 }}>شام ستورز • الآن</div>
@@ -522,7 +523,7 @@ const AdminPushNotifications: React.FC = () => {
 
 const Stat: React.FC<{ label: string; value: number; color: string }> = ({ label, value, color }) => (
   <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
-    <span style={{ fontSize: 12.5, color: '#5F736A' }}>{label}</span>
+    <span style={{ fontSize: 12.5, color: 'rgb(var(--c-muted))' }}>{label}</span>
     <span style={{ fontSize: 19, fontWeight: 900, color }}>{value}</span>
   </div>
 );

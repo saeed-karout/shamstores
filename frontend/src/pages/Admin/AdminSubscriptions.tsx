@@ -7,19 +7,20 @@ import CancelSubscriptionDialog, { CancelTarget } from '@/components/admin/Cance
 import Loader from '../../components/common/Loader';
 import Button from '../../components/common/Button';
 import toast from 'react-hot-toast';
+import { tint } from '@/utils/dashColors';
 
 const C = {
-  bg: '#F4F7F4',
-  card: '#FFFFFF',
-  surf: '#F1F5F2',
-  accent: '#084835',
-  text: '#10231B',
-  muted: '#5F736A',
-  border: 'rgba(8,72,53,0.15)',
-  red: '#D64545',
-  blue: '#2563EB',
-  purple: '#8B45B5',
-  yellow: '#B7791F',
+  bg: 'rgb(var(--c-bg))',
+  card: 'rgb(var(--c-card))',
+  surf: 'rgb(var(--c-surf))',
+  accent: 'rgb(var(--c-accent))',
+  text: 'rgb(var(--c-text))',
+  muted: 'rgb(var(--c-muted))',
+  border: 'rgba(var(--c-accent), 0.15)',
+  red: 'rgb(var(--c-red))',
+  blue: 'rgb(var(--c-blue))',
+  purple: 'rgb(var(--c-purple))',
+  yellow: 'rgb(var(--c-yellow))',
 };
 
 const AdminSubscriptions: React.FC = () => {
@@ -66,11 +67,11 @@ const AdminSubscriptions: React.FC = () => {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'active':
-        return <span style={{ background: `${C.accent}20`, color: C.accent, padding: '3px 10px', borderRadius: 20, fontSize: 11 }}>✅ نشط</span>;
+        return <span style={{ background: tint(C.accent, '20'), color: C.accent, padding: '3px 10px', borderRadius: 20, fontSize: 11 }}>✅ نشط</span>;
       case 'expired':
-        return <span style={{ background: `${C.red}20`, color: C.red, padding: '3px 10px', borderRadius: 20, fontSize: 11 }}>⏰ منتهي</span>;
+        return <span style={{ background: tint(C.red, '20'), color: C.red, padding: '3px 10px', borderRadius: 20, fontSize: 11 }}>⏰ منتهي</span>;
       case 'cancelled':
-        return <span style={{ background: `${C.muted}20`, color: C.muted, padding: '3px 10px', borderRadius: 20, fontSize: 11 }}>❌ ملغي</span>;
+        return <span style={{ background: tint(C.muted, '20'), color: C.muted, padding: '3px 10px', borderRadius: 20, fontSize: 11 }}>❌ ملغي</span>;
       default:
         return <span style={{ color: C.muted }}>{status}</span>;
     }
@@ -110,7 +111,7 @@ const AdminSubscriptions: React.FC = () => {
       <div style={{ display: 'flex', gap: 16, marginBottom: 24, flexWrap: 'wrap' }}>
         <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, padding: '12px 20px', flex: 1 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div style={{ background: `${C.accent}20`, padding: 8, borderRadius: 10 }}>
+            <div style={{ background: tint(C.accent, '20'), padding: 8, borderRadius: 10 }}>
               <IoCheckmarkCircle size={20} color={C.accent} />
             </div>
             <div>
@@ -121,7 +122,7 @@ const AdminSubscriptions: React.FC = () => {
         </div>
         <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, padding: '12px 20px', flex: 1 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div style={{ background: `${C.yellow}20`, padding: 8, borderRadius: 10 }}>
+            <div style={{ background: tint(C.yellow, '20'), padding: 8, borderRadius: 10 }}>
               <IoTime size={20} color={C.yellow} />
             </div>
             <div>
@@ -132,7 +133,7 @@ const AdminSubscriptions: React.FC = () => {
         </div>
         <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, padding: '12px 20px', flex: 1 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div style={{ background: `${C.red}20`, padding: 8, borderRadius: 10 }}>
+            <div style={{ background: tint(C.red, '20'), padding: 8, borderRadius: 10 }}>
               <IoCloseCircle size={20} color={C.red} />
             </div>
             <div>
@@ -289,7 +290,7 @@ const AdminSubscriptions: React.FC = () => {
                             })}
                             style={{
                               padding: '6px 13px', borderRadius: 9, minHeight: 34,
-                              border: `1px solid ${C.red}55`, background: `${C.red}15`,
+                              border: `1px solid ${tint(C.red, '55')}`, background: tint(C.red, '15'),
                               color: C.red, fontSize: 12, fontWeight: 700,
                               cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap'
                             }}

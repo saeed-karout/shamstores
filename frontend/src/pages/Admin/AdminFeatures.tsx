@@ -16,9 +16,9 @@ import toast from 'react-hot-toast';
 import FeatureRequestsPanel from '@/components/admin/FeatureRequestsPanel';
 
 const C = {
-  bg: '#F4F7F4', card: '#FFFFFF', surf: '#F1F5F2', accent: '#084835',
-  text: '#10231B', muted: '#5F736A', border: 'rgba(8,72,53,0.15)',
-  red: '#D64545', blue: '#2563EB', purple: '#8B45B5', orange: '#C2410C',
+  bg: 'rgb(var(--c-bg))', card: 'rgb(var(--c-card))', surf: 'rgb(var(--c-surf))', accent: 'rgb(var(--c-accent))',
+  text: 'rgb(var(--c-text))', muted: 'rgb(var(--c-muted))', border: 'rgba(var(--c-accent), 0.15)',
+  red: 'rgb(var(--c-red))', blue: 'rgb(var(--c-blue))', purple: 'rgb(var(--c-purple))', orange: 'rgb(var(--c-orange))',
 };
 
 // ✅ تعريف أنواع FeatureGroup و FeatureCategory
@@ -279,12 +279,12 @@ const AdminFeatures: React.FC = () => {
 
   const getGroupBadge = (group: FeatureGroup) => {
     const colors: Record<FeatureGroup, { bg: string; color: string }> = {
-      basic: { bg: 'rgba(156,163,175,0.12)', color: '#9CA3AF' },
+      basic: { bg: 'rgba(156,163,175,0.12)', color: 'rgb(var(--c-faint))' },
       marketing: { bg: 'rgba(244,114,182,0.12)', color: '#F472B6' },
-      advanced: { bg: 'rgba(139,69,181,0.12)', color: '#8B45B5' },
-      payment: { bg: 'rgba(8,72,53,0.12)', color: '#084835' },
-      delivery: { bg: 'rgba(194,65,12,0.12)', color: '#C2410C' },
-      analytics: { bg: 'rgba(37,99,235,0.12)', color: '#2563EB' },
+      advanced: { bg: 'rgba(var(--c-purple), 0.12)', color: 'rgb(var(--c-purple))' },
+      payment: { bg: 'rgba(var(--c-accent), 0.12)', color: 'rgb(var(--c-accent))' },
+      delivery: { bg: 'rgba(var(--c-orange), 0.12)', color: 'rgb(var(--c-orange))' },
+      analytics: { bg: 'rgba(var(--c-blue), 0.12)', color: 'rgb(var(--c-blue))' },
       integration: { bg: 'rgba(99,102,241,0.12)', color: '#6366F1' },
     };
 
@@ -298,7 +298,7 @@ const AdminFeatures: React.FC = () => {
       integration: 'تكامل'
     };
 
-    const style = colors[group] || { bg: 'rgba(156,163,175,0.12)', color: '#9CA3AF' };
+    const style = colors[group] || { bg: 'rgba(156,163,175,0.12)', color: 'rgb(var(--c-faint))' };
 
     return (
       <span style={{ padding: '2px 10px', fontSize: 12, borderRadius: 999, background: style.bg, color: style.color }}>
@@ -431,7 +431,7 @@ const AdminFeatures: React.FC = () => {
                 {filteredFeatures.map((feature) => (
                   <tr
                     key={feature.id}
-                    onMouseEnter={e => (e.currentTarget.style.background = 'rgba(8,72,53,0.04)')}
+                    onMouseEnter={e => (e.currentTarget.style.background = 'rgba(var(--c-accent), 0.04)')}
                     onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
                     style={{ borderBottom: '1px solid ' + C.border }}
                   >
@@ -478,7 +478,7 @@ const AdminFeatures: React.FC = () => {
                       <button
                         onClick={() => handleToggleStatus(feature)}
                         style={{
-                          background: feature.isActive ? 'rgba(8,72,53,0.12)' : 'rgba(214,69,69,0.12)',
+                          background: feature.isActive ? 'rgba(var(--c-accent), 0.12)' : 'rgba(var(--c-red), 0.12)',
                           border: 'none',
                           borderRadius: 6,
                           padding: '4px 8px',

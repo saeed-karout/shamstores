@@ -10,7 +10,7 @@ import { AuthRequest } from '../types';
 import prisma from '../services/prisma';
 import { changeOrderStatus, respondStockConflict } from '../services/orderStatus.service';
 import { auditChanges } from '../services/audit.service';
-import { getPeriodOrderStats, isStatsPeriod } from '../services/orderStats.service';
+import { getPeriodOrderStats, getTopMenuItems, isStatsPeriod } from '../services/orderStats.service';
 import { isPaymentMethodAllowed } from '../services/payment.service';
 import { verifyToken } from '../config/auth';
 import { emitOrderRealtimeEvent, RealtimeOrderPayload } from '../realtime/socket';
@@ -1173,6 +1173,22 @@ export const getOrderStats = async (req: AuthRequest, res: Response): Promise<vo
   } catch (error) {
     console.error('Error getting order stats:', error);
     res.status(500).json({ success: false, error: 'حدث خطأ في جلب الإحصائيات' });
+  }
+};
+
+/** الأصناف الأكثر طلباً — لصفحة إحصائيات المطعم */
+export const getTopItems = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const business = await getBusinessId(req);
+    if (business?.type !== 'restaurant') {
+      res.status(400).json({ success: false, error: 'هذه الإحصائية للمطاعم' });
+      return;
+    }
+    const period = isStatsPeriod(req.query.period) ? req.query.period : 'week';
+    res.json({ success: true, data: await getTopMenuItems(business.id, period) });
+  } catch (error) {
+    console.error('Error getting top items:', error);
+    res.status(500).json({ success: false, error: 'حدث خطأ في جلب الأصناف الأكثر طلباً' });
   }
 };
 

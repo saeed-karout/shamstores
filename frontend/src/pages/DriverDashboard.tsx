@@ -17,7 +17,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 
 const C = {
   bg: '#082E24', card: '#112E23', surf: '#0F3D31', accent: '#C8E235',
-  text: '#E8F5E9', muted: '#9DC4AC', border: 'rgba(200,226,53,0.15)',
+  text: '#E8F5E9', muted: '#9DC4AC', border: 'rgba(var(--c-accent), 0.15)',
   red: '#FF6B6B', blue: '#60A5FA', purple: '#A78BFA', orange: '#FB923C',
 };
 
@@ -266,7 +266,7 @@ const DriverDashboard: React.FC = () => {
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <button
                 onClick={() => setShowMenu(!showMenu)}
-                style={{ padding: 8, borderRadius: 8, background: 'rgba(200,226,53,0.1)', border: 'none', cursor: 'pointer', color: C.text }}
+                style={{ padding: 8, borderRadius: 8, background: 'rgba(var(--c-accent), 0.1)', border: 'none', cursor: 'pointer', color: C.text }}
               >
                 <IoMenu size={24} />
               </button>
@@ -280,7 +280,7 @@ const DriverDashboard: React.FC = () => {
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               {currentLocation && (
-                <div style={{ background: 'rgba(200,226,53,0.1)', borderRadius: 8, padding: '4px 12px', fontSize: 13, display: 'flex', alignItems: 'center', gap: 4 }}>
+                <div style={{ background: 'rgba(var(--c-accent), 0.1)', borderRadius: 8, padding: '4px 12px', fontSize: 13, display: 'flex', alignItems: 'center', gap: 4 }}>
                   <div style={{ width: 8, height: 8, background: C.accent, borderRadius: '50%', animation: 'pulse 1.5s infinite' }}></div>
                   <span>متصل</span>
                 </div>
@@ -288,7 +288,7 @@ const DriverDashboard: React.FC = () => {
               <button
                 onClick={() => { setRefreshing(true); fetchOrders(); }}
                 disabled={refreshing}
-                style={{ background: 'rgba(200,226,53,0.1)', border: 'none', padding: 8, borderRadius: 8, cursor: 'pointer', color: C.text }}
+                style={{ background: 'rgba(var(--c-accent), 0.1)', border: 'none', padding: 8, borderRadius: 8, cursor: 'pointer', color: C.text }}
               >
                 <IoRefresh size={20} style={refreshing ? { animation: 'spin 1s linear infinite' } : {}} />
               </button>
@@ -304,15 +304,15 @@ const DriverDashboard: React.FC = () => {
 
           {/* إحصائيات سريعة */}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12, marginTop: 24 }}>
-            <div style={{ background: 'rgba(200,226,53,0.08)', borderRadius: 12, padding: 8, textAlign: 'center' }}>
+            <div style={{ background: 'rgba(var(--c-accent), 0.08)', borderRadius: 12, padding: 8, textAlign: 'center' }}>
               <div style={{ fontSize: 24, fontWeight: 700, color: C.accent }}>{activeOrders.length}</div>
               <div style={{ fontSize: 11, color: C.muted }}>طلبات نشطة</div>
             </div>
-            <div style={{ background: 'rgba(200,226,53,0.08)', borderRadius: 12, padding: 8, textAlign: 'center' }}>
+            <div style={{ background: 'rgba(var(--c-accent), 0.08)', borderRadius: 12, padding: 8, textAlign: 'center' }}>
               <div style={{ fontSize: 24, fontWeight: 700, color: C.accent }}>{completedOrders.length}</div>
               <div style={{ fontSize: 11, color: C.muted }}>مكتملة اليوم</div>
             </div>
-            <div style={{ background: 'rgba(200,226,53,0.08)', borderRadius: 12, padding: 8, textAlign: 'center' }}>
+            <div style={{ background: 'rgba(var(--c-accent), 0.08)', borderRadius: 12, padding: 8, textAlign: 'center' }}>
               <div style={{ fontSize: 24, fontWeight: 700, color: C.accent }}>{orders.length}</div>
               <div style={{ fontSize: 11, color: C.muted }}>جميع الطلبات</div>
             </div>
@@ -406,9 +406,9 @@ const DriverDashboard: React.FC = () => {
                       <div style={{
                         padding: 16,
                         background: order.status === 'ready'
-                          ? 'rgba(200,226,53,0.12)'
+                          ? 'rgba(var(--c-accent), 0.12)'
                           : order.status === 'delivering'
-                          ? 'rgba(96,165,250,0.12)'
+                          ? 'rgba(var(--c-blue), 0.12)'
                           : 'rgba(157,196,172,0.12)',
                         borderBottom: `1px solid ${C.border}`
                       }}>
@@ -421,9 +421,9 @@ const DriverDashboard: React.FC = () => {
                                 padding: '2px 8px',
                                 borderRadius: 20,
                                 background: order.status === 'ready'
-                                  ? 'rgba(200,226,53,0.15)'
+                                  ? 'rgba(var(--c-accent), 0.15)'
                                   : order.status === 'delivering'
-                                  ? 'rgba(96,165,250,0.15)'
+                                  ? 'rgba(var(--c-blue), 0.15)'
                                   : 'rgba(157,196,172,0.15)',
                                 color: order.status === 'ready'
                                   ? C.accent
@@ -444,7 +444,7 @@ const DriverDashboard: React.FC = () => {
 
                       <div style={{ padding: 16 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-                          <div style={{ width: 40, height: 40, background: 'rgba(96,165,250,0.15)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                          <div style={{ width: 40, height: 40, background: 'rgba(var(--c-blue), 0.15)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                             <IoPerson style={{ color: C.blue }} />
                           </div>
                           <div>
@@ -460,7 +460,7 @@ const DriverDashboard: React.FC = () => {
                               fontSize: 11,
                               padding: '2px 8px',
                               borderRadius: 20,
-                              background: order.isPaid ? 'rgba(200,226,53,0.15)' : 'rgba(251,146,60,0.15)',
+                              background: order.isPaid ? 'rgba(var(--c-accent), 0.15)' : 'rgba(251,146,60,0.15)',
                               color: order.isPaid ? C.accent : C.orange
                             }}>
                               {order.isPaid ? 'مدفوع' : 'غير مدفوع'}
@@ -480,7 +480,7 @@ const DriverDashboard: React.FC = () => {
                                 e.stopPropagation();
                                 getDirections(order.restaurantLat!, order.restaurantLng!);
                               }}
-                              style={{ flex: 1, background: 'rgba(96,165,250,0.15)', color: C.blue, border: `1px solid rgba(96,165,250,0.3)`, padding: '8px 0', borderRadius: 12, fontSize: 13, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}
+                              style={{ flex: 1, background: 'rgba(var(--c-blue), 0.15)', color: C.blue, border: `1px solid rgba(var(--c-blue), 0.3)`, padding: '8px 0', borderRadius: 12, fontSize: 13, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}
                             >
                               <IoNavigate size={14} />
                               إلى المطعم
@@ -570,7 +570,7 @@ const DriverDashboard: React.FC = () => {
             style={{ background: C.card, borderRadius: 16, maxWidth: 448, width: '100%', padding: 24, border: `1px solid ${C.border}` }}
           >
             <div style={{ textAlign: 'center', marginBottom: 16 }}>
-              <div style={{ width: 64, height: 64, background: 'rgba(200,226,53,0.1)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
+              <div style={{ width: 64, height: 64, background: 'rgba(var(--c-accent), 0.1)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
                 <IoHappy style={{ fontSize: 32, color: C.accent }} />
               </div>
               <h3 style={{ fontSize: 20, fontWeight: 700, color: C.text, margin: '0 0 4px' }}>تقييم الطلب #{selectedOrderForRating.orderNumber}</h3>
@@ -667,9 +667,9 @@ const DriverDashboard: React.FC = () => {
               <div style={{
                 padding: 16,
                 background: selectedOrder.status === 'ready'
-                  ? 'rgba(200,226,53,0.12)'
+                  ? 'rgba(var(--c-accent), 0.12)'
                   : selectedOrder.status === 'delivering'
-                  ? 'rgba(96,165,250,0.12)'
+                  ? 'rgba(var(--c-blue), 0.12)'
                   : 'rgba(157,196,172,0.12)',
                 borderRadius: '16px 16px 0 0',
                 borderBottom: `1px solid ${C.border}`
@@ -753,7 +753,7 @@ const DriverDashboard: React.FC = () => {
                           fontSize: 11,
                           border: 'none',
                           cursor: 'pointer',
-                          background: selectedOrder.isPaid ? 'rgba(200,226,53,0.15)' : 'rgba(251,146,60,0.15)',
+                          background: selectedOrder.isPaid ? 'rgba(var(--c-accent), 0.15)' : 'rgba(251,146,60,0.15)',
                           color: selectedOrder.isPaid ? C.accent : C.orange
                         }}
                       >
@@ -783,7 +783,7 @@ const DriverDashboard: React.FC = () => {
                             getDirections(selectedOrder.restaurantLat, selectedOrder.restaurantLng);
                           }
                         }}
-                        style={{ flex: 1, background: 'rgba(96,165,250,0.15)', color: C.blue, border: `1px solid rgba(96,165,250,0.3)`, padding: '8px 0', borderRadius: 12, cursor: 'pointer', fontFamily: 'Cairo, sans-serif' }}
+                        style={{ flex: 1, background: 'rgba(var(--c-blue), 0.15)', color: C.blue, border: `1px solid rgba(var(--c-blue), 0.3)`, padding: '8px 0', borderRadius: 12, cursor: 'pointer', fontFamily: 'Cairo, sans-serif' }}
                       >
                         الاتجاه إلى المطعم
                       </button>

@@ -90,3 +90,24 @@ export const getPeriodOrderStats = async (scope: BusinessScope, period: StatsPer
     preparingOrders: countOf('preparing')
   };
 };
+
+/** أكثر أصناف المطعم طلباً في الفترة، بمبيعات كلٍّ منها (السعر للوحدة × الكمية) */
+export const getTopMenuItems = async (restaurantId: string, period: StatsPeriod, limit = 5) => {
+  const lines = await prisma.orderItem.findMany({
+    where: {
+      menuItemId: { not: null },
+      order: { restaurantId, status: { not: 'cancelled' }, createdAt: { gte: periodStart(period) } }
+    },
+    select: { quantity: true, price: true, menuItem: { select: { id: true, name: true } } }
+  });
+
+  const totals = new Map<string, { name: string; count: number; total: number }>();
+  lines.forEach(({ menuItem, quantity, price }) => {
+    if (!menuItem) return;
+    const row = totals.get(menuItem.id) || { name: menuItem.name, count: 0, total: 0 };
+    row.count += quantity;
+    row.total += quantity * price;
+    totals.set(menuItem.id, row);
+  });
+  return [...totals.values()].sort((a, b) => b.count - a.count).slice(0, limit);
+};

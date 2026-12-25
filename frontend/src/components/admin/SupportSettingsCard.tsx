@@ -31,7 +31,7 @@ const inputStyle = (C: Palette): React.CSSProperties => ({
   padding: '8px 12px',
   borderRadius: 10,
   border: `1px solid ${C.border}`,
-  background: '#fff',
+  background: 'rgb(var(--c-card))',
   color: C.text,
   fontFamily: 'inherit',
   fontSize: 14
@@ -145,7 +145,7 @@ const SupportSettingsCard: React.FC<{ colors: Palette; onSaved?: () => void }> =
           type="button"
           onClick={save}
           disabled={saving || loading}
-          style={{ background: C.accent, color: '#fff', border: 0, borderRadius: 10, padding: '10px 20px', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', opacity: saving ? 0.7 : 1 }}
+          style={{ background: C.accent, color: 'rgb(var(--c-on-accent))', border: 0, borderRadius: 10, padding: '10px 20px', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', opacity: saving ? 0.7 : 1 }}
         >
           {saving ? 'جارٍ الحفظ…' : 'حفظ إعدادات الدعم'}
         </button>

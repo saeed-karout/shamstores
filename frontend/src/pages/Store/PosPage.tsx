@@ -33,17 +33,18 @@ import {
   QueuedSale, newIdempotencyKey, enqueueSale, listQueue, discardSale, retryFailed,
   onQueueChange, syncQueue, saveCatalog, loadCatalog, postSale, isNetworkError
 } from '@/services/posOfflineQueue';
+import { tint } from '@/utils/dashColors';
 
 const C = {
-  bg: '#F4F7F4',
-  card: '#FFFFFF',
-  surf: '#F1F5F2',
-  accent: '#084835',
-  text: '#10231B',
-  muted: '#5F736A',
-  border: 'rgba(8,72,53,0.15)',
-  red: '#D64545',
-  green: '#15803D'
+  bg: 'rgb(var(--c-bg))',
+  card: 'rgb(var(--c-card))',
+  surf: 'rgb(var(--c-surf))',
+  accent: 'rgb(var(--c-accent))',
+  text: 'rgb(var(--c-text))',
+  muted: 'rgb(var(--c-muted))',
+  border: 'rgba(var(--c-accent), 0.15)',
+  red: 'rgb(var(--c-red))',
+  green: 'rgb(var(--c-green))'
 };
 
 interface Product {
@@ -461,7 +462,7 @@ const PosPage: React.FC = () => {
         }}>
           <div style={{
             width: 56, height: 56, borderRadius: 18, margin: '0 auto 16px',
-            background: `${C.accent}1A`, display: 'grid', placeItems: 'center'
+            background: tint(C.accent, '1A'), display: 'grid', placeItems: 'center'
           }}>
             <IoLockClosed size={26} color={C.accent} />
           </div>
@@ -479,7 +480,7 @@ const PosPage: React.FC = () => {
             style={{
               display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8,
               minHeight: 46, padding: '0 22px', borderRadius: 13,
-              background: C.accent, color: '#FFFFFF', textDecoration: 'none',
+              background: C.accent, color: 'rgb(var(--c-on-accent))', textDecoration: 'none',
               fontWeight: 900, fontSize: 14
             }}
           >
@@ -539,7 +540,7 @@ const PosPage: React.FC = () => {
               style={{
                 display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 36,
                 padding: '0 14px', borderRadius: 20, cursor: 'pointer', fontFamily: 'inherit',
-                background: failedCount > 0 ? `${C.red}14` : '#FEF3C7',
+                background: failedCount > 0 ? tint(C.red, '14') : 'rgb(var(--c-amber-soft))',
                 border: `1px solid ${failedCount > 0 ? C.red : '#F59E0B'}`,
                 color: failedCount > 0 ? C.red : '#78350F',
                 fontSize: 12.5, fontWeight: 800
@@ -555,7 +556,7 @@ const PosPage: React.FC = () => {
         {(!online || catalogOffline) && (
           <div role="status" style={{
             display: 'flex', alignItems: 'center', gap: 9, marginBottom: 12,
-            padding: '10px 14px', borderRadius: 13, background: '#FEF3C7', color: '#78350F',
+            padding: '10px 14px', borderRadius: 13, background: 'rgb(var(--c-amber-soft))', color: '#78350F',
             border: '1px solid #F59E0B', fontSize: 13, fontWeight: 700, lineHeight: 1.7
           }}>
             <IoCloudOfflineOutline size={18} style={{ flexShrink: 0 }} />
@@ -593,7 +594,7 @@ const PosPage: React.FC = () => {
                   style={{
                     minWidth: 52, borderRadius: 13, cursor: 'pointer',
                     background: scanning ? C.red : C.accent,
-                    color: scanning ? '#fff' : '#FFFFFF', border: 'none',
+                    color: scanning ? 'rgb(var(--c-on-accent))' : 'rgb(var(--c-on-accent))', border: 'none',
                     display: 'grid', placeItems: 'center'
                   }}
                   title={scanning ? 'إيقاف المسح' : 'مسح باركود'}
@@ -755,7 +756,7 @@ const PosPage: React.FC = () => {
                     flex: 1, minHeight: 38, borderRadius: 11, fontSize: 12.5, fontWeight: 700,
                     cursor: 'pointer', fontFamily: 'inherit',
                     background: payment === option.key ? C.accent : C.surf,
-                    color: payment === option.key ? '#FFFFFF' : C.muted,
+                    color: payment === option.key ? 'rgb(var(--c-card))' : C.muted,
                     border: `1px solid ${payment === option.key ? C.accent : 'transparent'}`
                   }}
                 >
@@ -821,7 +822,7 @@ const PosPage: React.FC = () => {
               style={{
                 minHeight: 50, borderRadius: 14, border: 'none', fontFamily: 'inherit',
                 background: cart.length === 0 ? C.surf : C.accent,
-                color: cart.length === 0 ? C.muted : '#FFFFFF',
+                color: cart.length === 0 ? C.muted : 'rgb(var(--c-card))',
                 fontWeight: 900, fontSize: 15,
                 cursor: cart.length === 0 || saving ? 'not-allowed' : 'pointer',
                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8
@@ -847,7 +848,7 @@ const PosPage: React.FC = () => {
             onClick={(e) => e.stopPropagation()}
             className="pos-receipt"
             style={{
-              background: '#fff', color: '#111', borderRadius: 14, padding: 20,
+              background: 'rgb(var(--c-card))', color: 'rgb(var(--c-text))', borderRadius: 14, padding: 20,
               width: 'min(100%, 22rem)', maxHeight: '86vh', overflowY: 'auto',
               fontFamily: 'monospace, monospace'
             }}
@@ -858,17 +859,17 @@ const PosPage: React.FC = () => {
               {receipt.pending && (
                 <div style={{
                   margin: '6px auto 0', display: 'inline-block', padding: '2px 10px',
-                  border: '1px dashed #111', borderRadius: 6, fontSize: 11.5, fontWeight: 800
+                  border: '1px dashed rgb(var(--c-text))', borderRadius: 6, fontSize: 11.5, fontWeight: 800
                 }}>
                   بانتظار المزامنة
                 </div>
               )}
-              <div style={{ fontSize: 11, color: '#666' }}>
+              <div style={{ fontSize: 11, color: 'rgb(var(--c-muted))' }}>
                 {new Date().toLocaleString('ar', { dateStyle: 'short', timeStyle: 'short' })}
               </div>
             </div>
 
-            <div style={{ borderTop: '1px dashed #bbb', borderBottom: '1px dashed #bbb', padding: '10px 0' }}>
+            <div style={{ borderTop: '1px dashed rgb(var(--c-faint))', borderBottom: '1px dashed rgb(var(--c-faint))', padding: '10px 0' }}>
               {receipt.items.map((item, i) => (
                 <div key={i} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, marginBottom: 5, gap: 8 }}>
                   <span style={{ flex: 1 }}>{item.name} ×{item.quantity}</span>
@@ -896,7 +897,7 @@ const PosPage: React.FC = () => {
                 onClick={() => window.print()}
                 style={{
                   flex: 1, minHeight: 42, borderRadius: 10, border: '1px solid #ccc',
-                  background: '#fff', cursor: 'pointer', fontSize: 13.5, fontFamily: 'inherit'
+                  background: 'rgb(var(--c-card))', cursor: 'pointer', fontSize: 13.5, fontFamily: 'inherit'
                 }}
               >
                 طباعة
@@ -905,7 +906,7 @@ const PosPage: React.FC = () => {
                 onClick={() => setReceipt(null)}
                 style={{
                   flex: 1, minHeight: 42, borderRadius: 10, border: 'none',
-                  background: '#E8EFEA', color: '#fff', cursor: 'pointer',
+                  background: 'rgb(var(--c-prim))', color: C.accent, cursor: 'pointer',
                   fontSize: 13.5, fontWeight: 700, fontFamily: 'inherit'
                 }}
               >
@@ -989,7 +990,7 @@ const QueueSheet: React.FC<{
         disabled={syncing}
         style={{
           width: '100%', minHeight: 46, borderRadius: 13, border: 'none', fontFamily: 'inherit',
-          background: C.accent, color: '#FFFFFF', fontWeight: 900, fontSize: 14,
+          background: C.accent, color: 'rgb(var(--c-on-accent))', fontWeight: 900, fontSize: 14,
           cursor: syncing ? 'wait' : 'pointer',
           display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8
         }}
@@ -1202,7 +1203,7 @@ const ReturnSheet: React.FC<{
           style={{
             width: '100%', minHeight: 50, borderRadius: 14, border: 'none', fontFamily: 'inherit',
             background: selected.length === 0 ? C.surf : C.red,
-            color: selected.length === 0 ? C.muted : '#FFFFFF',
+            color: selected.length === 0 ? C.muted : 'rgb(var(--c-card))',
             fontWeight: 900, fontSize: 15,
             cursor: selected.length === 0 || saving ? 'not-allowed' : 'pointer',
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8
@@ -1230,7 +1231,7 @@ const ReturnSheet: React.FC<{
           disabled={!ref.trim() || finding}
           style={{
             minWidth: 52, borderRadius: 12, border: 'none', cursor: 'pointer',
-            background: C.accent, color: '#fff', display: 'grid', placeItems: 'center'
+            background: C.accent, color: 'rgb(var(--c-on-accent))', display: 'grid', placeItems: 'center'
           }}
           aria-label="بحث"
         >
@@ -1319,8 +1320,8 @@ const ReturnSheet: React.FC<{
                   return (
                     <div key={line.orderItemId} style={{
                       display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 12,
-                      background: n > 0 ? `${C.red}0F` : C.surf,
-                      border: `1px solid ${n > 0 ? `${C.red}55` : 'transparent'}`,
+                      background: n > 0 ? tint(C.red, '0F') : C.surf,
+                      border: `1px solid ${n > 0 ? tint(C.red, '55') : 'transparent'}`,
                       opacity: done ? 0.55 : 1
                     }}>
                       <span style={{ flex: 1, minWidth: 0, fontSize: 12.5 }}>
@@ -1359,7 +1360,7 @@ const ReturnSheet: React.FC<{
                         minHeight: 36, padding: '0 12px', borderRadius: 999, cursor: 'pointer',
                         fontFamily: 'inherit', fontSize: 12.5, fontWeight: 700,
                         background: reason === r ? C.accent : C.card,
-                        color: reason === r ? '#fff' : C.text,
+                        color: reason === r ? 'rgb(var(--c-card))' : C.text,
                         border: `1px solid ${reason === r ? C.accent : C.border}`
                       }}
                     >
@@ -1388,7 +1389,7 @@ const ReturnSheet: React.FC<{
                         flex: 1, minHeight: 40, borderRadius: 11, fontSize: 12.5, fontWeight: 700,
                         cursor: 'pointer', fontFamily: 'inherit',
                         background: method === option.key ? C.accent : C.surf,
-                        color: method === option.key ? '#FFFFFF' : C.muted,
+                        color: method === option.key ? 'rgb(var(--c-card))' : C.muted,
                         border: `1px solid ${method === option.key ? C.accent : 'transparent'}`
                       }}
                     >
@@ -1419,7 +1420,7 @@ const ReturnSheet: React.FC<{
 const Notice: React.FC<{ tone: 'red' | 'muted'; children: React.ReactNode }> = ({ tone, children }) => (
   <div style={{
     fontSize: 12.5, lineHeight: 1.8, borderRadius: 12, padding: '10px 12px',
-    background: tone === 'red' ? `${C.red}12` : C.surf,
+    background: tone === 'red' ? tint(C.red, '12') : C.surf,
     color: tone === 'red' ? C.red : C.muted
   }}>
     {children}
@@ -1439,7 +1440,7 @@ const ReturnReceiptView: React.FC<{ receipt: ReturnReceipt; onClose: () => void 
       onClick={(e) => e.stopPropagation()}
       className="pos-receipt"
       style={{
-        background: '#fff', color: '#111', borderRadius: 14, padding: 20,
+        background: 'rgb(var(--c-card))', color: 'rgb(var(--c-text))', borderRadius: 14, padding: 20,
         width: 'min(100%, 22rem)', maxHeight: '86vh', overflowY: 'auto',
         fontFamily: 'monospace, monospace'
       }}
@@ -1449,12 +1450,12 @@ const ReturnReceiptView: React.FC<{ receipt: ReturnReceipt; onClose: () => void 
         <div style={{ fontWeight: 800, marginTop: 6 }}>إيصال مرتجع</div>
         <div style={{ fontWeight: 800 }}>{receipt.returnNumber}</div>
         <div style={{ fontSize: 11.5, color: '#444' }}>عن البيعة {receipt.orderNumber}</div>
-        <div style={{ fontSize: 11, color: '#666' }}>
+        <div style={{ fontSize: 11, color: 'rgb(var(--c-muted))' }}>
           {new Date(receipt.createdAt).toLocaleString('ar', { dateStyle: 'short', timeStyle: 'short' })}
         </div>
       </div>
 
-      <div style={{ borderTop: '1px dashed #bbb', borderBottom: '1px dashed #bbb', padding: '10px 0' }}>
+      <div style={{ borderTop: '1px dashed rgb(var(--c-faint))', borderBottom: '1px dashed rgb(var(--c-faint))', padding: '10px 0' }}>
         {receipt.items.map((item, i) => (
           <div key={i} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, marginBottom: 5, gap: 8 }}>
             <span style={{ flex: 1 }}>{item.name} ×{item.quantity}</span>
@@ -1482,7 +1483,7 @@ const ReturnReceiptView: React.FC<{ receipt: ReturnReceipt; onClose: () => void 
           onClick={() => window.print()}
           style={{
             flex: 1, minHeight: 42, borderRadius: 10, border: '1px solid #ccc',
-            background: '#fff', cursor: 'pointer', fontSize: 13.5, fontFamily: 'inherit'
+            background: 'rgb(var(--c-card))', cursor: 'pointer', fontSize: 13.5, fontFamily: 'inherit'
           }}
         >
           طباعة
@@ -1491,7 +1492,7 @@ const ReturnReceiptView: React.FC<{ receipt: ReturnReceipt; onClose: () => void 
           onClick={onClose}
           style={{
             flex: 1, minHeight: 42, borderRadius: 10, border: 'none',
-            background: C.accent, color: '#fff', cursor: 'pointer',
+            background: C.accent, color: 'rgb(var(--c-on-accent))', cursor: 'pointer',
             fontSize: 13.5, fontWeight: 700, fontFamily: 'inherit'
           }}
         >

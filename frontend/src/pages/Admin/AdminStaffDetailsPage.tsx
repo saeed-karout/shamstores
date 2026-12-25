@@ -8,11 +8,12 @@ import { IoArrowBack, IoPencil, IoStorefront, IoRestaurant, IoEye, IoEyeOff, IoP
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
 import { ar } from 'date-fns/locale';
+import { tint } from '@/utils/dashColors';
 
 const C = {
-  bg: '#F4F7F4', card: '#FFFFFF', surf: '#F1F5F2', accent: '#084835',
-  text: '#10231B', muted: '#5F736A', border: 'rgba(8,72,53,0.15)',
-  red: '#D64545', blue: '#2563EB', purple: '#8B45B5', gold: '#B7791F',
+  bg: 'rgb(var(--c-bg))', card: 'rgb(var(--c-card))', surf: 'rgb(var(--c-surf))', accent: 'rgb(var(--c-accent))',
+  text: 'rgb(var(--c-text))', muted: 'rgb(var(--c-muted))', border: 'rgba(var(--c-accent), 0.15)',
+  red: 'rgb(var(--c-red))', blue: 'rgb(var(--c-blue))', purple: 'rgb(var(--c-purple))', gold: 'rgb(var(--c-yellow))',
 };
 
 interface StaffMember {
@@ -260,9 +261,9 @@ const AdminStaffDetailsPage: React.FC = () => {
           <div style={{ 
             width: 48, 
             height: 48, 
-            background: staffType === 'store' ? 'rgba(139,69,181,0.15)' : 
-                        staffType === 'restaurant' ? 'rgba(37,99,235,0.15)' : 
-                        'rgba(8,72,53,0.15)',
+            background: staffType === 'store' ? 'rgba(var(--c-purple), 0.15)' : 
+                        staffType === 'restaurant' ? 'rgba(var(--c-blue), 0.15)' : 
+                        'rgba(var(--c-accent), 0.15)',
             borderRadius: 14, 
             display: 'flex', 
             alignItems: 'center', 
@@ -282,13 +283,13 @@ const AdminStaffDetailsPage: React.FC = () => {
           </div>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
-          <button onClick={handleResetPassword} style={{ padding: '8px 16px', background: `${C.accent}15`, color: C.accent, border: 'none', borderRadius: 10, fontSize: 13, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}>
+          <button onClick={handleResetPassword} style={{ padding: '8px 16px', background: tint(C.accent, '15'), color: C.accent, border: 'none', borderRadius: 10, fontSize: 13, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}>
             <IoKey size={14} /> إعادة تعيين كلمة المرور
           </button>
-          <button onClick={handleToggleStatus} style={{ padding: '8px 16px', background: staff.isActive ? 'rgba(183,121,31,0.12)' : 'rgba(8,72,53,0.12)', color: staff.isActive ? C.gold : C.accent, border: 'none', borderRadius: 10, fontSize: 13, cursor: 'pointer' }}>
+          <button onClick={handleToggleStatus} style={{ padding: '8px 16px', background: staff.isActive ? 'rgba(var(--c-yellow), 0.12)' : 'rgba(var(--c-accent), 0.12)', color: staff.isActive ? C.gold : C.accent, border: 'none', borderRadius: 10, fontSize: 13, cursor: 'pointer' }}>
             {staff.isActive ? 'تعطيل' : 'تفعيل'}
           </button>
-          <button onClick={handleDelete} style={{ padding: '8px 16px', background: 'rgba(214,69,69,0.12)', color: C.red, border: 'none', borderRadius: 10, fontSize: 13, cursor: 'pointer' }}>
+          <button onClick={handleDelete} style={{ padding: '8px 16px', background: 'rgba(var(--c-red), 0.12)', color: C.red, border: 'none', borderRadius: 10, fontSize: 13, cursor: 'pointer' }}>
             <IoTrash size={14} style={{ marginLeft: 4 }} /> حذف
           </button>
         </div>
@@ -300,7 +301,7 @@ const AdminStaffDetailsPage: React.FC = () => {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24, flexWrap: 'wrap', gap: 12 }}>
           <h2 style={{ color: C.text, fontSize: 16, fontWeight: 700 }}>📋 معلومات الموظف</h2>
           {!editing ? (
-            <button onClick={() => setEditing(true)} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 16px', background: 'rgba(139,69,181,0.12)', color: C.purple, border: 'none', borderRadius: 10, fontSize: 13, cursor: 'pointer' }}>
+            <button onClick={() => setEditing(true)} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 16px', background: 'rgba(var(--c-purple), 0.12)', color: C.purple, border: 'none', borderRadius: 10, fontSize: 13, cursor: 'pointer' }}>
               <IoPencil size={14} /> تعديل
             </button>
           ) : (
@@ -347,9 +348,9 @@ const AdminStaffDetailsPage: React.FC = () => {
           <div>
             <label style={labelStyle}>نوع الموظف</label>
             <span style={{ 
-              background: staffType === 'store' ? `${C.purple}20` : 
-                          staffType === 'restaurant' ? `${C.blue}20` : 
-                          `${C.accent}20`,
+              background: staffType === 'store' ? tint(C.purple, '20') : 
+                          staffType === 'restaurant' ? tint(C.blue, '20') : 
+                          tint(C.accent, '20'),
               color: staffType === 'store' ? C.purple : 
                      staffType === 'restaurant' ? C.blue : 
                      C.accent,
@@ -366,7 +367,7 @@ const AdminStaffDetailsPage: React.FC = () => {
 
           <div>
             <label style={labelStyle}>الحالة</label>
-            <span style={{ background: staff.isActive ? 'rgba(8,72,53,0.12)' : 'rgba(214,69,69,0.12)', color: staff.isActive ? C.accent : C.red, padding: '4px 10px', borderRadius: 10, fontSize: 12 }}>
+            <span style={{ background: staff.isActive ? 'rgba(var(--c-accent), 0.12)' : 'rgba(var(--c-red), 0.12)', color: staff.isActive ? C.accent : C.red, padding: '4px 10px', borderRadius: 10, fontSize: 12 }}>
               {staff.isActive ? '✅ نشط' : '❌ غير نشط'}
             </span>
           </div>
@@ -401,7 +402,7 @@ const AdminStaffDetailsPage: React.FC = () => {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 12 }}>
             <h3 style={{ color: C.text, fontSize: 15, fontWeight: 700 }}>🔑 صلاحيات الموظف</h3>
             {!editingPermissions ? (
-              <button onClick={() => setEditingPermissions(true)} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 14px', background: 'rgba(139,69,181,0.12)', color: C.purple, border: 'none', borderRadius: 10, fontSize: 12, cursor: 'pointer' }}>
+              <button onClick={() => setEditingPermissions(true)} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 14px', background: 'rgba(var(--c-purple), 0.12)', color: C.purple, border: 'none', borderRadius: 10, fontSize: 12, cursor: 'pointer' }}>
                 <IoPencil size={12} /> تعديل الصلاحيات
               </button>
             ) : (

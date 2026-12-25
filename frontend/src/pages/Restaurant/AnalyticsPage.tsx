@@ -21,20 +21,20 @@ import { format, subDays, startOfWeek, endOfWeek, startOfMonth, endOfMonth } fro
 import { ar } from 'date-fns/locale';
 
 const C = {
-  bg:     '#F4F7F4',
-  card:   '#FFFFFF',
-  prim:   '#E8EFEA',
-  surf:   '#F1F5F2',
-  surfL:  '#E2EBE5',
-  accent: '#084835',
-  acDk:   '#06382A',
-  text:   '#10231B',
-  muted:  '#5F736A',
-  border: 'rgba(8,72,53,0.15)',
-  red:    '#D64545',
-  blue:   '#2563EB',
-  yellow: '#B45309',
-  purple: '#8B45B5',
+  bg:     'rgb(var(--c-bg))',
+  card:   'rgb(var(--c-card))',
+  prim:   'rgb(var(--c-prim))',
+  surf:   'rgb(var(--c-surf))',
+  surfL:  'rgb(var(--c-surf-l))',
+  accent: 'rgb(var(--c-accent))',
+  acDk:   'rgb(var(--c-accent-dk))',
+  text:   'rgb(var(--c-text))',
+  muted:  'rgb(var(--c-muted))',
+  border: 'rgba(var(--c-accent), 0.15)',
+  red:    'rgb(var(--c-red))',
+  blue:   'rgb(var(--c-blue))',
+  yellow: 'rgb(var(--c-yellow))',
+  purple: 'rgb(var(--c-purple))',
 };
 
 interface StatsData {
@@ -59,8 +59,12 @@ const AnalyticsPage: React.FC = () => {
   const fetchStats = async () => {
     setLoading(true);
     try {
-      const data = await api.get<StatsData>(`/orders/stats?period=${period}`);
-      setStats(data);
+      const [data, topItems] = await Promise.all([
+        api.get<StatsData>(`/orders/stats?period=${period}`),
+        // تعثّرها لا يُسقط الصفحة: الأرقام الأساسية تبقى ظاهرة
+        api.get<StatsData['topItems']>(`/orders/top-items?period=${period}`).catch(() => [] as StatsData['topItems'])
+      ]);
+      setStats({ ...data, dailyStats: data?.dailyStats || [], topItems: Array.isArray(topItems) ? topItems : [] });
     } catch (error) {
       console.error('Error fetching stats:', error);
     } finally {
@@ -101,7 +105,7 @@ const AnalyticsPage: React.FC = () => {
   return (
     <div style={{ background: C.bg, minHeight: '100vh', padding: 24, direction: 'rtl', color: C.text }}>
       {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
         <h1 style={{ fontSize: 24, fontWeight: 700, color: C.text, margin: 0 }}>الإحصائيات والتقارير</h1>
         <div style={{ display: 'flex', gap: 8 }}>
           <button onClick={() => setPeriod('today')} style={periodBtnStyle(period === 'today')}>اليوم</button>
@@ -111,24 +115,31 @@ const AnalyticsPage: React.FC = () => {
       </div>
 
       {/* Stats Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 20, marginBottom: 28 }}>
-        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 16, padding: 24 }}>
+      <div className="ss-kpis" style={{ marginBottom: 28 }}>
+        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 16, padding: 18 }}>
           <h3 style={{ fontSize: 13, color: C.muted, margin: '0 0 8px', fontWeight: 500 }}>إجمالي الطلبات</h3>
-          <p style={{ fontSize: 36, fontWeight: 700, color: C.blue, margin: '0 0 8px' }}>{stats.totalOrders}</p>
+          <p style={{ fontSize: 'clamp(20px, 6vw, 34px)', fontWeight: 700, color: C.blue, margin: '0 0 8px' }}>{stats.totalOrders}</p>
           <p style={{ fontSize: 13, color: C.muted, margin: 0 }}>خلال {getPeriodTitle()}</p>
         </div>
-        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 16, padding: 24 }}>
+        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 16, padding: 18 }}>
           <h3 style={{ fontSize: 13, color: C.muted, margin: '0 0 8px', fontWeight: 500 }}>إجمالي المبيعات</h3>
-          <p style={{ fontSize: 36, fontWeight: 700, color: C.accent, margin: '0 0 8px' }}>{formatPrice(stats.totalSales)}</p>
+          <p style={{ fontSize: 'clamp(20px, 6vw, 34px)', fontWeight: 700, color: C.accent, margin: '0 0 8px' }}>{formatPrice(stats.totalSales)}</p>
           <p style={{ fontSize: 13, color: C.muted, margin: 0 }}>خلال {getPeriodTitle()}</p>
         </div>
-        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 16, padding: 24 }}>
+        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 16, padding: 18 }}>
           <h3 style={{ fontSize: 13, color: C.muted, margin: '0 0 8px', fontWeight: 500 }}>متوسط قيمة الطلب</h3>
-          <p style={{ fontSize: 36, fontWeight: 700, color: C.purple, margin: '0 0 8px' }}>{formatPrice(stats.averageOrder)}</p>
+          <p style={{ fontSize: 'clamp(20px, 6vw, 34px)', fontWeight: 700, color: C.purple, margin: '0 0 8px' }}>{formatPrice(stats.averageOrder)}</p>
           <p style={{ fontSize: 13, color: C.muted, margin: 0 }}>خلال {getPeriodTitle()}</p>
         </div>
       </div>
 
+      {stats.totalOrders === 0 ? (
+        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 16, padding: '40px 20px', textAlign: 'center', color: C.muted, fontSize: 14, lineHeight: 1.8 }}>
+          <b style={{ display: 'block', color: C.text, fontSize: 16 }}>لا طلبات خلال {getPeriodTitle()}</b>
+          اختر فترةً أطول، أو انتظر أوّل طلبٍ لتظهر الرسوم هنا.
+        </div>
+      ) : (
+      <>
       {/* Daily Orders Chart */}
       <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 16, padding: 24, marginBottom: 28 }}>
         <h2 style={{ fontSize: 17, fontWeight: 600, color: C.text, margin: '0 0 20px' }}>الطلبات اليومية</h2>
@@ -175,7 +186,7 @@ const AnalyticsPage: React.FC = () => {
       </div>
 
       {/* Top Items Charts */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, marginBottom: 28 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: 20, marginBottom: 28 }}>
         <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 16, padding: 24 }}>
           <h2 style={{ fontSize: 17, fontWeight: 600, color: C.text, margin: '0 0 20px' }}>المنتجات الأكثر مبيعاً</h2>
           <div style={{ height: 320 }}>
@@ -241,7 +252,7 @@ const AnalyticsPage: React.FC = () => {
               <tr
                 key={index}
                 style={{ borderTop: `1px solid ${C.border}` }}
-                onMouseEnter={e => (e.currentTarget as HTMLTableRowElement).style.background = 'rgba(8,72,53,0.04)'}
+                onMouseEnter={e => (e.currentTarget as HTMLTableRowElement).style.background = 'rgba(var(--c-accent), 0.04)'}
                 onMouseLeave={e => (e.currentTarget as HTMLTableRowElement).style.background = 'transparent'}
               >
                 <td style={{ padding: '14px 24px', whiteSpace: 'nowrap' }}>
@@ -259,6 +270,8 @@ const AnalyticsPage: React.FC = () => {
           </tbody>
         </table>
       </div>
+      </>
+      )}
     </div>
   );
 };

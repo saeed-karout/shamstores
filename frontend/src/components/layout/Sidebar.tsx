@@ -1,6 +1,6 @@
 // frontend/src/components/layout/Sidebar.tsx
 
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { usePermissions } from '../../hooks/usePermissions';
@@ -46,11 +46,18 @@ import {
   IoShieldCheckmark,
   IoHelpBuoy,
   IoLockClosed,
-  IoCalendarOutline
+  IoCalendarOutline,
+  IoSearch,
+  IoSunnyOutline,
+  IoMoonOutline,
+  IoPhonePortraitOutline,
+  IoLogoWhatsapp
 } from 'react-icons/io5';
 import { BrandLogo } from '../marketing/Brand';
 import { useBusinessSummary } from '../../hooks/useBusinessSummary';
 import { planLabel } from '@/utils/planLabels';
+import { setDashTheme, useDashTheme, type DashThemeChoice } from '../../hooks/useDashTheme';
+import { useSupportConfig, supportWhatsappUrl } from '../../hooks/useSupportConfig';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -274,8 +281,33 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, onOpen }) => {
   const planDisplay = getPlanDisplay();
   const isOwner = (isRestaurantOwner || isStoreOwner) && !isSuperAdmin;
   const plansPath = isStoreOwner ? '/store/plans' : '/plans';
-  const groups = groupMenu(menuItems, isSuperAdmin);
   const { data: business } = useBusinessSummary();
+  const { data: support } = useSupportConfig();
+  const { choice: themeChoice } = useDashTheme();
+  const [query, setQuery] = useState('');
+  const asideRef = useRef<HTMLElement>(null);
+
+  // خمسةٌ وعشرون رابطاً: كتابة حرفين أسرع من البحث عنها بالعين
+  const needle = plain(query);
+  const groups = groupMenu(needle ? menuItems.filter((i: any) => plain(i.label).includes(needle)) : menuItems, isSuperAdmin);
+
+  // اللوح مفتوحٌ على الهاتف: Escape يغلقه، والصفحة تحته لا تتمرّر
+  useEffect(() => {
+    if (!isOpen) {
+      setQuery('');
+      return;
+    }
+    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && onClose();
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.addEventListener('keydown', onKey);
+    asideRef.current?.focus({ preventScroll: true });
+    return () => {
+      document.body.style.overflow = previous;
+      document.removeEventListener('keydown', onKey);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen]);
   const tabItems = TAB_PRIORITY.map((p) => menuItems.find((i: any) => i.path === p))
     .filter(Boolean)
     .slice(0, 4)
@@ -285,7 +317,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, onOpen }) => {
   return (
     <>
       {isOpen && <div className="ss-side-scrim" onClick={onClose} aria-hidden="true" />}
-      <aside className={`ss-side ${isOpen ? 'is-open' : ''}`} aria-label="القائمة الرئيسية">
+      <aside ref={asideRef} tabIndex={-1} className={`ss-side ${isOpen ? 'is-open' : ''}`} aria-label="القائمة الرئيسية">
         <div className="ss-side-head">
           <NavLink to={isSuperAdmin ? '/admin' : '/dashboard'} onClick={onClose} aria-label="شام ستورز — الرئيسية">
             <BrandLogo tone="light" size="sm" />
@@ -309,7 +341,21 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, onOpen }) => {
           </div>
         </div>
 
+        {menuItems.length > 8 && (
+          <label className="ss-side-search">
+            <IoSearch size={17} aria-hidden="true" />
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="ابحث عن شاشة…"
+              aria-label="ابحث عن شاشة في القائمة"
+            />
+          </label>
+        )}
+
         <nav className="ss-side-nav">
+          {needle && groups.length === 0 && <p className="ss-side-none">لا شاشة بهذا الاسم.</p>}
           {groups.map((group) => (
             <div key={group.title || 'main'} className="ss-side-group">
               {group.title && <div className="ss-side-group-title">{group.title}</div>}
@@ -361,6 +407,20 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, onOpen }) => {
         </nav>
 
         <div className="ss-side-foot">
+          {support?.whatsapp && (
+            <a className="ss-side-support" href={supportWhatsappUrl(support.whatsapp, business?.name)} target="_blank" rel="noopener noreferrer">
+              <IoLogoWhatsapp size={19} aria-hidden="true" />
+              الدعم عبر واتساب
+            </a>
+          )}
+          <div className="ss-side-theme" role="group" aria-label="مظهر اللوحة">
+            {THEMES.map((theme) => (
+              <button key={theme.id} type="button" aria-pressed={themeChoice === theme.id} onClick={() => setDashTheme(theme.id)}>
+                <theme.icon size={15} aria-hidden="true" />
+                {theme.label}
+              </button>
+            ))}
+          </div>
           <button type="button" className="ss-side-logout" onClick={handleLogout}>
             <IoLogOut size={19} aria-hidden="true" />
             تسجيل الخروج
@@ -396,6 +456,16 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, onOpen }) => {
     </>
   );
 };
+
+const THEMES: Array<{ id: DashThemeChoice; label: string; icon: typeof IoSunnyOutline }> = [
+  { id: 'light', label: 'نهاري', icon: IoSunnyOutline },
+  { id: 'dark', label: 'ليلي', icon: IoMoonOutline },
+  { id: 'auto', label: 'الجهاز', icon: IoPhonePortraitOutline }
+];
+
+/** للبحث: «الاحصائيات» تجد «الإحصائيات» */
+const plain = (text: string) =>
+  text.trim().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[ًٌٍَُِّْ]/g, '').toLowerCase();
 
 // الأولويّة في شريط الجوال: ما يفتحه التاجر عشرات المرّات يومياً
 const TAB_PRIORITY = ['/dashboard', '/admin', '/orders', '/store/orders', '/menu', '/store/products', '/restaurant/pos', '/store/pos', '/tables', '/store/inventory', '/admin/restaurants', '/admin/stores', '/admin/orders', '/admin/users'];

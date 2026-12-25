@@ -13,6 +13,7 @@
 import React from 'react';
 import { IoCash, IoInformationCircle, IoWarningOutline, IoCheckmark } from 'react-icons/io5';
 import { formatPrice } from '@/utils/currency';
+import { tint } from '@/utils/dashColors';
 
 export interface CurrencySettingsPayload {
   baseCurrency: string;
@@ -157,7 +158,7 @@ const CurrencyDisplaySettings: React.FC<Props> = ({
                     padding: '5px 11px', borderRadius: 20, flexShrink: 0,
                     fontSize: 11.5, fontWeight: 700,
                     border: `1px solid ${isDefault ? C.accent : C.border}`,
-                    background: isDefault ? `${C.accent}22` : 'transparent',
+                    background: isDefault ? tint(C.accent, '22') : 'transparent',
                     color: isDefault ? C.accent : C.muted,
                     cursor: disabled || isDefault ? 'default' : 'pointer',
                   }}
@@ -174,11 +175,11 @@ const CurrencyDisplaySettings: React.FC<Props> = ({
       <div style={{
         display: 'flex', gap: 9, alignItems: 'flex-start',
         marginTop: 14, padding: '11px 13px', borderRadius: 12,
-        background: rateMissing ? `${C.warn || '#B45309'}14` : `${C.accent}10`,
-        border: `1px solid ${rateMissing ? `${C.warn || '#B45309'}44` : C.border}`,
+        background: rateMissing ? tint(C.warn || 'rgb(var(--c-yellow))', '14') : tint(C.accent, '10'),
+        border: `1px solid ${rateMissing ? tint(C.warn || 'rgb(var(--c-yellow))', '44') : C.border}`,
       }}>
         {rateMissing
-          ? <IoWarningOutline size={16} color={C.warn || '#B45309'} style={{ flexShrink: 0, marginTop: 2 }} />
+          ? <IoWarningOutline size={16} color={C.warn || 'rgb(var(--c-yellow))'} style={{ flexShrink: 0, marginTop: 2 }} />
           : <IoInformationCircle size={16} color={C.accent} style={{ flexShrink: 0, marginTop: 2 }} />}
         <div style={{ fontSize: 12, color: C.muted, lineHeight: 1.75 }}>
           {rateMissing ? (

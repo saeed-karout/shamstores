@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react';
 import { IoSwapHorizontal, IoWarningOutline, IoCheckmarkCircle } from 'react-icons/io5';
 import toast from 'react-hot-toast';
 import api from '@/services/api';
+import { tint } from '@/utils/dashColors';
 
 interface Palette {
   card: string; surf: string; accent: string; bg: string;
@@ -114,7 +115,7 @@ const ExchangeRateCard: React.FC<{ colors: Palette }> = ({ colors: C }) => {
         <div
           style={{
             display: 'flex', gap: 9, alignItems: 'flex-start',
-            background: 'rgba(194,65,12,0.1)', border: `1px solid ${C.orange}40`,
+            background: 'rgba(var(--c-orange), 0.1)', border: `1px solid ${tint(C.orange, '40')}`,
             borderRadius: 11, padding: '12px 14px', marginBottom: 16
           }}
         >

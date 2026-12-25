@@ -25,17 +25,18 @@ import {
 import toast from 'react-hot-toast';
 import api from '@/services/api';
 import { useAuth } from '@/hooks/useAuth';
+import { useDashThemeAttribute } from '@/hooks/useDashTheme';
 import Loader from '@/components/common/Loader';
 
 const C = {
-  bg: '#F4F7F4',
-  card: '#FFFFFF',
-  surf: '#F1F5F2',
-  accent: '#084835',
-  text: '#10231B',
-  muted: '#5F736A',
-  border: 'rgba(8,72,53,0.15)',
-  red: '#D64545'
+  bg: 'rgb(var(--c-bg))',
+  card: 'rgb(var(--c-card))',
+  surf: 'rgb(var(--c-surf))',
+  accent: 'rgb(var(--c-accent))',
+  text: 'rgb(var(--c-text))',
+  muted: 'rgb(var(--c-muted))',
+  border: 'rgba(var(--c-accent), 0.15)',
+  red: 'rgb(var(--c-red))'
 };
 
 // النصّ عربيٌّ هنا لأنه **مفتاح** القاموس لا نصَّ عرض: الخريطة خارج
@@ -57,6 +58,8 @@ const ProfilePage: React.FC = () => {
   const t = useMemo(() => makeT(readLastLang() || 'ar'), []);
   const navigate = useNavigate();
   const { user, setAuthData } = useAuth();
+  // صاحب اللوحة يصل من لوحته فتبقى الشاشة على وضعها — والزبون على الفاتح دائماً
+  useDashThemeAttribute(['owner', 'staff', 'super_admin'].includes(String(user?.role)));
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -199,7 +202,7 @@ const ProfilePage: React.FC = () => {
                   width: 82,
                   height: 82,
                   borderRadius: '50%',
-                  background: 'rgba(8,72,53,0.16)',
+                  background: 'rgba(var(--c-accent), 0.16)',
                   color: C.accent,
                   display: 'grid',
                   placeItems: 'center',

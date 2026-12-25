@@ -160,7 +160,7 @@ const CancelSubscriptionDialog: React.FC<Props> = ({ target, onClose, onCancelle
             style={{
               padding: '11px 22px', minHeight: 44, borderRadius: 11, border: 'none',
               background: canSubmit ? C.red : C.surf,
-              color: canSubmit ? '#fff' : C.muted,
+              color: canSubmit ? 'rgb(var(--c-on-accent))' : C.muted,
               fontWeight: 800, fontSize: 13.5, fontFamily: 'inherit',
               cursor: canSubmit ? 'pointer' : 'not-allowed'
             }}

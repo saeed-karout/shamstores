@@ -189,27 +189,27 @@ const AdminDashboard: React.FC = () => {
               <AreaChart data={weekly} margin={{ top: 8, right: 4, left: 4, bottom: 0 }}>
                 <defs>
                   <linearGradient id="ssAdminSales" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#084835" stopOpacity={0.28} />
-                    <stop offset="100%" stopColor="#084835" stopOpacity={0} />
+                    <stop offset="0%" stopColor="rgb(var(--c-accent))" stopOpacity={0.28} />
+                    <stop offset="100%" stopColor="rgb(var(--c-accent))" stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid vertical={false} stroke="rgba(16,35,27,0.07)" />
-                <XAxis dataKey="label" tick={{ fill: '#5F736A', fontSize: 12 }} axisLine={false} tickLine={false} reversed />
+                <CartesianGrid vertical={false} stroke="rgba(var(--c-text), 0.07)" />
+                <XAxis dataKey="label" tick={{ fill: 'rgb(var(--c-muted))', fontSize: 12 }} axisLine={false} tickLine={false} reversed />
                 <YAxis
                   orientation="right"
                   width={44}
-                  tick={{ fill: '#5F736A', fontSize: 11 }}
+                  tick={{ fill: 'rgb(var(--c-muted))', fontSize: 11 }}
                   axisLine={false}
                   tickLine={false}
                   tickFormatter={(v: number) => (v >= 1000 ? `${Math.round(v / 1000)}k` : String(v))}
                 />
                 <Tooltip
-                  cursor={{ stroke: 'rgba(8,72,53,0.25)' }}
+                  cursor={{ stroke: 'rgba(var(--c-accent), 0.25)' }}
                   formatter={(value: any, name: any) => (name === 'sales' ? [formatPrice(Number(value)), 'المبيعات'] : [value, 'الطلبات'])}
-                  contentStyle={{ background: '#fff', border: '1px solid rgba(16,35,27,0.1)', borderRadius: 12, boxShadow: '0 8px 24px rgba(16,35,27,0.1)', fontFamily: 'Cairo, sans-serif', direction: 'rtl' }}
-                  labelStyle={{ color: '#5F736A' }}
+                  contentStyle={{ background: 'rgb(var(--c-card))', border: '1px solid rgba(var(--c-text), 0.1)', borderRadius: 12, boxShadow: '0 8px 24px rgba(var(--c-shadow), 0.1)', fontFamily: 'Cairo, sans-serif', direction: 'rtl' }}
+                  labelStyle={{ color: 'rgb(var(--c-muted))' }}
                 />
-                <Area type="monotone" dataKey="sales" stroke="#084835" strokeWidth={2.5} fill="url(#ssAdminSales)" activeDot={{ r: 5, fill: '#084835', stroke: '#fff', strokeWidth: 2 }} />
+                <Area type="monotone" dataKey="sales" stroke="rgb(var(--c-accent))" strokeWidth={2.5} fill="url(#ssAdminSales)" activeDot={{ r: 5, fill: 'rgb(var(--c-accent))', stroke: '#fff', strokeWidth: 2 }} />
               </AreaChart>
             </ResponsiveContainer>
           </div>

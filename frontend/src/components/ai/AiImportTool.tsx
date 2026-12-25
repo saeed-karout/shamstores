@@ -115,7 +115,7 @@ const field = (colors: CsvPalette): React.CSSProperties => ({
   outline: 'none'
 });
 
-const WARN = '#B7791F';
+const WARN = 'rgb(var(--c-yellow))';
 
 /** «المقاس: S، M، L» ← مجموعة خيار، والعكس — تحريرٌ نصّي أبسط من محرّرٍ كامل */
 const optionsToText = (options: ImportDraft['options']) =>

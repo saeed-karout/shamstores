@@ -365,7 +365,7 @@ const CommentsPage: React.FC = () => {
                     <span className="cm-head-text">
                       <b>{c.item?.name || 'صنفٌ محذوف'}</b>
                       <small>
-                        <bdi style={{ fontWeight: 700, color: '#10231b' }}>{c.authorName}</bdi>
+                        <bdi style={{ fontWeight: 700, color: 'rgb(var(--c-text))' }}>{c.authorName}</bdi>
                         {c.isGuest && <span className="ob-pill is-soft">ضيف</span>}
                         {c.isHidden && <span className="ob-pill tone-gray">مخفيّ</span>}
                       </small>

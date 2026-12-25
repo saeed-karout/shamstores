@@ -5,25 +5,25 @@ import { User } from '../../services/types';
 import Loader from '../../components/common/Loader';
 import Modal from '../../components/common/Modal';
 import Button from '../../components/common/Button';
-import { IoAdd, IoPencil, IoTrash, IoKey } from 'react-icons/io5';
+import { IoAdd, IoPencil, IoPeople, IoTrash, IoKey } from 'react-icons/io5';
 import toast from 'react-hot-toast';
 import { useCurrentPlan } from '../../hooks/stores/useCurrentPlan';
 
 const C = {
-  bg:     '#F4F7F4',
-  card:   '#FFFFFF',
-  prim:   '#E8EFEA',
-  surf:   '#F1F5F2',
-  surfL:  '#E2EBE5',
-  accent: '#084835',
-  acDk:   '#06382A',
-  text:   '#10231B',
-  muted:  '#5F736A',
-  border: 'rgba(8,72,53,0.15)',
-  red:    '#D64545',
-  blue:   '#2563EB',
-  yellow: '#B45309',
-  purple: '#8B45B5',
+  bg:     'rgb(var(--c-bg))',
+  card:   'rgb(var(--c-card))',
+  prim:   'rgb(var(--c-prim))',
+  surf:   'rgb(var(--c-surf))',
+  surfL:  'rgb(var(--c-surf-l))',
+  accent: 'rgb(var(--c-accent))',
+  acDk:   'rgb(var(--c-accent-dk))',
+  text:   'rgb(var(--c-text))',
+  muted:  'rgb(var(--c-muted))',
+  border: 'rgba(var(--c-accent), 0.15)',
+  red:    'rgb(var(--c-red))',
+  blue:   'rgb(var(--c-blue))',
+  yellow: 'rgb(var(--c-yellow))',
+  purple: 'rgb(var(--c-purple))',
 };
 
 const inputStyle: React.CSSProperties = {
@@ -237,6 +237,13 @@ const StaffPage: React.FC = () => {
 
       {/* Staff Table */}
       <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 16, overflow: 'hidden' }}>
+        {staff.length === 0 ? (
+          <div style={{ padding: '44px 20px', textAlign: 'center', color: C.muted, fontSize: 14, lineHeight: 1.8 }}>
+            <IoPeople size={42} aria-hidden="true" style={{ opacity: 0.45 }} />
+            <b style={{ display: 'block', color: C.text, fontSize: 16 }}>لا موظفين بعد</b>
+            أضف موظفاً ليستقبل الطلبات أو يعدّل القائمة بحسابه، دون كلمة مرورك.
+          </div>
+        ) : (
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
             <tr style={{ background: C.surf }}>
@@ -252,7 +259,7 @@ const StaffPage: React.FC = () => {
               <tr
                 key={member.id}
                 style={{ borderTop: `1px solid ${C.border}` }}
-                onMouseEnter={e => (e.currentTarget as HTMLTableRowElement).style.background = 'rgba(8,72,53,0.04)'}
+                onMouseEnter={e => (e.currentTarget as HTMLTableRowElement).style.background = 'rgba(var(--c-accent), 0.04)'}
                 onMouseLeave={e => (e.currentTarget as HTMLTableRowElement).style.background = 'transparent'}
               >
                 <td style={{ padding: '14px 20px', whiteSpace: 'nowrap', color: C.text, fontWeight: 500 }}>
@@ -274,7 +281,7 @@ const StaffPage: React.FC = () => {
                       fontWeight: 600,
                       border: 'none',
                       cursor: 'pointer',
-                      background: member.isActive ? 'rgba(8,72,53,0.15)' : 'rgba(214,69,69,0.15)',
+                      background: member.isActive ? 'rgba(var(--c-accent), 0.15)' : 'rgba(var(--c-red), 0.15)',
                       color: member.isActive ? C.accent : C.red,
                     }}
                   >
@@ -315,6 +322,7 @@ const StaffPage: React.FC = () => {
             ))}
           </tbody>
         </table>
+        )}
       </div>
 
       {/* Add/Edit Staff Modal */}

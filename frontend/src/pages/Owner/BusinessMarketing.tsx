@@ -26,6 +26,7 @@ import MarketingSectionCard from '../../components/marketing/MarketingSectionCar
 import MarketingSectionForm from '../../components/marketing/MarketingSectionForm';
 import api from '../../services/api';
 import Loader from '../../components/common/Loader';
+import { tint } from '@/utils/dashColors';
 
 // الأقسام المسموح للمالكين بإضافتها
 const ALLOWED_SECTIONS = [
@@ -35,7 +36,7 @@ const ALLOWED_SECTIONS = [
     single: 'بانر',
     icon: <IoImage size={20} />,
     description: 'بانرات ترويجية تظهر في أعلى الصفحة لجذب انتباه العملاء',
-    color: '#2563EB'
+    color: 'rgb(var(--c-blue))'
   },
   {
     type: 'offer' as MarketingSectionType,
@@ -43,7 +44,7 @@ const ALLOWED_SECTIONS = [
     single: 'عرض',
     icon: <IoPricetag size={20} />,
     description: 'عروض وخصومات خاصة لجذب العملاء وزيادة المبيعات',
-    color: '#084835'
+    color: 'rgb(var(--c-accent))'
   },
   {
     type: 'popup' as MarketingSectionType,
@@ -51,7 +52,7 @@ const ALLOWED_SECTIONS = [
     single: 'نافذة منبثقة',
     icon: <IoMegaphone size={20} />,
     description: 'عرضٌ يظهر للزبون حين يفتح متجرك، بكوبونٍ يطبّقه بضغطة أو يتخطّاه',
-    color: '#B45309'
+    color: 'rgb(var(--c-yellow))'
   }
 ];
 
@@ -61,14 +62,14 @@ const BusinessMarketing: React.FC = () => {
   const navigate = useNavigate();
 
   const dynamicColors = {
-    bg: theme.backgroundColor || '#F4F7F4',
-    card: theme.cardBgColor || '#FFFFFF',
-    surf: theme.surfaceColor || '#F1F5F2',
-    accent: theme.primaryColor || '#084835',
-    text: theme.textColor || '#10231B',
-    muted: theme.mutedColor || '#5F736A',
-    border: `rgba(8,72,53,0.15)`,
-    blue: '#2563EB',
+    bg: theme.backgroundColor || 'rgb(var(--c-bg))',
+    card: theme.cardBgColor || 'rgb(var(--c-card))',
+    surf: theme.surfaceColor || 'rgb(var(--c-surf))',
+    accent: theme.primaryColor || 'rgb(var(--c-accent))',
+    text: theme.textColor || 'rgb(var(--c-text))',
+    muted: theme.mutedColor || 'rgb(var(--c-muted))',
+    border: `rgba(var(--c-accent), 0.15)`,
+    blue: 'rgb(var(--c-blue))',
   };
 
   const [loading, setLoading] = useState(true);
@@ -258,7 +259,7 @@ const fetchMarketingData = async () => {
     return (
       <div style={{ minHeight: '100vh', background: dynamicColors.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Cairo, sans-serif' }}>
         <div style={{ background: dynamicColors.card, border: `1px solid ${dynamicColors.border}`, borderRadius: 20, padding: 32, maxWidth: 420, textAlign: 'center' }}>
-          <IoWarning size={64} style={{ color: '#B7791F', margin: '0 auto 16px' }} />
+          <IoWarning size={64} style={{ color: 'rgb(var(--c-yellow))', margin: '0 auto 16px' }} />
           <h2 style={{ color: dynamicColors.text, fontSize: 20, fontWeight: 700, marginBottom: 8 }}>لم يتم العثور على نشاط تجاري</h2>
           <p style={{ color: dynamicColors.muted, marginBottom: 24 }}>يبدو أنه لا يوجد لديك متجر أو مطعم. يرجى إنشاء نشاط تجاري أولاً.</p>
           <button
@@ -307,10 +308,10 @@ const fetchMarketingData = async () => {
         </div>
 
         {/* Stats Cards */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 16, marginBottom: 32 }}>
+        <div className="ss-kpis" style={{ marginBottom: 32 }}>
           <div style={{ background: dynamicColors.card, border: `1px solid ${dynamicColors.border}`, borderRadius: 16, padding: 20 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <div style={{ width: 48, height: 48, background: `${dynamicColors.accent}20`, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <div style={{ width: 48, height: 48, background: tint(dynamicColors.accent, '20'), borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <IoStatsChart size={24} style={{ color: dynamicColors.accent }} />
               </div>
               <div>
@@ -321,7 +322,7 @@ const fetchMarketingData = async () => {
           </div>
           <div style={{ background: dynamicColors.card, border: `1px solid ${dynamicColors.border}`, borderRadius: 16, padding: 20 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <div style={{ width: 48, height: 48, background: `${dynamicColors.accent}20`, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <div style={{ width: 48, height: 48, background: tint(dynamicColors.accent, '20'), borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <IoCheckmarkCircle size={24} style={{ color: dynamicColors.accent }} />
               </div>
               <div>
@@ -334,8 +335,8 @@ const fetchMarketingData = async () => {
 
         {/* Info Banner */}
         <div style={{
-          marginBottom: 32, padding: 18, background: `${dynamicColors.blue}10`,
-          border: `1px solid ${dynamicColors.blue}30`, borderRadius: 16,
+          marginBottom: 32, padding: 18, background: tint(dynamicColors.blue, '10'),
+          border: `1px solid ${tint(dynamicColors.blue, '30')}`, borderRadius: 16,
           display: 'flex', alignItems: 'flex-start', gap: 12
         }}>
           <IoWarning size={22} style={{ color: dynamicColors.blue, flexShrink: 0 }} />
@@ -352,17 +353,17 @@ const fetchMarketingData = async () => {
 
           return (
             <div key={type} style={{ background: dynamicColors.card, border: `1px solid ${dynamicColors.border}`, borderRadius: 20, overflow: 'hidden', marginBottom: 32 }}>
-              <div style={{ background: `linear-gradient(135deg, ${sectionColor}15, transparent)`, padding: '20px 24px', borderBottom: `1px solid ${dynamicColors.border}` }}>
+              <div style={{ background: `linear-gradient(135deg, ${tint(sectionColor, '15')}, transparent)`, padding: '20px 24px', borderBottom: `1px solid ${dynamicColors.border}` }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                    <div style={{ width: 44, height: 44, background: `${sectionColor}20`, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <div style={{ width: 44, height: 44, background: tint(sectionColor, '20'), borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                       {icon}
                     </div>
                     <div>
                       <h2 style={{ color: dynamicColors.text, fontSize: 20, fontWeight: 700 }}>{title}</h2>
                       <p style={{ color: dynamicColors.muted, fontSize: 13 }}>{description}</p>
                     </div>
-                    <span style={{ background: `${sectionColor}20`, color: sectionColor, fontSize: 12, fontWeight: 600, padding: '2px 10px', borderRadius: 20 }}>
+                    <span style={{ background: tint(sectionColor, '20'), color: sectionColor, fontSize: 12, fontWeight: 600, padding: '2px 10px', borderRadius: 20 }}>
                       {filteredSections.length} عنصر
                     </span>
                   </div>
@@ -378,7 +379,7 @@ const fetchMarketingData = async () => {
               <div style={{ padding: 20 }}>
                 {filteredSections.length === 0 ? (
                   <div style={{ textAlign: 'center', padding: '48px 24px', background: dynamicColors.surf, borderRadius: 16 }}>
-                    <div style={{ width: 64, height: 64, background: `${dynamicColors.accent}10`, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
+                    <div style={{ width: 64, height: 64, background: tint(dynamicColors.accent, '10'), borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
                       {icon}
                     </div>
                     <p style={{ color: dynamicColors.muted, marginBottom: 16 }}>لا توجد {title} حالياً</p>
@@ -413,17 +414,17 @@ const fetchMarketingData = async () => {
             <IoMegaphone size={22} style={{ color: dynamicColors.accent }} /> نصائح لتحسين فعالية عروضك
           </h3>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 16 }}>
-            <div style={{ padding: 12, background: `${dynamicColors.accent}08`, borderRadius: 12 }}>
+            <div style={{ padding: 12, background: tint(dynamicColors.accent, '08'), borderRadius: 12 }}>
               <span style={{ fontSize: 24, display: 'block', marginBottom: 8 }}>🎯</span>
               <h4 style={{ color: dynamicColors.text, fontSize: 14, fontWeight: 600, marginBottom: 4 }}>استهدف الجمهور المناسب</h4>
               <p style={{ color: dynamicColors.muted, fontSize: 12 }}>خصص عروضك لمنتجاتك الأكثر مبيعاً</p>
             </div>
-            <div style={{ padding: 12, background: `${dynamicColors.accent}08`, borderRadius: 12 }}>
+            <div style={{ padding: 12, background: tint(dynamicColors.accent, '08'), borderRadius: 12 }}>
               <span style={{ fontSize: 24, display: 'block', marginBottom: 8 }}>📸</span>
               <h4 style={{ color: dynamicColors.text, fontSize: 14, fontWeight: 600, marginBottom: 4 }}>استخدم صوراً جذابة</h4>
               <p style={{ color: dynamicColors.muted, fontSize: 12 }}>الصور عالية الجودة تجذب انتباه العملاء</p>
             </div>
-            <div style={{ padding: 12, background: `${dynamicColors.accent}08`, borderRadius: 12 }}>
+            <div style={{ padding: 12, background: tint(dynamicColors.accent, '08'), borderRadius: 12 }}>
               <span style={{ fontSize: 24, display: 'block', marginBottom: 8 }}>⏰</span>
               <h4 style={{ color: dynamicColors.text, fontSize: 14, fontWeight: 600, marginBottom: 4 }}>حدد فترة زمنية للعرض</h4>
               <p style={{ color: dynamicColors.muted, fontSize: 12 }}>العروض محدودة الوقت تخلق إلحاحاً</p>

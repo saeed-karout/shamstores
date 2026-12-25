@@ -22,6 +22,7 @@ import {
 import toast from 'react-hot-toast';
 import { apiClient } from '@/services/api/client';
 import { getImageUrl } from '@/utils/imageHelpers';
+import { tint } from '@/utils/dashColors';
 
 /** يطابق MAX_PRODUCT_IMAGES على الخادم */
 const MAX_IMAGES = 8;
@@ -148,7 +149,7 @@ const MultiImageUploader: React.FC<Props> = ({
         style={{
           border: `2px dashed ${dragging ? C.accent : C.border}`,
           borderRadius: 14,
-          background: dragging ? `${C.accent}12` : C.surf,
+          background: dragging ? tint(C.accent, '12') : C.surf,
           padding: '26px 18px',
           textAlign: 'center',
           cursor: disabled || uploading ? 'not-allowed' : 'pointer',

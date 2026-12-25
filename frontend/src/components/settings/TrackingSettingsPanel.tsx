@@ -11,6 +11,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { IoAnalyticsOutline, IoSaveOutline, IoLogoFacebook, IoLogoTiktok, IoLogoGoogle, IoInformationCircleOutline } from 'react-icons/io5';
+import { tint } from '@/utils/dashColors';
 
 export interface TrackingSettingsValue {
   metaPixelId?: string | null;
@@ -97,8 +98,8 @@ const TrackingSettingsPanel: React.FC<Props> = ({ value, onSave, saving, canEdit
             display: 'flex',
             gap: 8,
             alignItems: 'flex-start',
-            background: `${C.accent}12`,
-            border: `1px solid ${C.accent}40`,
+            background: tint(C.accent, '12'),
+            border: `1px solid ${tint(C.accent, '40')}`,
             borderRadius: 12,
             padding: '10px 12px',
             color: C.text,

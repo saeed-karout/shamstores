@@ -23,14 +23,14 @@ import { formatPrice } from '@/utils/currency';
 import { merchantConfirmMessage, merchantTrackMessage, trackUrlFor, waLink, toWaNumber } from '@/utils/whatsapp';
 
 const C = {
-  card: '#FFFFFF',
-  surf: '#F1F5F2',
-  accent: '#084835',
-  text: '#10231B',
-  muted: '#5F736A',
-  border: 'rgba(8,72,53,0.15)',
-  red: '#B42318',
-  amber: '#B45309',
+  card: 'rgb(var(--c-card))',
+  surf: 'rgb(var(--c-surf))',
+  accent: 'rgb(var(--c-accent))',
+  text: 'rgb(var(--c-text))',
+  muted: 'rgb(var(--c-muted))',
+  border: 'rgba(var(--c-accent), 0.15)',
+  red: 'rgb(var(--c-red-dk))',
+  amber: 'rgb(var(--c-yellow))',
   green: '#0C7A55'
 };
 
@@ -168,7 +168,7 @@ const OrderCheckoutPanel: React.FC<Props> = ({ order, onChanged, withPrint }) =>
       style={{
         display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 38, padding: '0 14px', borderRadius: 10,
         textDecoration: 'none', fontSize: 13, fontWeight: 800,
-        ...(primary ? { background: '#25D366', color: '#fff' } : { background: '#fff', color: '#128C4B', border: '1px solid #25D366' })
+        ...(primary ? { background: '#25D366', color: '#fff' } : { background: 'rgb(var(--c-card))', color: '#128C4B', border: '1px solid #25D366' })
       }}
     >
       <IoLogoWhatsapp size={16} /> {label}
@@ -179,10 +179,10 @@ const OrderCheckoutPanel: React.FC<Props> = ({ order, onChanged, withPrint }) =>
   const head: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 7, fontWeight: 800, marginBottom: 4 };
   const btn = (tone: 'primary' | 'ghost' = 'primary'): React.CSSProperties => ({
     display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 36, padding: '0 14px', borderRadius: 10,
-    border: tone === 'primary' ? 'none' : `1px solid ${C.border}`, background: tone === 'primary' ? C.accent : '#fff',
-    color: tone === 'primary' ? '#fff' : C.text, fontSize: 12.5, fontWeight: 800, fontFamily: 'inherit', cursor: 'pointer'
+    border: tone === 'primary' ? 'none' : `1px solid ${C.border}`, background: tone === 'primary' ? C.accent : 'rgb(var(--c-card))',
+    color: tone === 'primary' ? 'rgb(var(--c-card))' : C.text, fontSize: 12.5, fontWeight: 800, fontFamily: 'inherit', cursor: 'pointer'
   });
-  const input: React.CSSProperties = { minHeight: 34, padding: '4px 8px', borderRadius: 8, border: `1px solid ${C.border}`, fontFamily: 'inherit', fontSize: 13, background: '#fff', color: C.text };
+  const input: React.CSSProperties = { minHeight: 34, padding: '4px 8px', borderRadius: 8, border: `1px solid ${C.border}`, fontFamily: 'inherit', fontSize: 13, background: 'rgb(var(--c-card))', color: C.text };
 
   return (
     <>

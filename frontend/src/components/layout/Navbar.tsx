@@ -5,10 +5,11 @@
 
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { IoMenu, IoOpenOutline } from 'react-icons/io5';
+import { IoMenu, IoMoonOutline, IoOpenOutline, IoSunnyOutline } from 'react-icons/io5';
 import NotificationBell from '@/components/NotificationBell';
 import { useAuth } from '../../hooks/useAuth';
 import { useBusinessSummary } from '../../hooks/useBusinessSummary';
+import { setDashTheme, useDashTheme } from '../../hooks/useDashTheme';
 
 interface NavbarProps {
   onMenuOpen?: () => void;
@@ -16,18 +17,20 @@ interface NavbarProps {
 }
 
 const BELL_COLORS = {
-  card: '#FFFFFF',
-  surf: '#F1F5F2',
-  accent: '#084835',
-  bg: '#F4F7F4',
-  text: '#10231B',
-  muted: '#5F736A',
-  border: 'rgba(16,35,27,0.10)'
+  card: 'rgb(var(--c-card))',
+  surf: 'rgb(var(--c-surf))',
+  accent: 'rgb(var(--c-accent))',
+  bg: 'rgb(var(--c-bg))',
+  text: 'rgb(var(--c-text))',
+  muted: 'rgb(var(--c-muted))',
+  border: 'rgba(var(--c-text), 0.10)'
 };
 
 const Navbar: React.FC<NavbarProps> = ({ onMenuOpen, title }) => {
   const { user } = useAuth();
   const { data: business } = useBusinessSummary();
+  const { mode } = useDashTheme();
+  const isDark = mode === 'dark';
 
   return (
     <header className="ss-top">
@@ -43,6 +46,16 @@ const Navbar: React.FC<NavbarProps> = ({ onMenuOpen, title }) => {
           <span>{business.type === 'restaurant' ? 'قائمتي' : 'متجري'}</span>
         </a>
       )}
+
+      <button
+        type="button"
+        className="ss-icon-btn"
+        onClick={() => setDashTheme(isDark ? 'light' : 'dark')}
+        aria-label={isDark ? 'التبديل إلى الوضع النهاري' : 'التبديل إلى الوضع الليلي'}
+        title={isDark ? 'الوضع النهاري' : 'الوضع الليلي'}
+      >
+        {isDark ? <IoSunnyOutline size={19} aria-hidden="true" /> : <IoMoonOutline size={18} aria-hidden="true" />}
+      </button>
 
       <NotificationBell colors={BELL_COLORS} />
 

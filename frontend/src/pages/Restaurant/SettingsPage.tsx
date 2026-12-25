@@ -55,20 +55,21 @@ import SouqListingPanel from '@/components/settings/SouqListingPanel';
 import { publicStorefrontUrl } from '@/utils/storefrontUrl';
 import VerificationSettingsCard from '@/components/settings/VerificationSettingsCard';
 import LocationPickerMap from '@/components/storefront/LocationPickerMap';
+import { tint } from '@/utils/dashColors';
 
 const C = {
-  bg:     '#F4F7F4',
-  card:   '#FFFFFF',
-  prim:   '#E8EFEA',
-  surf:   '#F1F5F2',
-  surfL:  '#E2EBE5',
-  accent: '#084835',
-  acDk:   '#06382A',
-  text:   '#10231B',
-  muted:  '#5F736A',
-  border: 'rgba(8,72,53,0.15)',
-  red:    '#D64545',
-  blue:   '#2563EB',
+  bg:     'rgb(var(--c-bg))',
+  card:   'rgb(var(--c-card))',
+  prim:   'rgb(var(--c-prim))',
+  surf:   'rgb(var(--c-surf))',
+  surfL:  'rgb(var(--c-surf-l))',
+  accent: 'rgb(var(--c-accent))',
+  acDk:   'rgb(var(--c-accent-dk))',
+  text:   'rgb(var(--c-text))',
+  muted:  'rgb(var(--c-muted))',
+  border: 'rgba(var(--c-accent), 0.15)',
+  red:    'rgb(var(--c-red))',
+  blue:   'rgb(var(--c-blue))',
 };
 
 interface DayHours {
@@ -524,7 +525,7 @@ export const SettingsPage: React.FC = () => {
       </div>
 
       {/* Tabs */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 24, paddingBottom: 16, borderBottom: `1px solid ${C.border}` }}>
+      <div className="ss-tabs" style={{ display: 'flex', gap: 8, marginBottom: 24, paddingBottom: 16, borderBottom: `1px solid ${C.border}` }}>
         {tabs.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
@@ -1053,7 +1054,7 @@ export const SettingsPage: React.FC = () => {
             background: previewColors.bg, 
             color: previewColors.text, 
             fontFamily: designForm.fontFamily,
-            border: `1px solid ${previewColors.accent}40`
+            border: `1px solid ${tint(previewColors.accent, '40')}`
           }}>
             <h3 style={{ fontWeight: 700, fontSize: 18, marginBottom: 8, color: previewColors.primary }}>
               معاينة التصميم
@@ -1083,7 +1084,7 @@ export const SettingsPage: React.FC = () => {
               <input
                 type="text"
                 placeholder="مثال لحقل إدخال"
-                style={{ width: '100%', padding: 10, borderRadius: 8, border: `1px solid ${previewColors.accent}40`, background: previewColors.bg, color: previewColors.text }}
+                style={{ width: '100%', padding: 10, borderRadius: 8, border: `1px solid ${tint(previewColors.accent, '40')}`, background: previewColors.bg, color: previewColors.text }}
                 readOnly
               />
             </div>
@@ -1215,7 +1216,7 @@ export const SettingsPage: React.FC = () => {
                         width: 18,
                         height: 18,
                         borderRadius: '50%',
-                        background: '#fff',
+                        background: 'rgb(var(--c-card))',
                         transition: 'all 0.2s',
                       }} />
                     </button>
@@ -1253,7 +1254,7 @@ export const SettingsPage: React.FC = () => {
       {activeTab === 'delivery' && (
         // ... (نفس الكود السابق للتوصيل)
         <div>
-          <div style={{ ...sectionCard, background: `rgba(8,72,53,0.07)`, border: `1px solid rgba(8,72,53,0.25)`, marginBottom: 16 }}>
+          <div style={{ ...sectionCard, background: `rgba(var(--c-accent), 0.07)`, border: `1px solid rgba(var(--c-accent), 0.25)`, marginBottom: 16 }}>
             <p style={{ color: C.text, fontSize: 13, display: 'flex', alignItems: 'flex-start', gap: 8 }}>
               <IoWarning style={{ color: C.accent, flexShrink: 0, marginTop: 1 }} />
               قم بتعيين أسعار التوصيل حسب المسافة. سيتم حساب سعر التوصيل تلقائياً بناءً على موقع العميل.
@@ -1279,7 +1280,7 @@ export const SettingsPage: React.FC = () => {
                   position: 'absolute', top: 3,
                   right: deliverySettings.enableDelivery ? 3 : undefined,
                   left: deliverySettings.enableDelivery ? undefined : 3,
-                  width: 20, height: 20, borderRadius: '50%', background: '#fff', transition: 'all 0.2s',
+                  width: 20, height: 20, borderRadius: '50%', background: 'rgb(var(--c-card))', transition: 'all 0.2s',
                 }} />
               </button>
               <span style={{ color: C.text, fontWeight: 600, fontSize: 14 }}>تفعيل خدمة التوصيل</span>
@@ -1483,7 +1484,7 @@ export const SettingsPage: React.FC = () => {
                   <h3 style={{ color: C.text, fontSize: 16, fontWeight: 700 }}>{branch.name}</h3>
                   <code style={{ color: C.accent, fontSize: 12, display: 'block', marginTop: 4 }}>{branch.linkLabel}</code>
                 </div>
-                <span style={{ padding: '2px 8px', borderRadius: 20, fontSize: 10, fontWeight: 600, background: branch.isActive ? `${C.accent}20` : `${C.red}20`, color: branch.isActive ? C.accent : C.red }}>
+                <span style={{ padding: '2px 8px', borderRadius: 20, fontSize: 10, fontWeight: 600, background: branch.isActive ? tint(C.accent, '20') : tint(C.red, '20'), color: branch.isActive ? C.accent : C.red }}>
                   {branch.isActive ? '✅ نشط' : '⛔ غير نشط'}
                 </span>
               </div>
@@ -1518,7 +1519,7 @@ export const SettingsPage: React.FC = () => {
         </div>
       </div>
 
-      <div style={{ background: `${C.accent}10`, borderRadius: 12, padding: 12, marginBottom: 16 }}>
+      <div style={{ background: tint(C.accent, '10'), borderRadius: 12, padding: 12, marginBottom: 16 }}>
         <p style={{ color: C.muted, fontSize: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
           <IoWarning size={16} style={{ color: C.accent }} />
           سيتم إنشاء حساب دخول لهذا الفرع باستخدام البريد الإلكتروني وكلمة المرور. سيتم إنشاء كلمة مرور عشوائية وسيتم إرسالها إلى البريد الإلكتروني.
@@ -1561,7 +1562,7 @@ export const SettingsPage: React.FC = () => {
               }}
               style={{ width: 44, height: 22, appearance: 'none', background: restaurant?.showAllBranchesMenuItems ? C.accent : C.muted, borderRadius: 22, cursor: 'pointer', transition: '0.2s' }}
             />
-            <span style={{ position: 'absolute', top: 2, right: restaurant?.showAllBranchesMenuItems ? 24 : 2, width: 18, height: 18, background: '#fff', borderRadius: '50%', transition: '0.2s' }} />
+            <span style={{ position: 'absolute', top: 2, right: restaurant?.showAllBranchesMenuItems ? 24 : 2, width: 18, height: 18, background: 'rgb(var(--c-card))', borderRadius: '50%', transition: '0.2s' }} />
           </div>
         </label>
       </div>

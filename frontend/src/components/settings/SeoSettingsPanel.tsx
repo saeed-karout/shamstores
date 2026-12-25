@@ -144,7 +144,7 @@ const SeoSettingsPanel: React.FC<Props> = ({ value, business, onSave, saving, ca
       style={{
         fontSize: 11.5,
         fontVariantNumeric: 'tabular-nums',
-        color: n > visible ? '#C2410C' : C.muted,
+        color: n > visible ? 'rgb(var(--c-orange))' : C.muted,
         fontWeight: n > visible ? 700 : 500
       }}
       title={n > visible ? 'قد يقصّ جوجل ما بعد هذا الطول' : undefined}
@@ -164,7 +164,7 @@ const SeoSettingsPanel: React.FC<Props> = ({ value, business, onSave, saving, ca
           <div
             dir="rtl"
             style={{
-              background: '#fff',
+              background: 'rgb(var(--c-card))',
               border: '1px solid #E8EAED',
               borderRadius: 12,
               padding: '14px 16px',
@@ -235,7 +235,7 @@ const SeoSettingsPanel: React.FC<Props> = ({ value, business, onSave, saving, ca
           </div>
           <div
             style={{
-              background: '#fff',
+              background: 'rgb(var(--c-card))',
               border: '1px solid #E8EAED',
               borderRadius: 12,
               overflow: 'hidden',

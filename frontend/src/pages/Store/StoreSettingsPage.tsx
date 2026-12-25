@@ -62,23 +62,24 @@ import CheckoutOptionsSettings from '@/components/settings/CheckoutOptionsSettin
 import LoyaltySettings from '@/components/settings/LoyaltySettings';
 import VerificationSettingsCard from '@/components/settings/VerificationSettingsCard';
 import LocationPickerMap from '@/components/storefront/LocationPickerMap';
+import { tint } from '@/utils/dashColors';
 
 // ==================== ثوابت التصميم الأساسية ====================
 const C = {
-  bg: '#F4F7F4',
-  card: '#FFFFFF',
-  prim: '#E8EFEA',
-  surf: '#F1F5F2',
-  surfL: '#E2EBE5',
-  accent: '#084835',
-  acDk: '#06382A',
-  text: '#10231B',
-  muted: '#5F736A',
-  border: 'rgba(8,72,53,0.15)',
-  red: '#D64545',
-  blue: '#2563EB',
-  purple: '#8B45B5',
-  orange: '#C2410C',
+  bg: 'rgb(var(--c-bg))',
+  card: 'rgb(var(--c-card))',
+  prim: 'rgb(var(--c-prim))',
+  surf: 'rgb(var(--c-surf))',
+  surfL: 'rgb(var(--c-surf-l))',
+  accent: 'rgb(var(--c-accent))',
+  acDk: 'rgb(var(--c-accent-dk))',
+  text: 'rgb(var(--c-text))',
+  muted: 'rgb(var(--c-muted))',
+  border: 'rgba(var(--c-accent), 0.15)',
+  red: 'rgb(var(--c-red))',
+  blue: 'rgb(var(--c-blue))',
+  purple: 'rgb(var(--c-purple))',
+  orange: 'rgb(var(--c-orange))',
 };
 
 interface DeliverySettings {
@@ -680,7 +681,7 @@ const StoreSettingsPage: React.FC = () => {
       </div>
 
       {/* Tabs */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 24, paddingBottom: 16, borderBottom: `1px solid ${C.border}` }}>
+      <div className="ss-tabs" style={{ display: 'flex', gap: 8, marginBottom: 24, paddingBottom: 16, borderBottom: `1px solid ${C.border}` }}>
         {tabs.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
@@ -1215,7 +1216,7 @@ const StoreSettingsPage: React.FC = () => {
             background: previewColors.bg, 
             color: previewColors.text, 
             fontFamily: designForm.fontFamily,
-            border: `1px solid ${previewColors.accent}40`
+            border: `1px solid ${tint(previewColors.accent, '40')}`
           }}>
             <h3 style={{ fontWeight: 700, fontSize: 18, marginBottom: 8, color: previewColors.primary }}>معاينة التصميم</h3>
             <p style={{ fontSize: 14, color: previewColors.muted, marginBottom: 16 }}>هذا نص تجريبي لإظهار شكل الخط والألوان التي اخترتها</p>
@@ -1232,7 +1233,7 @@ const StoreSettingsPage: React.FC = () => {
             </div>
 
             <div style={{ marginTop: 12, padding: 12, background: previewColors.surf, borderRadius: 10 }}>
-              <input type="text" placeholder="مثال لحقل إدخال" style={{ width: '100%', padding: 10, borderRadius: 8, border: `1px solid ${previewColors.accent}40`, background: previewColors.bg, color: previewColors.text }} readOnly />
+              <input type="text" placeholder="مثال لحقل إدخال" style={{ width: '100%', padding: 10, borderRadius: 8, border: `1px solid ${tint(previewColors.accent, '40')}`, background: previewColors.bg, color: previewColors.text }} readOnly />
             </div>
           </div>
 
@@ -1305,7 +1306,7 @@ const StoreSettingsPage: React.FC = () => {
       {/* ==================== تبويب التوصيل ==================== */}
       {activeTab === 'delivery' && (
         <div>
-          <div style={{ ...sectionCard, background: `rgba(8,72,53,0.07)`, marginBottom: 16 }}>
+          <div style={{ ...sectionCard, background: `rgba(var(--c-accent), 0.07)`, marginBottom: 16 }}>
             <p style={{ color: C.text, fontSize: 13, display: 'flex', alignItems: 'flex-start', gap: 8 }}>
               <IoWarning style={{ color: C.accent, flexShrink: 0 }} /> قم بتعيين أسعار التوصيل حسب المسافة. سيتم حساب سعر التوصيل تلقائياً بناءً على موقع العميل.
             </p>
@@ -1327,7 +1328,7 @@ const StoreSettingsPage: React.FC = () => {
                   opacity: canUpdateSettings ? 1 : 0.6
                 }}
               >
-                <span style={{ position: 'absolute', top: 3, right: deliverySettings.enableDelivery ? 3 : undefined, left: deliverySettings.enableDelivery ? undefined : 3, width: 20, height: 20, borderRadius: '50%', background: '#fff', transition: 'all 0.2s' }} />
+                <span style={{ position: 'absolute', top: 3, right: deliverySettings.enableDelivery ? 3 : undefined, left: deliverySettings.enableDelivery ? undefined : 3, width: 20, height: 20, borderRadius: '50%', background: 'rgb(var(--c-card))', transition: 'all 0.2s' }} />
               </button>
               <span style={{ color: C.text, fontWeight: 600, fontSize: 14 }}>تفعيل خدمة التوصيل</span>
             </div>
@@ -1406,7 +1407,7 @@ const StoreSettingsPage: React.FC = () => {
                       }))}
                       disabled={!canUpdateSettings}
                       aria-pressed={!hours.closed}
-                      style={{ ...saveBtn, padding: '6px 12px', fontSize: 12, background: hours.closed ? C.surfL : C.accent, color: hours.closed ? C.muted : '#fff' }}
+                      style={{ ...saveBtn, padding: '6px 12px', fontSize: 12, background: hours.closed ? C.surfL : C.accent, color: hours.closed ? C.muted : 'rgb(var(--c-on-accent))' }}
                     >
                       {hours.closed ? 'مغلق' : 'مفتوح'}
                     </button>
@@ -1546,7 +1547,7 @@ const StoreSettingsPage: React.FC = () => {
                         <h3 style={{ color: C.text, fontSize: 16, fontWeight: 700 }}>{branch.name}</h3>
                         <code style={{ color: C.accent, fontSize: 12, display: 'block', marginTop: 4 }}>{branch.linkLabel}</code>
                       </div>
-                      <span style={{ padding: '2px 8px', borderRadius: 20, fontSize: 10, fontWeight: 600, background: branch.isActive ? `${C.accent}20` : `${C.red}20`, color: branch.isActive ? C.accent : C.red }}>
+                      <span style={{ padding: '2px 8px', borderRadius: 20, fontSize: 10, fontWeight: 600, background: branch.isActive ? tint(C.accent, '20') : tint(C.red, '20'), color: branch.isActive ? C.accent : C.red }}>
                         {branch.isActive ? '✅ نشط' : '⛔ غير نشط'}
                       </span>
                     </div>
@@ -1591,7 +1592,7 @@ const StoreSettingsPage: React.FC = () => {
               </div>
             </div>
 
-            <div style={{ background: `${C.accent}10`, borderRadius: 12, padding: 12, marginBottom: 16 }}>
+            <div style={{ background: tint(C.accent, '10'), borderRadius: 12, padding: 12, marginBottom: 16 }}>
               <p style={{ color: C.muted, fontSize: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
                 <IoWarning size={16} style={{ color: C.accent }} />
                 سيتم إنشاء حساب دخول لهذا الفرع باستخدام البريد الإلكتروني وكلمة المرور التي تدخلها هنا. سيكون للفرع دومين فرعي خاص به: <strong style={{ color: C.accent }}>اسم-الفرع.shamstores.com</strong>
@@ -1624,7 +1625,7 @@ const StoreSettingsPage: React.FC = () => {
                     onChange={(e) => toggleShowAllProducts(e.target.checked)}
                     style={{ width: 44, height: 22, appearance: 'none', background: store?.showAllBranchesProducts ? C.accent : C.muted, borderRadius: 22, cursor: 'pointer', transition: '0.2s' }}
                   />
-                  <span style={{ position: 'absolute', top: 2, right: store?.showAllBranchesProducts ? 24 : 2, width: 18, height: 18, background: '#fff', borderRadius: '50%', transition: '0.2s' }} />
+                  <span style={{ position: 'absolute', top: 2, right: store?.showAllBranchesProducts ? 24 : 2, width: 18, height: 18, background: 'rgb(var(--c-card))', borderRadius: '50%', transition: '0.2s' }} />
                 </div>
               </label>
 
@@ -1637,7 +1638,7 @@ const StoreSettingsPage: React.FC = () => {
               <div style={{ marginTop: 16, padding: 12, background: C.surf, borderRadius: 12 }}>
                 <p style={{ color: C.muted, fontSize: 12 }}>📌 ملاحظة: عند تفعيل هذا الخيار، سيتم عرض منتجات الفروع التالية في صفحة الفرع الرئيسي:</p>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-                  {linkedBranches.map(branch => (<span key={branch.id} style={{ fontSize: 12, background: `${C.accent}15`, padding: '2px 8px', borderRadius: 20 }}>{branch.name}</span>))}
+                  {linkedBranches.map(branch => (<span key={branch.id} style={{ fontSize: 12, background: tint(C.accent, '15'), padding: '2px 8px', borderRadius: 20 }}>{branch.name}</span>))}
                 </div>
               </div>
             )}

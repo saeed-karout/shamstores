@@ -17,18 +17,19 @@ import {
 } from 'react-icons/io5';
 import toast from 'react-hot-toast';
 import api from '@/services/api';
+import { tint } from '@/utils/dashColors';
 
 const C = {
-  bg: '#F4F7F4',
-  card: '#FFFFFF',
-  surf: '#F1F5F2',
-  accent: '#084835',
-  text: '#10231B',
-  muted: '#5F736A',
-  border: 'rgba(8,72,53,0.15)',
-  warn: '#C2410C',
-  red: '#D64545',
-  green: '#15803D'
+  bg: 'rgb(var(--c-bg))',
+  card: 'rgb(var(--c-card))',
+  surf: 'rgb(var(--c-surf))',
+  accent: 'rgb(var(--c-accent))',
+  text: 'rgb(var(--c-text))',
+  muted: 'rgb(var(--c-muted))',
+  border: 'rgba(var(--c-accent), 0.15)',
+  warn: 'rgb(var(--c-orange))',
+  red: 'rgb(var(--c-red))',
+  green: 'rgb(var(--c-green))'
 };
 
 const MAX_TITLE = 70;
@@ -125,7 +126,7 @@ const CampaignsPage: React.FC = () => {
 
         <header style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 6 }}>
           <div style={{
-            width: 42, height: 42, borderRadius: 13, background: `${C.accent}22`,
+            width: 42, height: 42, borderRadius: 13, background: tint(C.accent, '22'),
             display: 'grid', placeItems: 'center'
           }}>
             <IoMegaphone size={20} color={C.accent} />
@@ -147,7 +148,7 @@ const CampaignsPage: React.FC = () => {
 
         {audience && audience.subscribers === 0 && (
           <div style={{
-            background: `${C.warn}14`, border: `1px solid ${C.warn}44`, borderRadius: 14,
+            background: tint(C.warn, '14'), border: `1px solid ${tint(C.warn, '44')}`, borderRadius: 14,
             padding: 14, margin: '16px 0', display: 'flex', gap: 10, alignItems: 'flex-start'
           }}>
             <IoWarningOutline size={19} color={C.warn} style={{ flexShrink: 0, marginTop: 2 }} />
@@ -177,7 +178,7 @@ const CampaignsPage: React.FC = () => {
                     style={{
                       display: 'flex', alignItems: 'center', gap: 10, textAlign: 'right',
                       padding: '11px 14px', borderRadius: 12, cursor: 'pointer',
-                      background: active ? `${C.accent}18` : C.surf,
+                      background: active ? tint(C.accent, '18') : C.surf,
                       border: `1px solid ${active ? C.accent : 'transparent'}`,
                       color: C.text, fontFamily: 'inherit'
                     }}
@@ -231,7 +232,7 @@ const CampaignsPage: React.FC = () => {
                 style={{
                   width: '100%', marginTop: 16, padding: '13px', borderRadius: 14,
                   background: canSend ? C.accent : C.surf,
-                  color: canSend ? '#FFFFFF' : C.muted,
+                  color: canSend ? 'rgb(var(--c-on-accent))' : C.muted,
                   border: 'none', fontWeight: 900, fontSize: 14, fontFamily: 'inherit',
                   cursor: canSend ? 'pointer' : 'not-allowed',
                   display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8
@@ -247,7 +248,7 @@ const CampaignsPage: React.FC = () => {
             ) : (
               <div style={{
                 marginTop: 16, padding: 14, borderRadius: 14,
-                background: `${C.accent}12`, border: `1px solid ${C.accent}55`
+                background: tint(C.accent, '12'), border: `1px solid ${tint(C.accent, '55')}`
               }}>
                 <p style={{ margin: '0 0 12px', fontSize: 13, lineHeight: 1.8 }}>
                   ستصل إلى <b style={{ color: C.accent }}>{audience?.reachable ?? 0}</b> زبوناً،
@@ -259,7 +260,7 @@ const CampaignsPage: React.FC = () => {
                     disabled={sending}
                     style={{
                       flex: 1, padding: '11px', borderRadius: 12, background: C.accent,
-                      color: '#FFFFFF', border: 'none', fontWeight: 900, fontSize: 13.5,
+                      color: 'rgb(var(--c-on-accent))', border: 'none', fontWeight: 900, fontSize: 13.5,
                       fontFamily: 'inherit', cursor: sending ? 'wait' : 'pointer'
                     }}
                   >

@@ -12,6 +12,7 @@ import { IoLogoWhatsapp, IoTimeOutline, IoRefreshOutline } from 'react-icons/io5
 import toast from 'react-hot-toast';
 import api from '@/services/api';
 import { toWaNumber } from '../../utils/whatsapp';
+import { tint } from '@/utils/dashColors';
 
 interface FeatureRequest {
   id: string;
@@ -30,15 +31,15 @@ interface FeatureRequest {
 }
 
 const C = {
-  bg: '#F4F7F4',
-  card: '#FFFFFF',
-  surf: '#F1F5F2',
-  accent: '#084835',
-  text: '#10231B',
-  muted: '#5F736A',
-  border: 'rgba(8,72,53,0.15)',
-  red: '#D64545',
-  yellow: '#B7791F'
+  bg: 'rgb(var(--c-bg))',
+  card: 'rgb(var(--c-card))',
+  surf: 'rgb(var(--c-surf))',
+  accent: 'rgb(var(--c-accent))',
+  text: 'rgb(var(--c-text))',
+  muted: 'rgb(var(--c-muted))',
+  border: 'rgba(var(--c-accent), 0.15)',
+  red: 'rgb(var(--c-red))',
+  yellow: 'rgb(var(--c-yellow))'
 };
 
 const STATUS_META: Record<string, { label: string; color: string }> = {
@@ -109,7 +110,7 @@ const FeatureRequestsPanel: React.FC = () => {
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14, flexWrap: 'wrap' }}>
         <h2 style={{ color: C.text, fontSize: 16.5, fontWeight: 800, margin: 0 }}>طلبات شراء الميزات</h2>
         {pending.length > 0 && (
-          <span style={{ background: `${C.yellow}22`, color: C.yellow, borderRadius: 999, padding: '2px 10px', fontSize: 12, fontWeight: 700 }}>
+          <span style={{ background: tint(C.yellow, '22'), color: C.yellow, borderRadius: 999, padding: '2px 10px', fontSize: 12, fontWeight: 700 }}>
             {pending.length} بانتظارك
           </span>
         )}
@@ -200,7 +201,7 @@ const FeatureRequestsPanel: React.FC = () => {
                           type="button"
                           onClick={() => reject(request)}
                           disabled={busyId === request.id}
-                          style={{ background: 'transparent', color: C.red, padding: '5px 13px', borderRadius: 8, border: `1px solid ${C.red}55`, cursor: 'pointer', fontSize: 12, fontWeight: 700, fontFamily: 'inherit' }}
+                          style={{ background: 'transparent', color: C.red, padding: '5px 13px', borderRadius: 8, border: `1px solid ${tint(C.red, '55')}`, cursor: 'pointer', fontSize: 12, fontWeight: 700, fontFamily: 'inherit' }}
                         >
                           رفض
                         </button>

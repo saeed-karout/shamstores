@@ -44,11 +44,11 @@ interface OrderLike {
 }
 
 const C = {
-  accent: '#084835',
-  text: '#10231B',
-  muted: '#5F736A',
-  surf: '#F1F5F2',
-  border: 'rgba(8,72,53,0.15)'
+  accent: 'rgb(var(--c-accent))',
+  text: 'rgb(var(--c-text))',
+  muted: 'rgb(var(--c-muted))',
+  surf: 'rgb(var(--c-surf))',
+  border: 'rgba(var(--c-accent), 0.15)'
 };
 
 /** الحقل JSON — وقد يصل نصّاً من مسارٍ يسلسله */
@@ -201,7 +201,7 @@ export const CodCollectionCard: React.FC<{ order: OrderLike; currency?: string }
           <IoCheckmarkCircle size={16} /> حصّل {record.courierName} {money(Number(record.amount))}
         </div>
         {Math.abs(diff) >= 1 && (
-          <div style={{ color: '#B45309' }}>
+          <div style={{ color: 'rgb(var(--c-yellow))' }}>
             {diff < 0 ? `أقلّ من إجمالي الطلب بـ ${money(-diff)}` : `أكثر من إجمالي الطلب بـ ${money(diff)}`}
           </div>
         )}
@@ -255,7 +255,7 @@ export const CodCollectionCard: React.FC<{ order: OrderLike; currency?: string }
 };
 
 const input: React.CSSProperties = {
-  background: '#FFFFFF',
+  background: 'rgb(var(--c-card))',
   border: `1px solid ${C.border}`,
   borderRadius: 9,
   padding: '8px 10px',
@@ -267,7 +267,7 @@ const input: React.CSSProperties = {
 
 const primaryBtn: React.CSSProperties = {
   background: C.accent,
-  color: '#FFFFFF',
+  color: 'rgb(var(--c-on-accent))',
   border: 'none',
   borderRadius: 9,
   padding: '8px 16px',

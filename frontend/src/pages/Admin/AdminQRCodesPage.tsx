@@ -14,20 +14,21 @@ import {
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
 import { ar } from 'date-fns/locale';
+import { tint } from '@/utils/dashColors';
 
 const C = {
-  bg: '#F4F7F4', 
-  card: '#FFFFFF', 
-  surf: '#F1F5F2', 
-  accent: '#084835',
-  text: '#10231B', 
-  muted: '#5F736A', 
-  border: 'rgba(8,72,53,0.15)',
-  red: '#D64545', 
-  blue: '#2563EB',
-  purple: '#8B45B5',
-  yellow: '#B7791F',
-  orange: '#C2410C'
+  bg: 'rgb(var(--c-bg))', 
+  card: 'rgb(var(--c-card))', 
+  surf: 'rgb(var(--c-surf))', 
+  accent: 'rgb(var(--c-accent))',
+  text: 'rgb(var(--c-text))', 
+  muted: 'rgb(var(--c-muted))', 
+  border: 'rgba(var(--c-accent), 0.15)',
+  red: 'rgb(var(--c-red))', 
+  blue: 'rgb(var(--c-blue))',
+  purple: 'rgb(var(--c-purple))',
+  yellow: 'rgb(var(--c-yellow))',
+  orange: 'rgb(var(--c-orange))'
 };
 
 interface Entity {
@@ -216,7 +217,7 @@ const AdminQRCodesPage: React.FC = () => {
         <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 20, overflow: 'hidden' }}>
           {/* Header with Cover */}
           <div style={{
-            background: `linear-gradient(135deg, ${type === 'restaurant' ? C.blue : C.purple}40, ${type === 'restaurant' ? C.blue : C.purple}10)`,
+            background: `linear-gradient(135deg, ${tint(type === 'restaurant' ? C.blue : C.purple, '40')}, ${tint(type === 'restaurant' ? C.blue : C.purple, '10')})`,
             padding: '24px 28px',
             borderBottom: `1px solid ${C.border}`
           }}>
@@ -224,7 +225,7 @@ const AdminQRCodesPage: React.FC = () => {
               <div style={{ 
                 width: 64, 
                 height: 64, 
-                background: type === 'restaurant' ? `${C.blue}20` : `${C.purple}20`, 
+                background: type === 'restaurant' ? tint(C.blue, '20') : tint(C.purple, '20'), 
                 borderRadius: 16, 
                 display: 'flex', 
                 alignItems: 'center', 
@@ -245,19 +246,19 @@ const AdminQRCodesPage: React.FC = () => {
                     {data.slug}
                   </code>
                   {data.subdomain && (
-                    <span style={{ fontSize: 11, color: C.accent, background: `${C.accent}15`, padding: '2px 8px', borderRadius: 20 }}>
+                    <span style={{ fontSize: 11, color: C.accent, background: tint(C.accent, '15'), padding: '2px 8px', borderRadius: 20 }}>
                       {data.subdomain}.shamstores.com
                     </span>
                   )}
                   {data.customDomain && (
-                    <span style={{ fontSize: 11, color: C.blue, background: `${C.blue}15`, padding: '2px 8px', borderRadius: 20 }}>
+                    <span style={{ fontSize: 11, color: C.blue, background: tint(C.blue, '15'), padding: '2px 8px', borderRadius: 20 }}>
                       {data.customDomain}
                     </span>
                   )}
                   <span style={{
                     display: 'inline-flex', alignItems: 'center', gap: 4,
                     padding: '2px 8px', borderRadius: 20, fontSize: 11,
-                    background: data.isActive ? `${C.accent}20` : `${C.red}20`,
+                    background: data.isActive ? tint(C.accent, '20') : tint(C.red, '20'),
                     color: data.isActive ? C.accent : C.red
                   }}>
                     {data.isActive ? <IoCheckmarkCircle size={12} /> : <IoTime size={12} />}
@@ -435,7 +436,7 @@ const AdminQRCodesPage: React.FC = () => {
             <Icon size={18} /> {label}
             <span style={{
               marginRight: 6,
-              background: activeTab === tab ? C.bg : `${C.muted}30`,
+              background: activeTab === tab ? C.bg : tint(C.muted, '30'),
               color: activeTab === tab ? C.accent : C.muted,
               padding: '2px 8px',
               borderRadius: 20,
@@ -526,7 +527,7 @@ const AdminQRCodesPage: React.FC = () => {
               >
                 <div style={{ 
                   padding: 16,
-                  background: `linear-gradient(135deg, ${activeTab === 'restaurants' ? C.blue : C.purple}15, transparent)`,
+                  background: `linear-gradient(135deg, ${tint(activeTab === 'restaurants' ? C.blue : C.purple, '15')}, transparent)`,
                   borderBottom: `1px solid ${C.border}`
                 }}>
                   <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
@@ -534,7 +535,7 @@ const AdminQRCodesPage: React.FC = () => {
                       <div style={{ 
                         width: 48, 
                         height: 48, 
-                        background: activeTab === 'restaurants' ? `${C.blue}20` : `${C.purple}20`, 
+                        background: activeTab === 'restaurants' ? tint(C.blue, '20') : tint(C.purple, '20'), 
                         borderRadius: 12, 
                         display: 'flex', 
                         alignItems: 'center', 
@@ -610,7 +611,7 @@ const AdminQRCodesPage: React.FC = () => {
     display: 'flex', 
     alignItems: 'center', 
     gap: 4, 
-    background: `${C.accent}15`, 
+    background: tint(C.accent, '15'), 
     padding: '4px 12px', 
     borderRadius: 20, 
     fontSize: 12, 

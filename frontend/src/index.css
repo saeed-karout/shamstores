@@ -473,7 +473,7 @@ textarea:focus-visible,
     z-index: 60;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
-    background: #F4F7F4;
+    background: rgb(var(--c-bg));
     padding: 14px;
   }
 }

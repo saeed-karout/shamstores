@@ -61,15 +61,15 @@ const MarketingSectionForm: React.FC<Props> = ({
   
   // ✅ ألوان المودال باستخدام ThemeContext
   const colors = {
-    bg: theme.backgroundColor || '#F4F7F4',
-    card: theme.cardBgColor || '#FFFFFF',
-    surf: theme.surfaceColor || '#F1F5F2',
-    accent: theme.primaryColor || '#3B82F6',
-    text: theme.textColor || '#10231B',
-    muted: theme.mutedColor || '#5F736A',
-    border: `rgba(8,72,53,0.15)`,
-    red: '#D64545',
-    blue: '#2563EB',
+    bg: theme.backgroundColor || 'rgb(var(--c-bg))',
+    card: theme.cardBgColor || 'rgb(var(--c-card))',
+    surf: theme.surfaceColor || 'rgb(var(--c-surf))',
+    accent: theme.primaryColor || 'rgb(var(--c-blue))',
+    text: theme.textColor || 'rgb(var(--c-text))',
+    muted: theme.mutedColor || 'rgb(var(--c-muted))',
+    border: `rgba(var(--c-accent), 0.15)`,
+    red: 'rgb(var(--c-red))',
+    blue: 'rgb(var(--c-blue))',
   };
   
   const [formData, setFormData] = useState({

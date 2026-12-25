@@ -29,17 +29,18 @@ import { CustomerCsvTools } from '@/components/common/CsvTools';
 import '@/styles/orders.css';
 import '@/styles/catalog.css';
 import '@/styles/customers.css';
+import { tint } from '@/utils/dashColors';
 
 const C = {
-  bg: '#F4F7F4',
-  card: '#FFFFFF',
-  surf: '#F1F5F2',
-  accent: '#084835',
-  text: '#10231B',
-  muted: '#5F736A',
-  border: 'rgba(8,72,53,0.15)',
-  warn: '#C2410C',
-  blue: '#2563EB'
+  bg: 'rgb(var(--c-bg))',
+  card: 'rgb(var(--c-card))',
+  surf: 'rgb(var(--c-surf))',
+  accent: 'rgb(var(--c-accent))',
+  text: 'rgb(var(--c-text))',
+  muted: 'rgb(var(--c-muted))',
+  border: 'rgba(var(--c-accent), 0.15)',
+  warn: 'rgb(var(--c-orange))',
+  blue: 'rgb(var(--c-blue))'
 };
 /** لوحة أدوات CSV — نفس ألوان الشاشة باسمٍ يفهمه المكوّن المشترك */
 const csvColors = {
@@ -683,7 +684,7 @@ const CustomersPage: React.FC = () => {
                 >
                   <div style={{
                     width: 38, height: 38, borderRadius: 11, flexShrink: 0,
-                    background: `${C.accent}1A`, color: C.accent,
+                    background: tint(C.accent, '1A'), color: C.accent,
                     display: 'grid', placeItems: 'center', fontWeight: 900, fontSize: 15
                   }}>
                     {customer.name.trim().charAt(0) || '؟'}
@@ -802,7 +803,7 @@ const Seg: React.FC<{
 const Tag: React.FC<{ text: string; color: string }> = ({ text, color }) => (
   <span style={{
     fontSize: 10.5, fontWeight: 700, padding: '2px 7px', borderRadius: 20,
-    background: `${color}1F`, color
+    background: tint(color, '1F'), color
   }}>
     {text}
   </span>

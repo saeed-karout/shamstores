@@ -101,7 +101,7 @@ const PaletteCard: React.FC<{
         <span style={{ width: 18, height: 18, borderRadius: 999, background: p.accentColor }} />
       </div>
       {active && (
-        <IoCheckmarkCircle size={20} style={{ position: 'absolute', top: 6, insetInlineEnd: 6, color: C.accent, background: '#fff', borderRadius: 999 }} />
+        <IoCheckmarkCircle size={20} style={{ position: 'absolute', top: 6, insetInlineEnd: 6, color: C.accent, background: 'rgb(var(--c-card))', borderRadius: 999 }} />
       )}
     </div>
     <div style={{ padding: '8px 10px', color: C.text, fontSize: 12.5, fontWeight: 700 }}>{p.name}</div>

@@ -3,6 +3,7 @@
 import React from 'react';
 import { useTheme } from '@/context/ThemeContext'; // ✅ استخدم useTheme فقط
 import { BusyDots } from './Skeleton';
+import { tint } from '@/utils/dashColors';
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: 'primary' | 'secondary' | 'danger' | 'success' | 'outline';
@@ -35,9 +36,9 @@ const Button: React.FC<ButtonProps> = ({
 
   const variantStyles: Record<string, React.CSSProperties> = {
     primary:   { background: primaryColor, color: bgColor, border: 'none' },
-    secondary: { background: surfaceColor, color: mutedColor, border: `1px solid ${primaryColor}20` },
-    danger:    { background: 'rgba(214,69,69,0.15)', color: '#D64545', border: '1px solid rgba(214,69,69,0.3)' },
-    success:   { background: 'rgba(76,175,125,0.15)', color: '#4CAF7D', border: '1px solid rgba(76,175,125,0.3)' },
+    secondary: { background: surfaceColor, color: mutedColor, border: `1px solid ${tint(primaryColor, '20')}` },
+    danger:    { background: 'rgba(var(--c-red), 0.13)', color: 'rgb(var(--c-red-dk))', border: '1px solid rgba(var(--c-red), 0.3)' },
+    success:   { background: 'rgba(var(--c-green), 0.13)', color: 'rgb(var(--c-green))', border: '1px solid rgba(var(--c-green), 0.3)' },
     outline:   { background: 'transparent', color: primaryColor, border: `1.5px solid ${primaryColor}` },
   };
 
