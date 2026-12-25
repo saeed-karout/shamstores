@@ -129,8 +129,8 @@ const clock = (iso: string) => {
   if (mins >= 0 && mins < 60) return `قبل ${mins} د`;
   const sameDay = new Date().toDateString() === d.toDateString();
   return sameDay
-    ? d.toLocaleTimeString('ar-SY', { hour: 'numeric', minute: '2-digit' })
-    : d.toLocaleDateString('ar-SY', { day: 'numeric', month: 'short' });
+    ? d.toLocaleTimeString('ar-SY-u-nu-latn', { hour: 'numeric', minute: '2-digit' })
+    : d.toLocaleDateString('ar-SY-u-nu-latn', { day: 'numeric', month: 'short' });
 };
 
 export const OrderRow: React.FC<RowProps> = ({ number, customer, sub, total, isPaid, createdAt, status, selected, onSelect }) => (

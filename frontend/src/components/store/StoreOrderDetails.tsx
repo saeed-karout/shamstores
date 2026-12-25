@@ -26,7 +26,7 @@ import {
   IoPhonePortrait
 } from 'react-icons/io5';
 import { format } from 'date-fns';
-import { ar } from 'date-fns/locale';
+import { ar } from '@/utils/arLocale';
 import toast from 'react-hot-toast';
 import api from '@/services/api';
 import Button from '@/components/common/Button';
@@ -159,7 +159,7 @@ const StoreOrderDetails: React.FC<StoreOrderDetailsProps> = ({ order, onUpdateSt
       {/* الترويسة */}
       <div style={{ background: C.surf, padding: '16px 18px', borderBottom: `1px solid ${C.border}` }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
-          <span style={{ color: C.accent, fontWeight: 800, fontSize: 16 }}>#{order.orderNumber}</span>
+          <span style={{ color: C.accent, fontWeight: 800, fontSize: 16 }}><bdi>#{order.orderNumber}</bdi></span>
           <span
             style={{
               background: tint(meta.color, '22'),
@@ -237,7 +237,7 @@ const StoreOrderDetails: React.FC<StoreOrderDetailsProps> = ({ order, onUpdateSt
               }}
               dir="ltr"
             >
-              <IoCall size={14} /> {order.customerPhone}
+              <IoCall size={14} /> <bdi>{order.customerPhone}</bdi>
             </a>
           )}
           {order.deliveryAddress && !(order as any).deliveryDetails && (

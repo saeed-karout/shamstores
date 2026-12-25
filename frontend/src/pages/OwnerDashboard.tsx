@@ -11,7 +11,7 @@ import {
 } from 'react-icons/io5';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { format, subDays } from 'date-fns';
-import { ar } from 'date-fns/locale';
+import { ar } from '@/utils/arLocale';
 
 const C = {
   bg: '#F4F7F4', card: '#FFFFFF', surf: '#F1F5F2', accent: '#084835',
@@ -107,7 +107,7 @@ const OwnerDashboard: React.FC = () => {
       <div style={{ marginBottom: 32 }}>
         <h1 style={{ color: C.text, fontSize: 26, fontWeight: 800, marginBottom: 6 }}>مرحباً {user?.name} 👋</h1>
         <p style={{ color: C.muted, fontSize: 14 }}>
-          {restaurant?.name} • {new Date().toLocaleDateString('ar-SA', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+          {restaurant?.name} • {new Date().toLocaleDateString('ar-SY-u-nu-latn', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
         </p>
       </div>
 

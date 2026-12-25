@@ -208,7 +208,7 @@ const StoreStaffPage: React.FC = () => {
     <div style={{ background: C.bg, minHeight: '100vh', padding: 24, fontFamily: 'Cairo, sans-serif' }} dir="rtl">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
         <div>
-          <h1 style={{ color: C.text, fontSize: 22, fontWeight: 800 }}>👥 إدارة موظفي المتجر</h1>
+          <h1 style={{ color: C.text, fontSize: 22, fontWeight: 800 }}>إدارة موظفي المتجر</h1>
           <p style={{ color: C.muted, fontSize: 13, marginTop: 4 }}>إدارة صلاحيات وبيانات موظفي المتجر</p>
         </div>
         <Button variant="primary" onClick={() => handleOpenModal()}>
@@ -254,10 +254,10 @@ const StoreStaffPage: React.FC = () => {
                       {member.name}
                     </td>
                     <td style={{ padding: '12px 16px', color: C.muted, whiteSpace: 'nowrap' }}>
-                      {member.email}
+                      <bdi>{member.email}</bdi>
                     </td>
                     <td style={{ padding: '12px 16px', color: C.muted, whiteSpace: 'nowrap' }}>
-                      {member.phone || '-'}
+                      <bdi>{member.phone || '-'}</bdi>
                     </td>
                     <td style={{ padding: '12px 16px', whiteSpace: 'nowrap' }}>
                       <button
@@ -274,7 +274,7 @@ const StoreStaffPage: React.FC = () => {
                     </td>
                     <td style={{ padding: '12px 16px', color: C.muted, fontSize: 13, whiteSpace: 'nowrap' }}>
                       {member.lastLogin
-                        ? new Date(member.lastLogin).toLocaleDateString('ar-SA')
+                        ? new Date(member.lastLogin).toLocaleDateString('ar-SY-u-nu-latn')
                         : '-'}
                     </td>
                     <td style={{ padding: '12px 16px', whiteSpace: 'nowrap' }}>

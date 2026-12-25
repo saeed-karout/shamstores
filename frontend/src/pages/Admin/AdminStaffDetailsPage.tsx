@@ -7,7 +7,7 @@ import Loader from '../../components/common/Loader';
 import { IoArrowBack, IoPencil, IoStorefront, IoRestaurant, IoEye, IoEyeOff, IoPerson, IoBusiness, IoKey, IoTrash } from 'react-icons/io5';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
-import { ar } from 'date-fns/locale';
+import { ar } from '@/utils/arLocale';
 import { tint } from '@/utils/dashColors';
 
 const C = {
@@ -299,7 +299,7 @@ const AdminStaffDetailsPage: React.FC = () => {
       <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 20, padding: 28 }}>
         {/* معلومات أساسية */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24, flexWrap: 'wrap', gap: 12 }}>
-          <h2 style={{ color: C.text, fontSize: 16, fontWeight: 700 }}>📋 معلومات الموظف</h2>
+          <h2 style={{ color: C.text, fontSize: 16, fontWeight: 700 }}>معلومات الموظف</h2>
           {!editing ? (
             <button onClick={() => setEditing(true)} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 16px', background: 'rgba(var(--c-purple), 0.12)', color: C.purple, border: 'none', borderRadius: 10, fontSize: 13, cursor: 'pointer' }}>
               <IoPencil size={14} /> تعديل
@@ -400,7 +400,7 @@ const AdminStaffDetailsPage: React.FC = () => {
         {/* صلاحيات الموظف */}
         <div style={{ marginTop: 28, paddingTop: 20, borderTop: `1px solid ${C.border}` }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 12 }}>
-            <h3 style={{ color: C.text, fontSize: 15, fontWeight: 700 }}>🔑 صلاحيات الموظف</h3>
+            <h3 style={{ color: C.text, fontSize: 15, fontWeight: 700 }}>صلاحيات الموظف</h3>
             {!editingPermissions ? (
               <button onClick={() => setEditingPermissions(true)} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 14px', background: 'rgba(var(--c-purple), 0.12)', color: C.purple, border: 'none', borderRadius: 10, fontSize: 12, cursor: 'pointer' }}>
                 <IoPencil size={12} /> تعديل الصلاحيات

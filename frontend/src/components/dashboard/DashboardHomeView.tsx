@@ -112,7 +112,7 @@ const timeAgo = (iso?: string) => {
   if (m < 60) return `قبل ${m} د`;
   const h = Math.floor(m / 60);
   if (h < 24) return `قبل ${h} س`;
-  return new Date(iso).toLocaleDateString('ar-SY', { day: 'numeric', month: 'short' });
+  return new Date(iso).toLocaleDateString('ar-SY-u-nu-latn', { day: 'numeric', month: 'short' });
 };
 
 const DashboardHomeView: React.FC<Props> = ({
@@ -142,7 +142,7 @@ const DashboardHomeView: React.FC<Props> = ({
       <section className="ss-hello" aria-labelledby="hello-title">
         <div className="ss-hello-copy">
           <p className="ss-hello-date">
-            {new Date().toLocaleDateString('ar-SY', { weekday: 'long', day: 'numeric', month: 'long' })}
+            {new Date().toLocaleDateString('ar-SY-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' })}
           </p>
           <h2 id="hello-title">
             {greeting()}

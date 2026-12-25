@@ -160,7 +160,7 @@ const MaintenanceToggle: React.FC = () => {
             <button
               onClick={saveMessages}
               disabled={saving}
-              className="flex items-center gap-2 px-4 py-2 bg-[rgb(var(--c-accent))] text-white rounded-lg hover:bg-[rgb(var(--c-accent-dk))] transition"
+              className="flex items-center gap-2 px-4 py-2 bg-[rgb(var(--c-accent))] text-[rgb(var(--c-on-accent))] rounded-lg hover:bg-[rgb(var(--c-accent-dk))] transition"
             >
               {saving ? (
                 <BusyDots />

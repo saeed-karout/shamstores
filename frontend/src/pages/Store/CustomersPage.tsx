@@ -284,7 +284,7 @@ const activeChips = (f: Filters): Chip[] => {
 const formatDate = (iso: string | null): string => {
   if (!iso) return '—';
   try {
-    return new Date(iso).toLocaleDateString('ar', { year: 'numeric', month: 'short', day: 'numeric' });
+    return new Date(iso).toLocaleDateString('ar-SY-u-nu-latn', { year: 'numeric', month: 'short', day: 'numeric' });
   } catch {
     return '—';
   }
@@ -749,7 +749,7 @@ const CustomersPage: React.FC = () => {
                               fontSize: 12.5, color: C.muted, flexWrap: 'wrap'
                             }}
                           >
-                            <span style={{ color: C.text, fontWeight: 700 }}>#{order.orderNumber}</span>
+                            <span style={{ color: C.text, fontWeight: 700 }}><bdi>#{order.orderNumber}</bdi></span>
                             <span>{formatDate(order.createdAt)}</span>
                             <span style={{ flex: 1, minWidth: 120 }}>
                               {order.items.map((i) => `${i.name} ×${i.quantity}`).join('، ') || '—'}

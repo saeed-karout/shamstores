@@ -492,7 +492,7 @@ const fetchBusinessesWithoutDrivers = async () => {
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24, flexWrap: 'wrap', gap: 12 }}>
         <div>
-          <h1 style={{ fontSize: 22, fontWeight: 800, marginBottom: 4 }}>🚚 إدارة السائقين</h1>
+          <h1 style={{ fontSize: 22, fontWeight: 800, marginBottom: 4 }}>إدارة السائقين</h1>
           <p style={{ color: C.muted, fontSize: 13 }}>إدارة سائقي التوصيل للمطاعم والمتاجر</p>
         </div>
         <div style={{ display: 'flex', gap: 12 }}>
@@ -500,7 +500,7 @@ const fetchBusinessesWithoutDrivers = async () => {
             onClick={() => setShowAssignModal(true)}
             style={{
               padding: '8px 16px',
-              background: tint(C.blue, '20'),
+              background: tint(C.blue, '12'),
               border: `1px solid ${C.blue}`,
               borderRadius: 10,
               color: C.blue,
@@ -537,7 +537,7 @@ const fetchBusinessesWithoutDrivers = async () => {
       </div>
 
       {/* Stats Summary */}
-      <div style={{ display: 'flex', gap: 16, marginBottom: 24, flexWrap: 'wrap' }}>
+      <div className="ss-kpis" style={{ marginBottom: 24 }}>
         <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, padding: '12px 20px', flex: 1 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <div style={{ background: tint(C.accent, '20'), padding: 8, borderRadius: 10 }}>
@@ -688,8 +688,8 @@ const fetchBusinessesWithoutDrivers = async () => {
                 >
                   <td style={{ ...tdStyle, color: C.muted, width: 40 }}>{index + 1}</td>
                   <td style={{ ...tdStyle, fontWeight: 600 }}>{driver.name}</td>
-                  <td style={{ ...tdStyle, color: C.muted }}>{driver.email}</td>
-                  <td style={tdStyle}>{driver.phone || '-'}</td>
+                  <td style={{ ...tdStyle, color: C.muted }}><bdi>{driver.email}</bdi></td>
+                  <td style={tdStyle}><bdi>{driver.phone || '-'}</bdi></td>
                   <td style={tdStyle}>
                     {driver.business ? (
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -763,7 +763,7 @@ const fetchBusinessesWithoutDrivers = async () => {
                     </div>
                   </td>
                   <td style={{ ...tdStyle, fontSize: 12, color: C.muted }}>
-                    {new Date(driver.createdAt).toLocaleDateString('ar-SA')}
+                    {new Date(driver.createdAt).toLocaleDateString('ar-SY-u-nu-latn')}
                   </td>
                   <td style={tdStyle}>
                     <div style={{ display: 'flex', gap: 8 }}>
@@ -1012,7 +1012,7 @@ const fetchBusinessesWithoutDrivers = async () => {
                   </div>
                   <div>
                     <div style={{ fontSize: 18, fontWeight: 700 }}>{driverStats.name}</div>
-                    <div style={{ color: C.muted, fontSize: 13 }}>{driverStats.email}</div>
+                    <div style={{ color: C.muted, fontSize: 13 }}><bdi>{driverStats.email}</bdi></div>
                     <button
                       onClick={() => openEditModal(driverStats)}
                       style={{
@@ -1034,11 +1034,11 @@ const fetchBusinessesWithoutDrivers = async () => {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   {driverStats.phone && (
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: C.muted, fontSize: 13 }}>
-                      <IoCall size={14} /> {driverStats.phone}
+                      <IoCall size={14} /> <bdi>{driverStats.phone}</bdi>
                     </div>
                   )}
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: C.muted, fontSize: 13 }}>
-                    <IoCalendar size={14} /> انضم: {new Date(driverStats.createdAt).toLocaleDateString('ar-SA')}
+                    <IoCalendar size={14} /> انضم: {new Date(driverStats.createdAt).toLocaleDateString('ar-SY-u-nu-latn')}
                   </div>
                   {driverStats.restaurant && (
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: C.muted, fontSize: 13 }}>
@@ -1150,7 +1150,7 @@ const fetchBusinessesWithoutDrivers = async () => {
                       وسائقٌ لم يتحرّك بعد ليس خطأً — لا تحديث عنده أصلاً. */}
                   <div style={{ fontSize: 12, color: C.text }}>
                     {driverStats.updatedAt && !isNaN(new Date(driverStats.updatedAt).getTime())
-                      ? new Date(driverStats.updatedAt).toLocaleString('ar-SY')
+                      ? new Date(driverStats.updatedAt).toLocaleString('ar-SY-u-nu-latn')
                       : 'لا يوجد'}
                   </div>
                 </div>

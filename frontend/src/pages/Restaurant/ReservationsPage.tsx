@@ -33,7 +33,7 @@ const STATUS: Record<string, { label: string; color: string }> = {
 };
 
 const fmt = (iso: string) =>
-  new Date(iso).toLocaleString('ar-SY', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
+  new Date(iso).toLocaleString('ar-SY-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
 
 const ReservationsPage: React.FC = () => {
   const { isOwner: ownerFlag, isSuperAdmin } = useAuth() as any;
@@ -190,7 +190,7 @@ const ReservationsPage: React.FC = () => {
                     <div style={{ fontWeight: 800, color: C.text, fontSize: 15 }}>{r.customerName}</div>
                     <div style={{ color: C.muted, fontSize: 13, marginTop: 2 }}>
                       {fmt(r.reservedAt)} · <IoPeople style={{ verticalAlign: 'middle' }} /> {r.partySize} ·{' '}
-                      <span dir="ltr">{r.customerPhone}</span>
+                      <span dir="ltr"><bdi>{r.customerPhone}</bdi></span>
                     </div>
                     {r.notes && <div style={{ color: C.text, fontSize: 13, marginTop: 6 }}>«{r.notes}»</div>}
                   </div>

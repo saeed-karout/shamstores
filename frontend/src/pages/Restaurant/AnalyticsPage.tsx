@@ -18,7 +18,7 @@ import {
   ResponsiveContainer
 } from 'recharts';
 import { format, subDays, startOfWeek, endOfWeek, startOfMonth, endOfMonth } from 'date-fns';
-import { ar } from 'date-fns/locale';
+import { ar } from '@/utils/arLocale';
 
 const C = {
   bg:     'rgb(var(--c-bg))',

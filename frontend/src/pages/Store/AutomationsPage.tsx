@@ -148,7 +148,7 @@ const AutomationsPage: React.FC = () => {
             <div style={s.cardTitle}>
               {noAudience ? 'لا أحد مشترك بعد' : `${stats?.reachable} زبوناً يمكن الوصول إليه`}
             </div>
-            <div style={s.cardSub}>
+            <div style={{ ...s.cardSub, color: 'rgb(var(--c-text))' }}>
               {noAudience
                 ? 'الرسائل لا تصل إلا لمن أذِن. يظهر طلب الإذن لزبائنك في نافذة تتبّع الطلب وبعد تثبيت المتجر على هواتفهم.'
                 : 'هؤلاء أذِنوا باستقبال رسائلك ولم يُلغوا.'}

@@ -149,7 +149,7 @@ export const useCart = (scope?: string | null) => {
 
   const formatPrice = (price: number) => {
     if (isNaN(price) || price === null || price === undefined) return '0';
-    return price.toLocaleString('ar-SY');
+    return price.toLocaleString('ar-SY-u-nu-latn');
   };
 
   return {

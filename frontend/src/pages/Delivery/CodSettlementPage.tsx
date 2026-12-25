@@ -60,7 +60,7 @@ const C = {
 
 const money = (n: number) => formatPrice(Number(n) || 0, DEFAULT_CURRENCY);
 const dateText = (iso?: string | null) =>
-  iso ? new Date(iso).toLocaleString('ar-SY', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
+  iso ? new Date(iso).toLocaleString('ar-SY-u-nu-latn', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
 
 const CodSettlementPage: React.FC = () => {
   const { pathname } = useLocation();
@@ -141,7 +141,7 @@ const CodSettlementPage: React.FC = () => {
         </button>
       </header>
 
-      <div style={s.stats}>
+      <div className="ss-kpis">
         <Stat label="المحصَّل" value={money(totals.collected)} />
         <Stat label="المسلَّم لك" value={money(totals.handedOver)} />
         <Stat label="في ذمّة المندوبين" value={money(totals.outstanding)} strong={totals.outstanding > 0} />
@@ -315,7 +315,7 @@ const CourierCard: React.FC<{ row: CourierRow; open: boolean; onToggle: () => vo
                     <span style={{ flex: 1, minWidth: 0, fontSize: 12.5, color: C.text }}>
                       {e.kind === 'in' ? (
                         <>
-                          تحصيل طلب <b className="num">#{e.row.orderNumber || '—'}</b>
+                          تحصيل طلب <b className="num"><bdi>#{e.row.orderNumber || '—'}</bdi></b>
                           {e.row.customerName ? ` · ${e.row.customerName}` : ''}
                           {e.row.expectedAmount != null && Math.abs(e.row.amount - e.row.expectedAmount) >= 1 && (
                             <span style={{ color: C.warn }}> · الإجمالي {money(e.row.expectedAmount)}</span>
@@ -385,7 +385,7 @@ const PendingRow: React.FC<{ order: PendingOrder; onDone: () => void }> = ({ ord
   return (
     <div style={{ ...s.card, padding: 11, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
       <span style={{ flex: '1 1 150px', fontSize: 12.5, color: C.text, minWidth: 0 }}>
-        <b className="num">#{order.orderNumber}</b> · {order.customerName || 'زبون'}
+        <b className="num"><bdi>#{order.orderNumber}</bdi></b> · {order.customerName || 'زبون'}
         <span style={{ color: C.muted }}> · {dateText(order.createdAt)}</span>
       </span>
       <input
@@ -415,7 +415,6 @@ const s: Record<string, React.CSSProperties> = {
   h1: { fontSize: 20, fontWeight: 800, margin: 0, color: C.text },
   h2: { fontSize: 15.5, fontWeight: 800, margin: '0 0 4px', color: C.text },
   lede: { fontSize: 13.5, color: C.muted, margin: '6px 0 0', lineHeight: 1.7 },
-  stats: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 9 },
   card: { background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, padding: 13 },
   rowBtn: {
     width: '100%', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, background: 'none',

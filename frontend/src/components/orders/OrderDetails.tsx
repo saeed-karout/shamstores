@@ -16,7 +16,7 @@ import { Order, OrderStatus, PaymentMethod } from '../../services/types';
 import Button from '../common/Button';
 import Modal from '../common/Modal';
 import { format } from 'date-fns';
-import { ar } from 'date-fns/locale';
+import { ar } from '@/utils/arLocale';
 import {
   IoCash,
   IoCard,
@@ -168,7 +168,7 @@ const OrderDetails: React.FC<OrderDetailsProps> = ({ order, onUpdateStatus, onUp
       {/* الترويسة */}
       <div style={{ background: C.surf, padding: '16px 18px', borderBottom: `1px solid ${C.border}` }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
-          <span style={{ color: C.accent, fontWeight: 800, fontSize: 16 }}>#{order.orderNumber}</span>
+          <span style={{ color: C.accent, fontWeight: 800, fontSize: 16 }}><bdi>#{order.orderNumber}</bdi></span>
           <span
             style={{
               background: tint(meta.color, '22'),
@@ -260,7 +260,7 @@ const OrderDetails: React.FC<OrderDetailsProps> = ({ order, onUpdateStatus, onUp
                   }}
                   dir="ltr"
                 >
-                  <IoCall size={14} /> {order.customerPhone}
+                  <IoCall size={14} /> <bdi>{order.customerPhone}</bdi>
                 </a>
               )}
               {(order.deliveryAddress || order.deliveryLocation) && !(order as any).deliveryDetails && (

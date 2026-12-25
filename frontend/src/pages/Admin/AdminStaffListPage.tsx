@@ -8,7 +8,7 @@ import Modal from '../../components/common/Modal';
 import { IoEye, IoSearch, IoRefresh, IoStorefront, IoRestaurant, IoAdd, IoTrash, IoPencil, IoKey, IoPerson, IoMail, IoCall, IoLockClosed } from 'react-icons/io5';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
-import { ar } from 'date-fns/locale';
+import { ar } from '@/utils/arLocale';
 import { tint } from '@/utils/dashColors';
 
 const C = {
@@ -224,7 +224,7 @@ const fetchStaff = async () => {
     <div style={{ background: C.bg, minHeight: '100vh', padding: 24, fontFamily: 'Cairo, sans-serif' }} dir="rtl">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24, flexWrap: 'wrap', gap: 12 }}>
         <div>
-          <h1 style={{ color: C.text, fontSize: 22, fontWeight: 800, marginBottom: 4 }}>👥 إدارة موظفي المنصة</h1>
+          <h1 style={{ color: C.text, fontSize: 22, fontWeight: 800, marginBottom: 4 }}>إدارة موظفي المنصة</h1>
           <p style={{ color: C.muted, fontSize: 13 }}>إدارة جميع موظفي المطاعم والمتاجر وموظفي المنصة</p>
         </div>
         <Button variant="primary" onClick={() => setShowAddModal(true)}>
@@ -282,8 +282,8 @@ const fetchStaff = async () => {
                   <tr key={member.id} style={{ borderBottom: `1px solid ${C.border}` }} onMouseEnter={e => (e.currentTarget.style.background = 'rgba(var(--c-accent), 0.04)')} onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}>
                     <td style={{ padding: '12px 16px', color: C.muted }}>{idx + 1}</td>
                     <td style={{ padding: '12px 16px', color: C.text, fontWeight: 600, fontSize: 13 }}>{member.name}</td>
-                    <td style={{ padding: '12px 16px', color: C.muted, fontSize: 13 }}>{member.email}</td>
-                    <td style={{ padding: '12px 16px', color: C.muted, fontSize: 13 }}>{member.phone || '-'}</td>
+                    <td style={{ padding: '12px 16px', color: C.muted, fontSize: 13 }}><bdi>{member.email}</bdi></td>
+                    <td style={{ padding: '12px 16px', color: C.muted, fontSize: 13 }}><bdi>{member.phone || '-'}</bdi></td>
                     <td style={{ padding: '12px 16px' }}>
                       {!member.storeId && !member.restaurantId ? (
                         <span style={{ background: tint(C.accent, '20'), color: C.accent, padding: '3px 8px', borderRadius: 10, fontSize: 11 }}>👑 منصة</span>

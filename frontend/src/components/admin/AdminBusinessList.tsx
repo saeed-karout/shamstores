@@ -240,7 +240,7 @@ const AdminBusinessList: React.FC<{ kind: Kind }> = ({ kind }) => {
                     <span className="ad-row-meta">
                       <span className={`ob-pill ${b.plan && b.plan.price > 0 ? 'tone-purple' : 'tone-gray'}`}>{planText(b.plan)}</span>
                       <span className="ad-date">
-                        {new Date(b.createdAt).toLocaleDateString('ar-SY', { day: 'numeric', month: 'short', year: 'numeric' })}
+                        {new Date(b.createdAt).toLocaleDateString('ar-SY-u-nu-latn', { day: 'numeric', month: 'short', year: 'numeric' })}
                       </span>
                     </span>
 

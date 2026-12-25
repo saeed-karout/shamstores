@@ -11,7 +11,7 @@ import Modal from '../../components/common/Modal';
 import Button from '../../components/common/Button';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
-import { ar } from 'date-fns/locale';
+import { ar } from '@/utils/arLocale';
 import { waLink } from '../../utils/whatsapp';
 import { tint } from '@/utils/dashColors';
 
@@ -277,7 +277,7 @@ const AdminPlans: React.FC = () => {
     <div style={{ background: C.bg, minHeight: '100vh', padding: 24, fontFamily: 'Cairo, sans-serif' }} dir="rtl">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
         <div>
-          <h1 style={{ color: C.text, fontWeight: 700, fontSize: 22, margin: 0 }}>💰 إدارة المنصة</h1>
+          <h1 style={{ color: C.text, fontWeight: 700, fontSize: 22, margin: 0 }}>إدارة المنصة</h1>
           <p style={{ color: C.muted, fontSize: 13, marginTop: 4 }}>إدارة الخطط وطلبات الترقية</p>
         </div>
         <button
@@ -497,7 +497,7 @@ const AdminPlans: React.FC = () => {
             background: `linear-gradient(135deg, ${tint(C.purple, '15')}, ${tint(C.purple, '05')})`,
             borderBottom: '1px solid ' + C.border,
           }}>
-            <h2 style={{ color: C.text, fontWeight: 700, fontSize: 18, margin: 0 }}>📋 طلبات ترقية الخطط</h2>
+            <h2 style={{ color: C.text, fontWeight: 700, fontSize: 18, margin: 0 }}>طلبات ترقية الخطط</h2>
             <p style={{ color: C.muted, fontSize: 13, marginTop: 4 }}>مراجعة وقبول أو رفض طلبات ترقية العملاء</p>
           </div>
 
@@ -538,7 +538,7 @@ const AdminPlans: React.FC = () => {
                         {req.businessName && (
                           <p style={{ color: C.accent, fontSize: 12, margin: 0 }}>{req.businessName}</p>
                         )}
-                        <p style={{ color: C.muted, fontSize: 12, margin: 0 }}>{req.userEmail}</p>
+                        <p style={{ color: C.muted, fontSize: 12, margin: 0 }}><bdi>{req.userEmail}</bdi></p>
                       </td>
                       <td style={{ padding: '12px 16px' }}>
                         {req.userWhatsapp ? (

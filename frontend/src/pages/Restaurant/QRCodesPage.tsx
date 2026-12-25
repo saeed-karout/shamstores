@@ -220,7 +220,7 @@ const QRCodesPage: React.FC = () => {
 
         {/* ملاحظات */}
         <div style={{ marginTop: 32, padding: 16, background: 'rgba(var(--c-blue), 0.08)', borderRadius: 12, border: '1px solid rgba(var(--c-blue), 0.2)' }}>
-          <h3 style={{ color: C.blue, fontWeight: 600, marginBottom: 8 }}>💡 نصائح:</h3>
+          <h3 style={{ color: C.blue, fontWeight: 600, marginBottom: 8 }}>نصائح:</h3>
           <ul style={{ color: C.muted, fontSize: 13, lineHeight: 2 }}>
             <li>• يمكنك تخصيص ألوان وتصميم QR Code من خلال زر "تخصيص التصميم"</li>
             <li>• يمكنك تحميل QR Code بصيغة PNG أو SVG للطباعة</li>

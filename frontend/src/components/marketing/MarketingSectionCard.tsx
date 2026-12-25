@@ -137,9 +137,9 @@ const MarketingSectionCard: React.FC<Props> = ({
 
         {/* Link */}
         {section.linkUrl && (
-          <div className="flex items-center gap-2 text-sm text-blue-500 mb-3">
+          <div className="flex items-center gap-2 text-sm text-blue-600 mb-3">
             <IoLink className="w-4 h-4" />
-            <a href={section.linkUrl} target="_blank" rel="noopener noreferrer" className="hover:underline truncate">
+            <a href={section.linkUrl} target="_blank" rel="noopener noreferrer" dir="ltr" className="hover:underline truncate py-3">
               {section.linkUrl}
             </a>
           </div>
@@ -150,10 +150,10 @@ const MarketingSectionCard: React.FC<Props> = ({
           <div className="flex items-center gap-4 text-xs text-gray-500 pt-2 border-t border-gray-100">
             <IoCalendar className="w-4 h-4" />
             {section.startAt && (
-              <span>من: {new Date(section.startAt).toLocaleDateString('ar-SA')}</span>
+              <span>من: {new Date(section.startAt).toLocaleDateString('ar-SY-u-nu-latn')}</span>
             )}
             {section.endAt && (
-              <span>إلى: {new Date(section.endAt).toLocaleDateString('ar-SA')}</span>
+              <span>إلى: {new Date(section.endAt).toLocaleDateString('ar-SY-u-nu-latn')}</span>
             )}
           </div>
         )}

@@ -100,7 +100,7 @@ const StoreQRCodesPage: React.FC = () => {
     <div style={{ background: dynamicColors.bg, minHeight: '100vh', padding: 24, fontFamily: theme.fontFamily || 'Cairo, sans-serif' }} dir="rtl">
       <div style={{ maxWidth: 1120, margin: '0 auto' }}>
         <div style={{ marginBottom: 32 }}>
-          <h1 style={{ color: dynamicColors.text, fontSize: 28, fontWeight: 800, marginBottom: 8 }}>📱 رموز QR للمتجر</h1>
+          <h1 style={{ color: dynamicColors.text, fontSize: 28, fontWeight: 800, marginBottom: 8 }}>رموز QR للمتجر</h1>
           <p style={{ color: dynamicColors.muted }}>قم بإنشاء وتحميل رموز QR للمتجر والمنتجات لمشاركتها مع العملاء</p>
         </div>
 
@@ -147,7 +147,7 @@ const StoreQRCodesPage: React.FC = () => {
         <div style={{ background: dynamicColors.card, border: `1px solid ${dynamicColors.border}`, borderRadius: 16, padding: 24, marginBottom: 32 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
             <div style={{ width: 4, height: 24, background: staticColors.blue, borderRadius: 4 }}></div>
-            <h2 style={{ color: dynamicColors.text, fontSize: 18, fontWeight: 700 }}>📦 QR المنتجات</h2>
+            <h2 style={{ color: dynamicColors.text, fontSize: 18, fontWeight: 700 }}>QR المنتجات</h2>
           </div>
           <p style={{ color: dynamicColors.muted, marginBottom: 16 }}>
             رموز QR خاصة بكل منتج - للمشاركة المباشرة عبر وسائل التواصل
@@ -264,7 +264,7 @@ const StoreQRCodesPage: React.FC = () => {
 
         {/* نصائح */}
         <div style={{ padding: 16, background: 'rgba(var(--c-blue), 0.08)', borderRadius: 12, border: '1px solid rgba(var(--c-blue), 0.2)' }}>
-          <h3 style={{ color: staticColors.blue, fontWeight: 600, marginBottom: 8 }}>💡 نصائح لاستخدام QR في متجرك:</h3>
+          <h3 style={{ color: staticColors.blue, fontWeight: 600, marginBottom: 8 }}>نصائح لاستخدام QR في متجرك:</h3>
           <ul style={{ color: dynamicColors.muted, fontSize: 13, lineHeight: 2 }}>
             <li>• ضع QR المتجر في مكان واضح ليزوره العملاء مباشرة</li>
             <li>• يمكنك مشاركة QR المنتجات عبر واتساب لترويج العروض</li>

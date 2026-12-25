@@ -305,7 +305,7 @@ const AdminUserDetails: React.FC = () => {
           </div>
           <div>
             <h1 style={{ color: C.text, fontSize: 20, fontWeight: 700, margin: 0 }}>{user.name}</h1>
-            <p style={{ color: C.muted, fontSize: 13, margin: 0 }}>{user.email}</p>
+            <p style={{ color: C.muted, fontSize: 13, margin: 0 }}><bdi>{user.email}</bdi></p>
           </div>
         </div>
         {getRoleBadge(user.role)}
@@ -327,23 +327,23 @@ const AdminUserDetails: React.FC = () => {
               </div>
               <div>
                 <label style={labelStyle}>البريد الإلكتروني</label>
-                <p style={valueStyle}><IoMail size={14} style={{ color: C.muted }} />{user.email}</p>
+                <p style={valueStyle}><IoMail size={14} style={{ color: C.muted }} /><bdi>{user.email}</bdi></p>
               </div>
               <div>
                 <label style={labelStyle}>رقم الهاتف</label>
-                <p style={valueStyle}><IoCall size={14} style={{ color: C.muted }} />{user.phone || '-'}</p>
+                <p style={valueStyle}><IoCall size={14} style={{ color: C.muted }} /><bdi>{user.phone || '-'}</bdi></p>
               </div>
               <div>
                 <label style={labelStyle}>آخر تسجيل دخول</label>
-                <p style={valueStyle}><IoCalendar size={14} style={{ color: C.muted }} />{user.lastLogin ? new Date(user.lastLogin).toLocaleString('ar-SA') : '-'}</p>
+                <p style={valueStyle}><IoCalendar size={14} style={{ color: C.muted }} />{user.lastLogin ? new Date(user.lastLogin).toLocaleString('ar-SY-u-nu-latn') : '-'}</p>
               </div>
               <div>
                 <label style={labelStyle}>تاريخ التسجيل</label>
-                <p style={valueStyle}><IoCalendar size={14} style={{ color: C.muted }} />{new Date(user.createdAt).toLocaleDateString('ar-SA')}</p>
+                <p style={valueStyle}><IoCalendar size={14} style={{ color: C.muted }} />{new Date(user.createdAt).toLocaleDateString('ar-SY-u-nu-latn')}</p>
               </div>
               <div>
                 <label style={labelStyle}>آخر تحديث</label>
-                <p style={valueStyle}><IoRefresh size={14} style={{ color: C.muted }} />{new Date(user.updatedAt).toLocaleDateString('ar-SA')}</p>
+                <p style={valueStyle}><IoRefresh size={14} style={{ color: C.muted }} />{new Date(user.updatedAt).toLocaleDateString('ar-SY-u-nu-latn')}</p>
               </div>
             </div>
           </div>
@@ -397,7 +397,7 @@ const AdminUserDetails: React.FC = () => {
                         <td style={{ padding: '12px 16px', color: C.text, fontFamily: 'monospace', fontSize: 13 }}>{order.orderNumber}</td>
                         <td style={{ padding: '12px 16px', color: C.accent, fontWeight: 700 }}>{order.total} ل.س</td>
                         <td style={{ padding: '12px 16px' }}>{getOrderStatusBadge(order.status)}</td>
-                        <td style={{ padding: '12px 16px', color: C.muted, fontSize: 13 }}>{new Date(order.createdAt).toLocaleDateString('ar-SA')}</td>
+                        <td style={{ padding: '12px 16px', color: C.muted, fontSize: 13 }}>{new Date(order.createdAt).toLocaleDateString('ar-SY-u-nu-latn')}</td>
                       </tr>
                     ))}
                   </tbody>

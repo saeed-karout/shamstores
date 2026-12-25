@@ -290,7 +290,7 @@ const AdminAdvertisements: React.FC = () => {
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24, flexWrap: 'wrap', gap: 12 }}>
         <div>
-          <h1 style={{ color: C.text, fontSize: 24, fontWeight: 800, marginBottom: 4 }}>📢 إدارة الإعلانات</h1>
+          <h1 style={{ color: C.text, fontSize: 24, fontWeight: 800, marginBottom: 4 }}>إدارة الإعلانات</h1>
           <p style={{ color: C.muted, fontSize: 13 }}>إدارة الإعلانات التي تظهر على جميع المطاعم والمتاجر</p>
         </div>
         <button
@@ -318,7 +318,7 @@ const AdminAdvertisements: React.FC = () => {
       </div>
 
       {/* Stats Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 16, marginBottom: 24 }}>
+      <div className="ss-kpis" style={{ marginBottom: 24 }}>
         <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, padding: '16px 20px' }}>
           <div style={{ fontSize: 28, fontWeight: 700, color: C.accent }}>{ads.length}</div>
           <div style={{ color: C.muted, fontSize: 12, marginTop: 4 }}>إجمالي الإعلانات</div>
@@ -421,9 +421,9 @@ const AdminAdvertisements: React.FC = () => {
                       <td style={{ padding: '12px 16px', color: C.accent, fontWeight: 600 }}>{formatPrice(ad.price)}</td>
                       <td style={{ padding: '12px 16px', color: C.muted, fontSize: 12 }}>{ad.clientName || '-'}</td>
                       <td style={{ padding: '12px 16px', color: C.muted, fontSize: 11 }}>
-                        {ad.startAt && new Date(ad.startAt).toLocaleDateString('ar-SA')}
-                        {ad.startAt && ad.endAt && ' → '}
-                        {ad.endAt && new Date(ad.endAt).toLocaleDateString('ar-SA')}
+                        {ad.startAt && new Date(ad.startAt).toLocaleDateString('ar-SY-u-nu-latn')}
+                        {ad.startAt && ad.endAt && ' – '}
+                        {ad.endAt && new Date(ad.endAt).toLocaleDateString('ar-SY-u-nu-latn')}
                         {!ad.startAt && !ad.endAt && 'دائم'}
                         {isExpired && <IoWarning size={12} style={{ color: C.red, marginRight: 4 }} />}
                         {isScheduled && <IoCalendar size={12} style={{ color: C.blue, marginRight: 4 }} />}

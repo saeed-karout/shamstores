@@ -357,7 +357,7 @@ const AdminRestaurantDetails: React.FC = () => {
                     style={inputStyle}
                   />
                 ) : (
-                  <p style={{ color: C.text, margin: 0 }}>{restaurant.email}</p>
+                  <p style={{ color: C.text, margin: 0 }}><bdi>{restaurant.email}</bdi></p>
                 )}
               </div>
 
@@ -373,7 +373,7 @@ const AdminRestaurantDetails: React.FC = () => {
                       style={inputStyle}
                     />
                   ) : (
-                    <p style={{ color: C.text, margin: 0 }}>{restaurant.phone || '-'}</p>
+                    <p style={{ color: C.text, margin: 0 }}><bdi>{restaurant.phone || '-'}</bdi></p>
                   )}
                 </div>
                 <div>
@@ -502,7 +502,7 @@ const AdminRestaurantDetails: React.FC = () => {
               <h2 style={{ color: C.text, fontWeight: 700, fontSize: 18, marginTop: 0, marginBottom: 16 }}>الخطة</h2>
               <p style={{ color: C.text, margin: '0 0 8px' }}><span style={{ color: C.muted }}>الخطة:</span> {restaurant.plan?.name || '-'}</p>
               <p style={{ color: C.text, margin: '0 0 8px' }}><span style={{ color: C.muted }}>السعر:</span> {restaurant.plan?.price || 0} ل.س/شهر</p>
-              <p style={{ color: C.text, margin: 0 }}><span style={{ color: C.muted }}>تاريخ التسجيل:</span> {new Date(restaurant.createdAt).toLocaleDateString('ar-SA')}</p>
+              <p style={{ color: C.text, margin: 0 }}><span style={{ color: C.muted }}>تاريخ التسجيل:</span> {new Date(restaurant.createdAt).toLocaleDateString('ar-SY-u-nu-latn')}</p>
             </div>
 
             {/* إعادة تعيين كلمة المرور */}

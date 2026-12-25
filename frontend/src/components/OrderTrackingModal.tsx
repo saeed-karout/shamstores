@@ -308,7 +308,7 @@ const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
             >
               <div>
                 <div style={{ color: sf.accent, fontWeight: 800, fontSize: 16 }}>
-                  #{trackingOrder.orderNumber}
+                  <bdi>#{trackingOrder.orderNumber}</bdi>
                 </div>
                 <div
                   style={{
@@ -321,7 +321,7 @@ const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
                   }}
                 >
                   <IoTime size={12} />
-                  {new Date(trackingOrder.createdAt).toLocaleString('ar-SY', {
+                  {new Date(trackingOrder.createdAt).toLocaleString('ar-SY-u-nu-latn', {
                     day: 'numeric',
                     month: 'long',
                     hour: 'numeric',
@@ -703,7 +703,7 @@ const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
                   }}
                 >
                   <span style={{ color: sf.accent, fontWeight: 800, fontSize: 13.5 }}>
-                    #{order.orderNumber}
+                    <bdi>#{order.orderNumber}</bdi>
                   </span>
                   {badge(order.status)}
                 </div>
@@ -716,7 +716,7 @@ const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
                   }}
                 >
                   <span style={{ color: sf.muted, fontSize: 12 }}>
-                    {new Date(order.createdAt).toLocaleString('ar-SY', {
+                    {new Date(order.createdAt).toLocaleString('ar-SY-u-nu-latn', {
                       day: 'numeric',
                       month: 'short',
                       hour: 'numeric',

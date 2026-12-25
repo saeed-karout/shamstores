@@ -81,7 +81,7 @@ const REPLY_MAX = 1000;
 const PAGE_SIZE = 20;
 
 const formatDate = (iso: string) =>
-  new Date(iso).toLocaleString('ar-SY', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  new Date(iso).toLocaleString('ar-SY-u-nu-latn', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
 /** ظلّ القائمة بهيئة الصفّ: صورةٌ واسمٌ ثم سطرا نصّ ثم الأزرار */
 const RowsSkeleton: React.FC<{ rows?: number }> = ({ rows = 4 }) => (

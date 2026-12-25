@@ -341,7 +341,7 @@ const CampaignsPage: React.FC = () => {
                         <span>{row.recipients} زبوناً</span>
                         <span>
                           {row.sentAt
-                            ? new Date(row.sentAt).toLocaleString('ar', { dateStyle: 'short', timeStyle: 'short' })
+                            ? new Date(row.sentAt).toLocaleString('ar-SY-u-nu-latn', { dateStyle: 'short', timeStyle: 'short' })
                             : ''}
                         </span>
                       </div>

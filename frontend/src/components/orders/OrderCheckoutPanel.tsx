@@ -217,10 +217,10 @@ const OrderCheckoutPanel: React.FC<Props> = ({ order, onChanged, withPrint }) =>
           </div>
           <div>
             الدافع: <b>{extras.giftPayerName}</b>{' '}
-            <span dir="ltr" style={{ display: 'inline-block' }}>{extras.giftPayerPhone}</span>
-            {extras.giftPayerEmail && <> · <span dir="ltr">{extras.giftPayerEmail}</span></>}
+            <span dir="ltr" style={{ display: 'inline-block' }}><bdi>{extras.giftPayerPhone}</bdi></span>
+            {extras.giftPayerEmail && <> · <span dir="ltr"><bdi>{extras.giftPayerEmail}</bdi></span></>}
           </div>
-          <div>المستلم: <b>{order.customerName}</b> <span dir="ltr" style={{ display: 'inline-block' }}>{order.customerPhone}</span></div>
+          <div>المستلم: <b>{order.customerName}</b> <span dir="ltr" style={{ display: 'inline-block' }}><bdi>{order.customerPhone}</bdi></span></div>
           {extras.giftMessage && <div style={{ whiteSpace: 'pre-wrap' }}>رسالة الهدية: «{extras.giftMessage}»</div>}
           {extras.giftHidePrices && <div style={{ color: C.muted }}>طلب الدافع إخفاء الأسعار عن المستلم — الملصق وصفحة التتبّع بلا أسعار.</div>}
           {extras.paymentStatus === 'awaiting_transfer' && (

@@ -500,7 +500,7 @@ const AdminPushNotifications: React.FC = () => {
                         </span>
                         <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                           <IoTime size={11} />
-                          {row.sentAt ? new Date(row.sentAt).toLocaleString('ar', { dateStyle: 'short', timeStyle: 'short' }) : ''}
+                          {row.sentAt ? new Date(row.sentAt).toLocaleString('ar-SY-u-nu-latn', { dateStyle: 'short', timeStyle: 'short' }) : ''}
                         </span>
                       </div>
                     </div>

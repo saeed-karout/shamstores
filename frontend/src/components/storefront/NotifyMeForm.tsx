@@ -56,7 +56,7 @@ const NotifyMeForm: React.FC<Props> = ({ productId, comingSoon, availableAt, t }
 
   const when =
     comingSoon && availableAt
-      ? new Date(availableAt).toLocaleDateString('ar-SY', { day: 'numeric', month: 'long', year: 'numeric' })
+      ? new Date(availableAt).toLocaleDateString('ar-SY-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' })
       : null;
 
   return (

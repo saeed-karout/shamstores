@@ -28,7 +28,7 @@ import { useSocket } from '../../hooks/useSocket';
 import { useOrdersRefresh } from '@/hooks/useOrdersRefresh';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
-import { arSA } from 'date-fns/locale';
+import { ar } from '@/utils/arLocale';
 import { motion } from 'framer-motion';
 
 // ==================== Color Tokens ====================
@@ -142,9 +142,9 @@ const getStatusStyle = (status: string): React.CSSProperties => {
     case 'preparing': return { background: 'rgba(var(--c-blue), 0.15)', color: C.blue, border: '1px solid rgba(var(--c-blue), 0.3)' };
     case 'ready': return { background: 'rgba(var(--c-accent), 0.15)', color: C.accent, border: '1px solid rgba(var(--c-accent), 0.3)' };
     case 'delivering': return { background: 'rgba(var(--c-purple), 0.15)', color: C.purple, border: '1px solid rgba(var(--c-purple), 0.3)' };
-    case 'delivered': return { background: 'rgba(var(--c-muted), 0.15)', color: C.muted, border: '1px solid rgba(var(--c-muted), 0.3)' };
-    case 'cancelled': return { background: 'rgba(var(--c-red), 0.15)', color: C.red, border: '1px solid rgba(var(--c-red), 0.3)' };
-    default: return { background: 'rgba(var(--c-muted), 0.15)', color: C.muted, border: '1px solid rgba(var(--c-muted), 0.3)' };
+    case 'delivered': return { background: 'rgba(var(--c-muted), 0.15)', color: C.text, border: '1px solid rgba(var(--c-muted), 0.3)' };
+    case 'cancelled': return { background: 'rgba(var(--c-red), 0.15)', color: 'rgb(var(--c-red-dk))', border: '1px solid rgba(var(--c-red), 0.3)' };
+    default: return { background: 'rgba(var(--c-muted), 0.15)', color: C.text, border: '1px solid rgba(var(--c-muted), 0.3)' };
   }
 };
 
@@ -171,11 +171,11 @@ const getStatusMessage = (status: string) => {
 };
 
 const formatDate = (dateString: string) => {
-  return format(new Date(dateString), 'dd MMMM yyyy - hh:mm a', { locale: arSA });
+  return format(new Date(dateString), 'dd MMMM yyyy - hh:mm a', { locale: ar });
 };
 
 const formatPrice = (price: number) => {
-  return price.toLocaleString('ar-SY') + ' ل.س';
+  return Number(price || 0).toLocaleString('ar-SY-u-nu-latn') + ' ل.س';
 };
 
 // ==================== Main Component ====================
@@ -374,14 +374,14 @@ const RestaurantDeliveryDashboard: React.FC = () => {
           </div>
 
           {/* Stats Cards */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(96px, 1fr))', gap: 10, marginTop: 24 }}>
+          <div className="ss-stat-strip">
             <StatCard title="جميع الطلبات" value={stats.total} color="blue" />
             <StatCard title="قيد الانتظار" value={stats.pending} color="amber" />
             <StatCard title="قيد التحضير" value={stats.preparing} color="blue" />
             <StatCard title="جاهز للتوصيل" value={stats.ready} color="emerald" />
             <StatCard title="قيد التوصيل" value={stats.delivering} color="purple" />
             <StatCard title="تم التوصيل" value={stats.delivered} color="gray" />
-            <StatCard title="الإيرادات" value={`${stats.totalRevenue} ل.س`} color="green" />
+            <StatCard title="الإيرادات" value={formatPrice(stats.totalRevenue)} color="green" />
           </div>
 
           {/* Filter Tabs */}
@@ -505,7 +505,7 @@ const StatCard: React.FC<{ title: string; value: number | string; color: string 
   return (
     <div style={{ background: bgMap[color] || 'rgba(var(--c-accent), 0.08)', borderRadius: 12, padding: 12, textAlign: 'center' }}>
       <div style={{ fontSize: 22, fontWeight: 700, color: textMap[color] || C.text }}>{value}</div>
-      <div style={{ fontSize: 11, color: C.muted, marginTop: 2 }}>{title}</div>
+      <div style={{ fontSize: 12, color: C.text, marginTop: 2 }}>{title}</div>
     </div>
   );
 };
@@ -557,7 +557,7 @@ const OrderCard: React.FC<{
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <div>
             <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-              <span style={{ fontFamily: 'monospace', fontWeight: 700, fontSize: 17, color: C.text }}>#{order.orderNumber}</span>
+              <span style={{ fontFamily: 'monospace', fontWeight: 700, fontSize: 17, color: C.text }}><bdi>#{order.orderNumber}</bdi></span>
               <span style={{ fontSize: 11, padding: '2px 8px', borderRadius: 9999, ...getStatusStyle(order.status) }}>
                 {getStatusText(order.status)}
               </span>
@@ -568,7 +568,7 @@ const OrderCard: React.FC<{
             </div>
           </div>
           <div style={{ textAlign: 'right' }}>
-            <div style={{ fontSize: 22, fontWeight: 700, color: C.accent }}>{order.total} ل.س</div>
+            <div style={{ fontSize: 22, fontWeight: 700, color: C.accent }}>{formatPrice(order.total)}</div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, color: C.muted }}>
               {getPaymentMethodIcon(order.paymentMethod)}
               <span>{getPaymentMethodText(order.paymentMethod)}</span>
@@ -577,7 +577,7 @@ const OrderCard: React.FC<{
               )}
             </div>
             {deliveryFee > 0 && (
-              <div style={{ fontSize: 11, color: C.muted }}>+{deliveryFee} ل.س توصيل</div>
+              <div style={{ fontSize: 11, color: C.muted }}>+{formatPrice(deliveryFee)} توصيل</div>
             )}
           </div>
         </div>
@@ -593,7 +593,7 @@ const OrderCard: React.FC<{
             <p style={{ fontWeight: 500, color: C.text, margin: 0 }}>{order.customerName}</p>
             <a href={`tel:${order.customerPhone}`} style={{ fontSize: 13, color: C.blue, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 4 }}>
               <IoCall size={12} />
-              {order.customerPhone}
+              <bdi>{order.customerPhone}</bdi>
             </a>
           </div>
         </div>
@@ -743,7 +743,7 @@ const MapSection: React.FC<{
         <h3 style={{ fontWeight: 700, fontSize: 17, display: 'flex', alignItems: 'center', gap: 8, margin: 0, color: C.text }}>
           <IoMap style={{ color: C.red }} />
           موقع التوصيل
-          {selectedOrder && <span style={{ fontSize: 13, color: C.muted }}>طلب #{selectedOrder.orderNumber}</span>}
+          {selectedOrder && <span style={{ fontSize: 13, color: C.muted }}>طلب <bdi>#{selectedOrder.orderNumber}</bdi></span>}
         </h3>
         {selectedOrder && selectedOrder.deliveryAddress && (
           <p style={{ fontSize: 13, color: C.muted, marginTop: 4 }}>{selectedOrder.deliveryAddress}</p>
@@ -810,7 +810,7 @@ const AssignDriverModal: React.FC<{
       >
         <div style={{ padding: 16, borderBottom: `1px solid ${C.border}`, background: C.surf }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h3 style={{ fontSize: 18, fontWeight: 700, color: C.text, margin: 0 }}>تعيين سائق للطلب #{selectedOrder.orderNumber}</h3>
+            <h3 style={{ fontSize: 18, fontWeight: 700, color: C.text, margin: 0 }}>تعيين سائق للطلب <bdi>#{selectedOrder.orderNumber}</bdi></h3>
             <button onClick={onClose} style={{ background: 'none', border: 'none', color: C.text, cursor: 'pointer', padding: 4 }} aria-label="إغلاق">
               <IoClose size={24} />
             </button>
@@ -860,9 +860,9 @@ const DriverButton: React.FC<{ driver: Driver; onAssign: () => void }> = ({ driv
     >
       <div>
         <div style={{ fontWeight: 700, color: C.text }}>{driver.name}</div>
-        <div style={{ fontSize: 13, color: C.muted }}>{driver.email}</div>
+        <div style={{ fontSize: 13, color: C.muted }}><bdi>{driver.email}</bdi></div>
       </div>
-      <div style={{ fontSize: 13, color: C.muted }}>{driver.phone}</div>
+      <div style={{ fontSize: 13, color: C.muted }}><bdi>{driver.phone}</bdi></div>
     </button>
   );
 };
@@ -912,7 +912,7 @@ const OrderDetailsModal: React.FC<{
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span style={{ fontSize: 22, fontWeight: 700, color: C.text }}>طلب #{order.orderNumber}</span>
+                <span style={{ fontSize: 22, fontWeight: 700, color: C.text }}>طلب <bdi>#{order.orderNumber}</bdi></span>
                 <span style={{ fontSize: 11, padding: '2px 8px', borderRadius: 9999, ...statusSt }}>
                   {getStatusText(order.status)}
                 </span>
@@ -945,7 +945,7 @@ const OrderDetailsModal: React.FC<{
                 <span style={{ color: C.muted, width: 80 }}>الهاتف:</span>
                 <a href={`tel:${order.customerPhone}`} style={{ color: C.blue, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 4 }}>
                   <IoCall size={14} />
-                  {order.customerPhone}
+                  <bdi>{order.customerPhone}</bdi>
                 </a>
               </div>
               {order.deliveryAddress && (
@@ -977,7 +977,7 @@ const OrderDetailsModal: React.FC<{
                       )}
                       {item.notes && <span style={{ fontSize: 12, color: 'rgb(var(--c-yellow))', display: 'block' }}>ملاحظة: {item.notes}</span>}
                     </div>
-                    <span style={{ fontWeight: 700, color: C.text }}>{item.price * item.quantity} ل.س</span>
+                    <span style={{ fontWeight: 700, color: C.text }}>{formatPrice(item.price * item.quantity)}</span>
                   </div>
                 );
               })}
@@ -993,18 +993,18 @@ const OrderDetailsModal: React.FC<{
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <span style={{ color: C.muted }}>المجموع الفرعي:</span>
-                <span style={{ color: C.text }}>{order.subtotal} ل.س</span>
+                <span style={{ color: C.text }}>{formatPrice(order.subtotal)}</span>
               </div>
               {order.discountAmount > 0 && (
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                   <span style={{ color: C.muted }}>الخصم:</span>
-                  <span style={{ color: C.accent }}>- {order.discountAmount} ل.س</span>
+                  <span style={{ color: C.accent }}>- {formatPrice(order.discountAmount)}</span>
                 </div>
               )}
               {deliveryFee > 0 && (
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                   <span style={{ color: C.muted }}>سعر التوصيل:</span>
-                  <span style={{ color: C.text }}>{deliveryFee} ل.س</span>
+                  <span style={{ color: C.text }}>{formatPrice(deliveryFee)}</span>
                 </div>
               )}
               {order.deliveryDistance && order.deliveryDistance > 0 && (
@@ -1015,7 +1015,7 @@ const OrderDetailsModal: React.FC<{
               )}
               <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, fontSize: 17, paddingTop: 8, borderTop: `1px solid ${C.border}` }}>
                 <span style={{ color: C.text }}>الإجمالي:</span>
-                <span style={{ color: C.accent }}>{order.total} ل.س</span>
+                <span style={{ color: C.accent }}>{formatPrice(order.total)}</span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <span style={{ color: C.muted }}>طريقة الدفع:</span>
@@ -1078,7 +1078,7 @@ const OrderDetailsModal: React.FC<{
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                   <span style={{ color: C.muted }}>الهاتف:</span>
                   <a href={`tel:${order.assignedDriver.phone}`} style={{ color: C.blue, textDecoration: 'none' }}>
-                    {order.assignedDriver.phone}
+                    <bdi>{order.assignedDriver.phone}</bdi>
                   </a>
                 </div>
               </div>

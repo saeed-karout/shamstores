@@ -222,7 +222,7 @@ const AdminBranches: React.FC = () => {
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24, flexWrap: 'wrap', gap: 12 }}>
         <div>
-          <h1 style={{ fontSize: 22, fontWeight: 800, marginBottom: 4 }}>🏢 إدارة الفروع</h1>
+          <h1 style={{ fontSize: 22, fontWeight: 800, marginBottom: 4 }}>إدارة الفروع</h1>
           <p style={{ color: C.muted, fontSize: 13 }}>إدارة جميع فروع المطاعم على المنصة</p>
         </div>
         <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -262,7 +262,7 @@ const AdminBranches: React.FC = () => {
       </div>
 
       {/* Stats Summary */}
-      <div style={{ display: 'flex', gap: 16, marginBottom: 24, flexWrap: 'wrap' }}>
+      <div className="ss-kpis" style={{ marginBottom: 24 }}>
         <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, padding: '12px 20px', flex: 1 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <div style={{ background: tint(C.accent, '20'), padding: 8, borderRadius: 10 }}>
@@ -344,8 +344,8 @@ const AdminBranches: React.FC = () => {
                       )} 
                       {branch.name}
                     </td>
-                    <td style={{ ...tdStyle, color: C.muted }}>{branch.email || '-'}</td>
-                    <td style={tdStyle}>{branch.phone || '-'}</td>
+                    <td style={{ ...tdStyle, color: C.muted }}><bdi>{branch.email || '-'}</bdi></td>
+                    <td style={tdStyle}><bdi>{branch.phone || '-'}</bdi></td>
                     <td style={tdStyle}>
                       <span style={{
                         padding: '3px 10px', borderRadius: 99, fontSize: 11, fontWeight: 600,
@@ -356,7 +356,7 @@ const AdminBranches: React.FC = () => {
                     </td>
                     <td style={{ ...tdStyle, fontSize: 12 }}>
                       {branch.owner?.name || branch.userId || '-'}
-                      {branch.owner?.email && <div style={{ fontSize: 10, color: C.muted }}>{branch.owner.email}</div>}
+                      {branch.owner?.email && <div style={{ fontSize: 10, color: C.muted }}><bdi>{branch.owner.email}</bdi></div>}
                     </td>
                     <td style={{ ...tdStyle, fontSize: 12 }}>
                       {branch.subdomain && <span style={{ color: C.muted }}>{branch.subdomain}.shamstores.com</span>}
@@ -388,9 +388,9 @@ const AdminBranches: React.FC = () => {
                       </button>
                     </td>
                     <td style={{ ...tdStyle, fontSize: 12, color: C.muted }}>
-                      {new Date(branch.createdAt).toLocaleDateString('ar-SA')}
+                      {new Date(branch.createdAt).toLocaleDateString('ar-SY-u-nu-latn')}
                       <div style={{ fontSize: 10, color: C.muted }}>
-                        <IoTime size={10} style={{ verticalAlign: 'middle' }} /> {new Date(branch.createdAt).toLocaleTimeString('ar-SA')}
+                        <IoTime size={10} style={{ verticalAlign: 'middle' }} /> {new Date(branch.createdAt).toLocaleTimeString('ar-SY-u-nu-latn')}
                       </div>
                     </td>
                     <td style={tdStyle}>
@@ -455,13 +455,13 @@ const AdminBranches: React.FC = () => {
                   </div>
                   <div>
                     <div style={{ fontSize: 18, fontWeight: 700 }}>{selectedBranch.name}</div>
-                    <div style={{ color: C.muted, fontSize: 13 }}>{selectedBranch.email || 'لا يوجد بريد'}</div>
+                    <div style={{ color: C.muted, fontSize: 13 }}><bdi>{selectedBranch.email || 'لا يوجد بريد'}</bdi></div>
                   </div>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   {selectedBranch.phone && (
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: C.muted, fontSize: 13 }}>
-                      <IoCall size={14} /> {selectedBranch.phone}
+                      <IoCall size={14} /> <bdi>{selectedBranch.phone}</bdi>
                     </div>
                   )}
                   {selectedBranch.address && (
@@ -470,7 +470,7 @@ const AdminBranches: React.FC = () => {
                     </div>
                   )}
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: C.muted, fontSize: 13 }}>
-                    <IoCalendar size={14} /> تاريخ التسجيل: {new Date(selectedBranch.createdAt).toLocaleDateString('ar-SA')}
+                    <IoCalendar size={14} /> تاريخ التسجيل: {new Date(selectedBranch.createdAt).toLocaleDateString('ar-SY-u-nu-latn')}
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: C.muted, fontSize: 13 }}>
                     <IoColorPalette size={14} /> الخطة: {selectedBranch.plan?.name || 'free'} (⁦${selectedBranch.plan?.price || 0}⁩ شهرياً)
@@ -519,8 +519,8 @@ const AdminBranches: React.FC = () => {
                 </h4>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 12 }}>
                   <div><span style={{ color: C.muted }}>الاسم:</span> {selectedBranch.owner.name || '-'}</div>
-                  <div><span style={{ color: C.muted }}>البريد:</span> {selectedBranch.owner.email || '-'}</div>
-                  <div><span style={{ color: C.muted }}>الهاتف:</span> {selectedBranch.owner.phone || '-'}</div>
+                  <div><span style={{ color: C.muted }}>البريد:</span> <bdi>{selectedBranch.owner.email || '-'}</bdi></div>
+                  <div><span style={{ color: C.muted }}>الهاتف:</span> <bdi>{selectedBranch.owner.phone || '-'}</bdi></div>
                 </div>
               </div>
             )}
@@ -532,8 +532,8 @@ const AdminBranches: React.FC = () => {
                   <IoCalendar size={18} color={C.accent} /> معلومات الاشتراك
                 </h4>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 12 }}>
-                  <div><span style={{ color: C.muted }}>تاريخ البدء:</span> {new Date(selectedBranch.subscriptionStart).toLocaleDateString('ar-SA')}</div>
-                  <div><span style={{ color: C.muted }}>تاريخ الانتهاء:</span> {new Date(selectedBranch.subscriptionEnd).toLocaleDateString('ar-SA')}</div>
+                  <div><span style={{ color: C.muted }}>تاريخ البدء:</span> {new Date(selectedBranch.subscriptionStart).toLocaleDateString('ar-SY-u-nu-latn')}</div>
+                  <div><span style={{ color: C.muted }}>تاريخ الانتهاء:</span> {new Date(selectedBranch.subscriptionEnd).toLocaleDateString('ar-SY-u-nu-latn')}</div>
                   <div>
                     <span style={{ color: C.muted }}>الحالة:</span>
                     <span style={{ 

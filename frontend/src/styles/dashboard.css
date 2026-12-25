@@ -324,6 +324,8 @@
   flex: 1;
   min-width: 0;
   overflow-x: hidden;
+  /* hidden يجعلها حاوية تمرير فلا يلتصق داخلها شيء؛ clip يقصّ وحسب */
+  overflow-x: clip;
 }
 
 /* ===== شريط الجوال السفليّ ===== */
@@ -675,7 +677,7 @@ html[data-dash-theme='dark'] .ss-side {
 }
 
 /* ===== إعدادات المنصّة: المجموعات عمودٌ على الحاسوب وشريطٌ يُسحب على الهاتف ===== */
-.ss-setgrid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+.ss-setgrid { scroll-margin-top: var(--d-top-h); display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
 .ss-setgrid > * { min-width: 0; }
 .ss-setnav {
   display: flex;
@@ -749,4 +751,64 @@ html[data-dash-theme='dark'] .ss-side {
 .ss-switch::after { content: ''; position: absolute; top: 10px; left: 4px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); transition: transform 0.2s ease; }
 .ss-switch[aria-checked='true']::before { background: rgb(var(--c-red)); }
 .ss-switch[aria-checked='true']::after { transform: translateX(28px); }
+.ss-switch.is-on-green[aria-checked='true']::before { background: rgb(var(--c-accent)); }
+.ss-switch.is-on-green[aria-checked='true']::after { background: rgb(var(--c-on-accent)); }
 .ss-switch:disabled { opacity: 0.5; cursor: progress; }
+
+.ss-setdot { display: inline-block; width: 7px; height: 7px; margin-inline-start: 6px; border-radius: 50%; background: rgb(var(--c-orange)); vertical-align: middle; }
+.ss-setlist { display: grid; margin-top: 10px; }
+.ss-setrow { display: grid; gap: 7px; padding: 14px 0; border-top: 1px solid var(--d-line); }
+.ss-setrow:first-child { border-top: 0; }
+.ss-setrow > label, .ss-setrow > span { font-size: 14px; font-weight: 700; color: var(--d-ink); }
+.ss-setrow.is-switch { grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding: 8px 0; }
+
+/* يظهر حين يوجد ما يُحفظ — وفوق الشريط السفليّ على الهاتف */
+.ss-savebar {
+  position: sticky;
+  bottom: calc(var(--d-tab-h) + 10px + env(safe-area-inset-bottom));
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--d-line-strong);
+  border-radius: 16px;
+  background: var(--d-card);
+  box-shadow: 0 10px 30px rgba(var(--c-shadow), 0.18);
+}
+.ss-savebar > span { flex: 1; min-width: 0; font-size: 13.5px; font-weight: 700; }
+.ss-savebar button { min-height: 44px; }
+@media (min-width: 1024px) { .ss-savebar { bottom: 16px; } }
+
+.ss-video-row { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr) 44px; padding-bottom: 12px; border-bottom: 1px dashed var(--d-line); }
+.ss-video-row > :nth-child(1), .ss-video-row > :nth-child(2) { grid-column: 1 / -1; }
+@media (min-width: 720px) {
+  .ss-video-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) 96px 44px; padding-bottom: 0; border-bottom: 0; }
+  .ss-video-row > :nth-child(1), .ss-video-row > :nth-child(2) { grid-column: auto; }
+}
+
+/* ===== تفاصيل مشتركة لكل الشاشات ===== */
+
+.ss-stat-strip { display: grid; gap: 10px; margin-top: 24px; grid-template-columns: repeat(auto-fit, minmax(96px, auto)); }
+.ss-stat-strip > * { white-space: nowrap; }
+@media (max-width: 640px) {
+  .ss-stat-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ss-stat-strip > :last-child:nth-child(3n + 1) { grid-column: 1 / -1; }
+}
+
+/* أيقونةٌ وسط سطرٍ من النصّ: القاعدة العامّة تجعل كل svg كتلةً فتنزل وحدها */
+.ss-dash svg[style*='vertical-align'] { display: inline-block; }
+
+/* مربّع الاختيار: ١٣ بكسلاً لا يُصاب بالإبهام */
+.ss-dash input[type='checkbox']:not(.sr-only):not(.peer) { min-width: 20px; min-height: 20px; flex-shrink: 0; accent-color: rgb(var(--c-accent)); }
+
+/* الرسوم: اتجاه الصفحة يقلب مرساة النصّ فتُقصّ أرقام المحور وأسماء المفتاح */
+.ss-dash .recharts-surface { direction: ltr; }
+.ss-dash .recharts-legend-item { display: inline-flex !important; align-items: center; gap: 6px; }
+.ss-dash .recharts-legend-item .recharts-surface { margin: 0 !important; flex-shrink: 0; }
+
+@media (pointer: coarse) {
+  .ss-dash-content a[href^='tel:'], .ad-biz-link { padding-block: 8px; }
+}
+@media (pointer: coarse) { .ss-dash .ss-panel-link { min-height: 44px; } }

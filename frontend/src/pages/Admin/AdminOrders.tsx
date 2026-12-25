@@ -13,7 +13,7 @@ import Loader from '../../components/common/Loader';
 import Modal from '../../components/common/Modal';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
-import { ar } from 'date-fns/locale';
+import { ar } from '@/utils/arLocale';
 import { formatPrice, DEFAULT_CURRENCY } from '@/utils/currency';
 import { tint } from '@/utils/dashColors';
 
@@ -305,7 +305,7 @@ const AdminOrders: React.FC = () => {
                 </div>
 
                 <div style={{ color: C.text, fontSize: 13.5, fontWeight: 600 }}>{order.customerName}</div>
-                <div style={{ color: C.muted, fontSize: 12 }} dir="ltr">{order.customerPhone}</div>
+                <div style={{ color: C.muted, fontSize: 12 }} dir="ltr"><bdi>{order.customerPhone}</bdi></div>
 
                 {businessNameOf(order) && (
                   <div style={{ color: C.muted, fontSize: 12, marginTop: 4 }}>🏪 {businessNameOf(order)}</div>
@@ -378,7 +378,7 @@ const AdminOrders: React.FC = () => {
                       <td style={tdStyle}>
                         <div style={{ fontWeight: 500 }}>{order.customerName || 'عميل'}</div>
                         {order.customerPhone && (
-                          <div style={{ fontSize: 11, color: C.muted }}>{order.customerPhone}</div>
+                          <div style={{ fontSize: 11, color: C.muted }}><bdi>{order.customerPhone}</bdi></div>
                         )}
                       </td>
                       <td style={tdStyle}>
@@ -514,7 +514,7 @@ const AdminOrders: React.FC = () => {
                 <div style={{ color: C.text }}>{selectedOrder.customerName || '-'}</div>
                 {selectedOrder.customerPhone && (
                   <div style={{ color: C.muted, fontSize: 12, display: 'flex', alignItems: 'center', gap: 4, marginTop: 4 }}>
-                    <IoCall size={12} /> {selectedOrder.customerPhone}
+                    <IoCall size={12} /> <bdi>{selectedOrder.customerPhone}</bdi>
                   </div>
                 )}
               </div>
@@ -541,7 +541,7 @@ const AdminOrders: React.FC = () => {
                   <span style={{ fontWeight: 600 }}>مندوب التوصيل</span>
                 </div>
                 <div style={{ color: C.text }}>{selectedOrder.assignedDriver.name}</div>
-                <div style={{ color: C.muted, fontSize: 12 }}>{selectedOrder.assignedDriver.phone}</div>
+                <div style={{ color: C.muted, fontSize: 12 }}><bdi>{selectedOrder.assignedDriver.phone}</bdi></div>
               </div>
             )}
 

@@ -51,7 +51,7 @@ const relativeTime = (iso: string): string => {
   if (hours < 24) return `قبل ${hours} ساعة`;
   const days = Math.floor(hours / 24);
   if (days < 30) return `قبل ${days} يوم`;
-  return new Date(iso).toLocaleDateString('ar');
+  return new Date(iso).toLocaleDateString('ar-SY-u-nu-latn');
 };
 
 const NotificationBell: React.FC<{ colors: Palette }> = ({ colors: C }) => {

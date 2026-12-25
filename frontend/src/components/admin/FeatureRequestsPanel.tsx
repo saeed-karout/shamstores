@@ -175,7 +175,7 @@ const FeatureRequestsPanel: React.FC = () => {
                         : '—'}
                   </td>
                   <td style={{ padding: '11px 14px', color: C.muted, fontSize: 12.5, whiteSpace: 'nowrap' }}>
-                    {new Date(request.createdAt).toLocaleDateString('ar')}
+                    {new Date(request.createdAt).toLocaleDateString('ar-SY-u-nu-latn')}
                   </td>
                   <td style={{ padding: '11px 14px' }}>
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: STATUS_META[request.status]?.color, fontSize: 12.5, fontWeight: 700 }}>

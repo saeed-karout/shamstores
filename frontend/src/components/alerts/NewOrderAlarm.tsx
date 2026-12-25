@@ -235,7 +235,7 @@ const NewOrderAlarm: React.FC = () => {
             {pending.length > 1 ? `${pending.length} طلبات جديدة` : 'طلب جديد'}
           </div>
           <div style={{ fontSize: 12.5, color: 'rgb(var(--c-muted))', marginTop: 3, lineHeight: 1.6 }}>
-            #{latest.orderNumber}
+            <bdi>#{latest.orderNumber}</bdi>
             {latest.message ? ` · ${latest.message}` : ''}
           </div>
         </div>

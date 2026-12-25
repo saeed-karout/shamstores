@@ -58,7 +58,7 @@ const TermsPage: React.FC = () => {
             الشروط والأحكام
           </h1>
           <p style={{ color: colors.muted, fontSize: 14 }}>
-            آخر تحديث: {new Date().toLocaleDateString('ar-SA')}
+            آخر تحديث: {new Date().toLocaleDateString('ar-SY-u-nu-latn')}
           </p>
         </div>
 

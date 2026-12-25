@@ -489,12 +489,12 @@ const TrackOrder: React.FC = () => {
         <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 16, padding: 24 }}>
           <h2 style={{ color: C.text, fontWeight: 700, fontSize: 18, marginBottom: 16 }}>{t('معلومات إضافية')}</h2>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 14 }}>
-            <p style={{ color: C.text }}><span style={{ color: C.muted }}>{t('تاريخ الطلب:')}</span> {new Date(order.createdAt).toLocaleString('ar')}</p>
+            <p style={{ color: C.text }}><span style={{ color: C.muted }}>{t('تاريخ الطلب:')}</span> {new Date(order.createdAt).toLocaleString('ar-SY-u-nu-latn')}</p>
             {order.estimatedDeliveryTime && (
-              <p style={{ color: C.text }}><span style={{ color: C.muted }}>{t('الوقت المتوقع:')}</span> {new Date(order.estimatedDeliveryTime).toLocaleString('ar')}</p>
+              <p style={{ color: C.text }}><span style={{ color: C.muted }}>{t('الوقت المتوقع:')}</span> {new Date(order.estimatedDeliveryTime).toLocaleString('ar-SY-u-nu-latn')}</p>
             )}
             {order.actualDeliveryTime && (
-              <p style={{ color: C.text }}><span style={{ color: C.muted }}>{t('وقت التوصيل:')}</span> {new Date(order.actualDeliveryTime).toLocaleString('ar')}</p>
+              <p style={{ color: C.text }}><span style={{ color: C.muted }}>{t('وقت التوصيل:')}</span> {new Date(order.actualDeliveryTime).toLocaleString('ar-SY-u-nu-latn')}</p>
             )}
             <p style={{ display: 'flex', alignItems: 'center', gap: 8, color: C.text }}>
               <span style={{ color: C.muted }}>{t('طريقة الدفع:')}</span>

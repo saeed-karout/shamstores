@@ -88,14 +88,7 @@ const SEOHead = ({ title, description, image, url, type }: SEOHeadProps) => {
           "@context": "https://schema.org",
           "@type": settings?.schema_org_type || "SoftwareApplication",
           "name": settings?.schema_org_name || "شام ستورز",
-          "description": settings?.schema_org_description || seoDescription,
-          ...(settings?.schema_org_rating_value && {
-            "aggregateRating": {
-              "@type": "AggregateRating",
-              "ratingValue": settings.schema_org_rating_value,
-              "ratingCount": settings.schema_org_rating_count || "1250"
-            }
-          })
+          "description": settings?.schema_org_description || seoDescription
         })}
       </script>
 

@@ -396,7 +396,7 @@ const fetchStore = async () => {
       </div>
 
       {/* Stats Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 16, marginBottom: 24 }}>
+      <div className="ss-kpis" style={{ marginBottom: 24 }}>
         <div style={{ background: C.card, border: '1px solid ' + C.border, borderRadius: 16, padding: 16 }}>
           <p style={{ color: C.muted, fontSize: 13, margin: 0 }}>المنتجات</p>
           <p style={{ color: C.purple, fontSize: 26, fontWeight: 700, margin: '4px 0 0' }}>{store.stats?.productsCount || 0}</p>
@@ -554,7 +554,7 @@ const fetchStore = async () => {
                   style={inputStyle}
                 />
               ) : (
-                <p style={{ color: C.text, margin: 0 }}>{store.email}</p>
+                <p style={{ color: C.text, margin: 0 }}><bdi>{store.email}</bdi></p>
               )}
             </div>
 
@@ -571,7 +571,7 @@ const fetchStore = async () => {
                   style={inputStyle}
                 />
               ) : (
-                <p style={{ color: C.text, margin: 0 }}>{store.phone || '-'}</p>
+                <p style={{ color: C.text, margin: 0 }}><bdi>{store.phone || '-'}</bdi></p>
               )}
             </div>
 
@@ -748,8 +748,8 @@ const fetchStore = async () => {
             </h3>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12 }}>
               <div><span style={{ color: C.muted }}>الاسم:</span> <span style={{ color: C.text }}>{store.storeOwner?.name || '-'}</span></div>
-              <div><span style={{ color: C.muted }}>البريد:</span> <span style={{ color: C.text }}>{store.storeOwner?.email || '-'}</span></div>
-              <div><span style={{ color: C.muted }}>الهاتف:</span> <span style={{ color: C.text }}>{store.storeOwner?.phone || '-'}</span></div>
+              <div><span style={{ color: C.muted }}>البريد:</span> <span style={{ color: C.text }}><bdi>{store.storeOwner?.email || '-'}</bdi></span></div>
+              <div><span style={{ color: C.muted }}>الهاتف:</span> <span style={{ color: C.text }}><bdi>{store.storeOwner?.phone || '-'}</bdi></span></div>
             </div>
           </div>
 

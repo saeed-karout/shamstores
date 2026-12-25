@@ -37,7 +37,7 @@ const inputStyle = (C: Palette): React.CSSProperties => ({
   fontSize: 14
 });
 
-const SupportSettingsCard: React.FC<{ colors: Palette; onSaved?: () => void }> = ({ colors: C, onSaved }) => {
+const SupportSettingsCard: React.FC<{ colors: Palette }> = ({ colors: C }) => {
   const [whatsapp, setWhatsapp] = useState('');
   const [videos, setVideos] = useState<VideoRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -69,9 +69,6 @@ const SupportSettingsCard: React.FC<{ colors: Palette; onSaved?: () => void }> =
       });
       setWhatsapp(data?.whatsapp || '');
       toast.success('حُفظت إعدادات الدعم');
-      // القائمة العامّة أسفل الصفحة تحمل القيمتين أيضاً — تُحدَّث كي لا
-      // يُعيد زرّ «حفظ الإعدادات» القيم القديمة فوق ما حُفظ للتوّ
-      onSaved?.();
     } catch {
       /* رسالة الخادم يعرضها العميل */
     } finally {
@@ -116,15 +113,15 @@ const SupportSettingsCard: React.FC<{ colors: Palette; onSaved?: () => void }> =
           <small style={{ color: C.muted }}>لا مقاطع بعد — ستختفي فقرة «شروحات قصيرة» من مركز المساعدة.</small>
         )}
         {videos.map((v, i) => (
-          <div key={i} style={{ display: 'grid', gap: 8, gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', alignItems: 'center' }}>
+          <div key={i} className="ss-video-row">
             <input style={inputStyle(C)} value={v.title} onChange={(e) => update(i, { title: e.target.value })} placeholder="العنوان: كيف تضيف منتجاً" maxLength={120} aria-label={`عنوان المقطع ${i + 1}`} />
             <input style={inputStyle(C)} value={v.url} onChange={(e) => update(i, { url: e.target.value })} placeholder="https://youtu.be/…" dir="ltr" aria-label={`رابط المقطع ${i + 1}`} />
-            <input style={{ ...inputStyle(C), maxWidth: 110 }} value={v.duration || ''} onChange={(e) => update(i, { duration: e.target.value })} placeholder="3:20" dir="ltr" maxLength={12} aria-label={`مدّة المقطع ${i + 1}`} />
+            <input style={inputStyle(C)} value={v.duration || ''} onChange={(e) => update(i, { duration: e.target.value })} placeholder="3:20" dir="ltr" maxLength={12} aria-label={`مدّة المقطع ${i + 1}`} />
             <button
               type="button"
               onClick={() => setVideos((list) => list.filter((_, j) => j !== i))}
               aria-label={`حذف المقطع ${i + 1}`}
-              style={{ justifySelf: 'start', background: 'none', border: `1px solid ${C.border}`, borderRadius: 10, padding: 8, color: C.red, cursor: 'pointer' }}
+              style={{ display: 'grid', placeItems: 'center', width: 44, height: 44, background: 'none', border: `1px solid ${C.border}`, borderRadius: 10, color: C.red, cursor: 'pointer' }}
             >
               <IoTrashOutline size={18} />
             </button>

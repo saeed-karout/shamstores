@@ -195,7 +195,7 @@ const ExchangeRateCard: React.FC<{ colors: Palette }> = ({ colors: C }) => {
               ${(500 / parsed).toFixed(2)}
             </strong>
             {current === parsed && (
-              <span style={{ color: C.muted, marginInlineStart: 8 }}>
+              <span style={{ color: C.muted, marginInlineStart: 8, whiteSpace: 'nowrap' }}>
                 <IoCheckmarkCircle size={13} style={{ color: C.accent, verticalAlign: -2 }} /> السعر المحفوظ
               </span>
             )}

@@ -520,7 +520,7 @@ export const SettingsPage: React.FC = () => {
     <div dir="rtl" style={{ background: C.bg, minHeight: '100vh', padding: 24, fontFamily: 'Cairo, sans-serif' }}>
       {/* Header */}
       <div style={{ marginBottom: 24 }}>
-        <h1 style={{ color: C.text, fontSize: 24, fontWeight: 800, margin: 0 }}>🎨 إعدادات المطعم</h1>
+        <h1 style={{ color: C.text, fontSize: 24, fontWeight: 800, margin: 0 }}>إعدادات المطعم</h1>
         <p style={{ color: C.muted, fontSize: 13, marginTop: 4 }}>إدارة بيانات ومظهر المطعم وتخصيص الألوان</p>
       </div>
 

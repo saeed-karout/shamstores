@@ -58,7 +58,7 @@ const LOOK: Record<string, { tint: string; ink: string; Icon: React.ComponentTyp
 const lookOf = (code: string) => LOOK[code] || { tint: '#ECF1EE', ink: '#3F5550', Icon: IoGridOutline };
 
 const thumb = (url: string) => getImageUrl(sizedImage(url, 'sm'));
-const arabicCount = (n: number) => n.toLocaleString('ar-EG');
+const arabicCount = (n: number) => n.toLocaleString('ar-SY-u-nu-latn');
 
 /** العدد مع المعدود بقواعده: منتجٌ واحد، منتجان، ٣–١٠ منتجات، ١١+ منتجاً */
 const counted = (n: number, [one, two, few, many]: [string, string, string, string]) =>

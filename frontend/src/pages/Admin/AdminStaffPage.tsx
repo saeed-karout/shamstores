@@ -8,7 +8,7 @@ import Button from '../../components/common/Button';
 import { IoArrowBack, IoAdd, IoPencil, IoTrash, IoKey, IoStorefront, IoRefresh, IoSearch, IoRestaurant, IoBusiness } from 'react-icons/io5';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
-import { ar } from 'date-fns/locale';
+import { ar } from '@/utils/arLocale';
 
 const C = {
   bg: 'rgb(var(--c-bg))', card: 'rgb(var(--c-card))', surf: 'rgb(var(--c-surf))', accent: 'rgb(var(--c-accent))',
@@ -460,8 +460,8 @@ const getFilteredStaff = () => {
                 {filteredStaff.map(member => (
                   <tr key={member.id} style={{ borderBottom: `1px solid ${C.border}` }} onMouseEnter={e => (e.currentTarget.style.background = 'rgba(var(--c-accent), 0.04)')} onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}>
                     <td style={{ padding: '12px 16px', color: C.text, fontWeight: 600, fontSize: 13 }}>{member.name}</td>
-                    <td style={{ padding: '12px 16px', color: C.muted, fontSize: 13 }}>{member.email}</td>
-                    <td style={{ padding: '12px 16px', color: C.muted, fontSize: 13 }}>{member.phone || '-'}</td>
+                    <td style={{ padding: '12px 16px', color: C.muted, fontSize: 13 }}><bdi>{member.email}</bdi></td>
+                    <td style={{ padding: '12px 16px', color: C.muted, fontSize: 13 }}><bdi>{member.phone || '-'}</bdi></td>
                     <td style={{ padding: '12px 16px' }}>
                       <button onClick={() => handleToggleActive(member)} style={{ background: member.isActive ? 'rgba(var(--c-accent), 0.12)' : 'rgba(var(--c-red), 0.12)', color: member.isActive ? C.accent : C.red, border: 'none', borderRadius: 10, padding: '4px 10px', fontSize: 12, cursor: 'pointer', fontFamily: 'Cairo, sans-serif' }}>
                         {member.isActive ? 'نشط' : 'غير نشط'}

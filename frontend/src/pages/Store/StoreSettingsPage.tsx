@@ -671,7 +671,7 @@ const StoreSettingsPage: React.FC = () => {
     <div dir="rtl" style={{ background: C.bg, minHeight: '100vh', padding: 24, fontFamily: 'Cairo, sans-serif' }}>
       {/* Header */}
       <div style={{ marginBottom: 24 }}>
-        <h1 style={{ color: C.text, fontSize: 24, fontWeight: 800, margin: 0 }}>🎨 إعدادات المتجر</h1>
+        <h1 style={{ color: C.text, fontSize: 24, fontWeight: 800, margin: 0 }}>إعدادات المتجر</h1>
         <p style={{ color: C.muted, fontSize: 13, marginTop: 4 }}>إدارة بيانات ومظهر المتجر وتخصيص الألوان والفروع</p>
         {!canUpdateSettings && (
           <p style={{ color: C.red, fontSize: 12, marginTop: 8 }}>
@@ -1651,7 +1651,7 @@ const StoreSettingsPage: React.FC = () => {
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
           <div style={{ background: C.card, borderRadius: 20, maxWidth: 1000, width: '100%', maxHeight: '80vh', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
             <div style={{ padding: 16, borderBottom: `1px solid ${C.border}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h3 style={{ color: C.text, margin: 0 }}>📦 منتجات جميع الفروع</h3>
+              <h3 style={{ color: C.text, margin: 0 }}>منتجات جميع الفروع</h3>
               <button onClick={() => setShowAllProductsModal(false)} style={{ background: 'none', border: 'none', color: C.muted, cursor: 'pointer', fontSize: 24 }}>×</button>
             </div>
             <div style={{ padding: 16, overflowY: 'auto', flex: 1 }}>
@@ -1674,7 +1674,7 @@ const StoreSettingsPage: React.FC = () => {
 
       {/* Footer */}
       <div style={{ marginTop: 32, textAlign: 'center', padding: '16px 0' }}>
-        <p style={{ color: C.muted, fontSize: 12 }}>آخر تحديث: {store?.updatedAt ? new Date(store.updatedAt).toLocaleDateString('ar-SA') : 'غير معروف'}</p>
+        <p style={{ color: C.muted, fontSize: 12 }}>آخر تحديث: {store?.updatedAt ? new Date(store.updatedAt).toLocaleDateString('ar-SY-u-nu-latn') : 'غير معروف'}</p>
       </div>
 
     </div>

@@ -276,7 +276,7 @@ const AffiliatesPage: React.FC = () => {
                                 fontSize: 12, color: C.muted, flexWrap: 'wrap'
                               }}>
                                 <span style={{ color: C.text, fontWeight: 700 }}>
-                                  #{referral.order?.orderNumber || '—'}
+                                  <bdi>#{referral.order?.orderNumber || '—'}</bdi>
                                 </span>
                                 <span style={{ color: meta.color, fontWeight: 700 }}>{meta.label}</span>
                                 <span style={{ flex: 1, minWidth: 60 }}>

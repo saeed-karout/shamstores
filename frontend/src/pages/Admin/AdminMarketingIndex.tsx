@@ -109,7 +109,7 @@ const AdminMarketingIndex: React.FC = () => {
                         <span style={{ color: C.text, fontWeight: 700, fontSize: 14 }}>{business.name}</span>
                         {!business.isActive && <span style={{ background: 'rgba(var(--c-red), 0.15)', color: C.red, fontSize: 11, padding: '2px 8px', borderRadius: 10 }}>غير نشط</span>}
                       </div>
-                      <div style={{ color: C.muted, fontSize: 12 }}>{business.email}</div>
+                      <div style={{ color: C.muted, fontSize: 12 }}><bdi>{business.email}</bdi></div>
                       {business.storeOwner && <div style={{ color: C.muted, fontSize: 11 }}>المالك: {business.storeOwner.name}</div>}
                       {business.plan && <div style={{ color: C.muted, fontSize: 11 }}>الخطة: {business.plan.name}</div>}
                     </div>

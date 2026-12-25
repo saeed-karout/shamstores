@@ -65,7 +65,7 @@ const SnowEffectCard: React.FC<{ colors: Palette }> = ({ colors: C }) => {
         </h2>
         <p style={{ color: C.muted, fontSize: 12.5, margin: 0, lineHeight: 1.85 }}>
           يتساقط على الصفحة الرئيسية وعلى واجهات كل المتاجر والمطاعم، من كانون الأول إلى شباط.
-          التحكّم به لك وحدك، ويراه الزوّار خلال دقيقة عند فتح الصفحة.
+          التحكّم به لك وحدك، ويراه الزوّار عند فتح الصفحة.
         </p>
         <p role="status" style={{ color: failed ? C.red : C.text, fontSize: 13, fontWeight: 700, margin: '8px 0 0' }}>
           {failed ? (

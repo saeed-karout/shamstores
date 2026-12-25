@@ -101,10 +101,10 @@ const DeliveryTracking: React.FC = () => {
           <div style={{ background: C.prim, padding: '20px 24px', borderBottom: `1px solid ${C.border}` }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <div>
-                <div style={{ color: C.accent, fontWeight: 800, fontSize: 18 }}>طلب #{order.orderNumber}</div>
+                <div style={{ color: C.accent, fontWeight: 800, fontSize: 18 }}>طلب <bdi>#{order.orderNumber}</bdi></div>
                 <div style={{ color: C.muted, fontSize: 12, marginTop: 4 }}>
                   <IoTime size={12} style={{ marginLeft: 4, verticalAlign: 'middle' }} />
-                  {new Date(order.createdAt).toLocaleString('ar-SA')}
+                  {new Date(order.createdAt).toLocaleString('ar-SY-u-nu-latn')}
                 </div>
               </div>
               <span style={{ padding: '6px 14px', borderRadius: 20, fontSize: 12, fontWeight: 700, background: status.bg, color: status.color }}>

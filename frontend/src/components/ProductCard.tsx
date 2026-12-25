@@ -235,15 +235,15 @@ const ProductCard: React.FC<ProductCardProps> = ({
             {product.discountedPrice ? (
               <>
                 <span className="text-lg font-bold text-green-600">
-                  {finalPrice.toLocaleString()} ر.س
+                  {finalPrice.toLocaleString('en-US')} ر.س
                 </span>
                 <span className="text-sm text-gray-400 line-through">
-                  {originalPrice.toLocaleString()} ر.س
+                  {originalPrice.toLocaleString('en-US')} ر.س
                 </span>
               </>
             ) : (
               <span className="text-lg font-bold text-gray-800">
-                {originalPrice.toLocaleString()} ر.س
+                {originalPrice.toLocaleString('en-US')} ر.س
               </span>
             )}
           </div>

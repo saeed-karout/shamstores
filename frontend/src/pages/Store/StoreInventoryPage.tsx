@@ -234,14 +234,14 @@ const StoreInventoryPage: React.FC = () => {
 
       {/* Stats Cards */}
       {stats && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: 16, marginBottom: 24 }}>
+        <div className="ss-kpis" style={{ marginBottom: 24 }}>
           <div style={{ background: C.card, border: '1px solid ' + C.border, borderRadius: 16, padding: 16 }}>
             <p style={{ color: C.muted, fontSize: 12, marginBottom: 4 }}>إجمالي المنتجات</p>
             <p style={{ color: C.blue, fontSize: 24, fontWeight: 700 }}>{stats.totalProducts}</p>
           </div>
           <div style={{ background: C.card, border: '1px solid ' + C.border, borderRadius: 16, padding: 16 }}>
             <p style={{ color: C.muted, fontSize: 12, marginBottom: 4 }}>إجمالي الوحدات</p>
-            <p style={{ color: C.accent, fontSize: 24, fontWeight: 700 }}>{stats.totalStock.toLocaleString()}</p>
+            <p style={{ color: C.accent, fontSize: 24, fontWeight: 700 }}>{stats.totalStock.toLocaleString('en-US')}</p>
           </div>
           <div style={{ background: C.card, border: '1px solid ' + C.border, borderRadius: 16, padding: 16 }}>
             <p style={{ color: C.muted, fontSize: 12, marginBottom: 4 }}>مخزون منخفض</p>
@@ -398,7 +398,7 @@ const StoreInventoryPage: React.FC = () => {
                             />
                           </div>
                         ) : (
-                          <span style={{ color: C.text, fontWeight: 700, fontSize: 16 }}>{product.stock}</span>
+                          <span style={{ color: C.text, fontWeight: 700, fontSize: 16 }}><bdi>{product.stock}</bdi></span>
                         )}
                       </td>
                       <td style={{ padding: '12px 16px' }}>

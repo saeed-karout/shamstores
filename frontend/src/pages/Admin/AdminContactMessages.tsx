@@ -164,7 +164,7 @@ const AdminContactMessages: React.FC = () => {
               <div style={{ color: C.accent, fontSize: 14, fontWeight: 700, marginBottom: 8 }}>{message.subject || 'رسالة بدون موضوع'}</div>
               <div style={{ color: C.text, lineHeight: 1.9, whiteSpace: 'pre-wrap', marginBottom: 16 }}>{message.message}</div>
               <div style={{ color: C.muted, fontSize: 12, marginBottom: 16 }}>
-                {new Date(message.createdAt).toLocaleString('ar-SA')}
+                {new Date(message.createdAt).toLocaleString('ar-SY-u-nu-latn')}
               </div>
 
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>

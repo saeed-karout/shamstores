@@ -204,7 +204,7 @@ const AdminUsers: React.FC = () => {
                         {biz.label}
                       </Link>
                     )}
-                    <span className="ad-date">{new Date(u.createdAt).toLocaleDateString('ar-SY', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+                    <span className="ad-date">{new Date(u.createdAt).toLocaleDateString('ar-SY-u-nu-latn', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
                   </span>
 
                   <span className="ad-row-actions">

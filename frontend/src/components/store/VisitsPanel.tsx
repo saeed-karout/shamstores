@@ -148,10 +148,10 @@ const VisitsPanel: React.FC<Props> = ({ period, colors: C }) => {
           {label}
         </div>
         <div style={{ color: C.text, fontSize: 26, fontWeight: 800, marginTop: 8, fontVariantNumeric: 'tabular-nums' }}>
-          {value.toLocaleString('ar-SY')}
+          {value.toLocaleString('ar-SY-u-nu-latn')}
         </div>
         <div style={{ color: C.accent, fontSize: 11.5, marginTop: 3 }}>
-          {pct.toLocaleString('ar-SY')}% من الزيارات
+          {pct.toLocaleString('ar-SY-u-nu-latn')}% من الزيارات
         </div>
         <div style={{ color: C.muted, fontSize: 11, marginTop: 6, lineHeight: 1.7 }}>{hint}</div>
       </div>
@@ -174,7 +174,7 @@ const VisitsPanel: React.FC<Props> = ({ period, colors: C }) => {
               زيارات
             </div>
             <div style={{ color: C.accent, fontSize: 26, fontWeight: 800, marginTop: 8, fontVariantNumeric: 'tabular-nums' }}>
-              {report.visits.toLocaleString('ar-SY')}
+              {report.visits.toLocaleString('ar-SY-u-nu-latn')}
             </div>
             <div style={{ color: C.muted, fontSize: 11, marginTop: 9, lineHeight: 1.7 }}>
               زائرٌ تنقّل بين عشر صفحات زيارةٌ واحدة لا عشر
@@ -183,7 +183,7 @@ const VisitsPanel: React.FC<Props> = ({ period, colors: C }) => {
           {step(<IoEyeOutline />, 'فتحوا منتجاً', report.productViews, 'مشاهدةٌ واحدة لكل منتجٍ في الزيارة')}
           {step(<IoCartOutline />, 'أضافوا للسلّة', report.addToCart, 'كلُّ إضافةٍ تُحسب')}
           {step(<IoBagCheckOutline />, 'بدأوا الدفع', report.beginCheckout, 'ضغط «إتمام الطلب» ببياناتٍ مكتملة')}
-          {step(<IoTrendingUpOutline />, 'أتمّوا طلباً', report.ordersPlaced, `نسبة التحويل ${report.conversionRate.toLocaleString('ar-SY')}%`)}
+          {step(<IoTrendingUpOutline />, 'أتمّوا طلباً', report.ordersPlaced, `نسبة التحويل ${report.conversionRate.toLocaleString('ar-SY-u-nu-latn')}%`)}
         </div>
       </div>
 
@@ -232,7 +232,7 @@ const VisitsPanel: React.FC<Props> = ({ period, colors: C }) => {
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, color: C.text, marginBottom: 5 }}>
                   <span>{SOURCE_LABELS[s.source] || s.source}</span>
                   <span style={{ color: C.muted, fontVariantNumeric: 'tabular-nums' }}>
-                    {s.visits.toLocaleString('ar-SY')}
+                    {s.visits.toLocaleString('ar-SY-u-nu-latn')}
                   </span>
                 </div>
                 <div style={{ height: 7, borderRadius: 99, background: C.surf, overflow: 'hidden' }}>
@@ -256,7 +256,7 @@ const VisitsPanel: React.FC<Props> = ({ period, colors: C }) => {
                 {d.device === 'desktop' ? <IoDesktopOutline /> : <IoPhonePortraitOutline />}
                 {d.device === 'desktop' ? 'حاسب' : 'جوّال'}
                 <span style={{ color: C.text, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
-                  {d.visits.toLocaleString('ar-SY')}
+                  {d.visits.toLocaleString('ar-SY-u-nu-latn')}
                 </span>
               </div>
             ))}
@@ -288,14 +288,14 @@ const VisitsPanel: React.FC<Props> = ({ period, colors: C }) => {
                   }}
                 >
                   <span style={{ color: C.muted, fontSize: 11.5, minWidth: 16, fontVariantNumeric: 'tabular-nums' }}>
-                    {(i + 1).toLocaleString('ar-SY')}
+                    {(i + 1).toLocaleString('ar-SY-u-nu-latn')}
                   </span>
                   <span style={{ color: C.text, fontSize: 13, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {p.name}
                   </span>
                   <span style={{ color: C.muted, fontSize: 11.5, display: 'flex', alignItems: 'center', gap: 4 }}>
                     <IoEyeOutline />
-                    <span style={{ fontVariantNumeric: 'tabular-nums' }}>{p.views.toLocaleString('ar-SY')}</span>
+                    <span style={{ fontVariantNumeric: 'tabular-nums' }}>{p.views.toLocaleString('ar-SY-u-nu-latn')}</span>
                   </span>
                   <span
                     style={{
@@ -307,7 +307,7 @@ const VisitsPanel: React.FC<Props> = ({ period, colors: C }) => {
                     }}
                   >
                     <IoCartOutline />
-                    <span style={{ fontVariantNumeric: 'tabular-nums' }}>{p.addToCart.toLocaleString('ar-SY')}</span>
+                    <span style={{ fontVariantNumeric: 'tabular-nums' }}>{p.addToCart.toLocaleString('ar-SY-u-nu-latn')}</span>
                   </span>
                 </div>
               ))}

@@ -408,7 +408,7 @@ const AdminReconciliation: React.FC = () => {
                           <td style={tdStyle}>{p.business?.name || '—'}</td>
                           <td style={tdStyle}>
                             {p.contactName || '—'}
-                            {p.contactPhone ? <div style={{ color: C.muted, fontSize: 11 }}>{p.contactPhone}</div> : null}
+                            {p.contactPhone ? <div style={{ color: C.muted, fontSize: 11 }}><bdi>{p.contactPhone}</bdi></div> : null}
                           </td>
                           <td style={tdStyle}>{p.requestedPlanName || '—'}</td>
                           <td style={tdStyle}>{p.months ?? 1}</td>
@@ -475,7 +475,7 @@ const AdminReconciliation: React.FC = () => {
                           </td>
                           <td style={tdStyle}>{r.paymentMethod}</td>
                           <td style={{ ...tdStyle, color: C.muted, fontSize: 12 }}>
-                            {r.endDate ? new Date(r.endDate).toLocaleDateString('ar-SY') : '—'}
+                            {r.endDate ? new Date(r.endDate).toLocaleDateString('ar-SY-u-nu-latn') : '—'}
                           </td>
                         </tr>
                       ))}

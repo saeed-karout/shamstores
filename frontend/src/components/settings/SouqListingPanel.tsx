@@ -162,11 +162,11 @@ const SouqListingPanel: React.FC<Props> = ({ canEdit = true, colors: C }) => {
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
           <div style={{ background: C.surf, border: `1px solid ${C.border}`, borderRadius: 10, padding: '10px 14px', minWidth: 150 }}>
             <div style={{ color: C.muted, fontSize: 12 }}>طلبات من السوق · آخر 30 يوماً</div>
-            <div style={{ color: C.text, fontSize: 20, fontWeight: 800 }}>{data.stats.orders30d.toLocaleString('ar')}</div>
+            <div style={{ color: C.text, fontSize: 20, fontWeight: 800 }}>{data.stats.orders30d.toLocaleString('ar-SY-u-nu-latn')}</div>
           </div>
           <div style={{ background: C.surf, border: `1px solid ${C.border}`, borderRadius: 10, padding: '10px 14px', minWidth: 150 }}>
             <div style={{ color: C.muted, fontSize: 12 }}>قيمتها</div>
-            <div style={{ color: C.text, fontSize: 20, fontWeight: 800 }}>{data.stats.sales30d.toLocaleString('ar')} ل.س</div>
+            <div style={{ color: C.text, fontSize: 20, fontWeight: 800 }}>{data.stats.sales30d.toLocaleString('ar-SY-u-nu-latn')} ل.س</div>
           </div>
         </div>
       )}
@@ -253,7 +253,7 @@ const SouqListingPanel: React.FC<Props> = ({ canEdit = true, colors: C }) => {
               return (
                 <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                   <span style={{ flex: '1 1 140px', minWidth: 0, color: C.text, fontSize: 13.5 }}>
-                    {c.name} <small style={{ color: C.muted }}>({c.productCount.toLocaleString('ar')})</small>
+                    {c.name} <small style={{ color: C.muted }}>({c.productCount.toLocaleString('ar-SY-u-nu-latn')})</small>
                   </span>
                   <select
                     aria-label={`تصنيف قسم ${c.name} في السوق`}

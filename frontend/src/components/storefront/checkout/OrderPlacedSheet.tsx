@@ -125,7 +125,7 @@ const OrderPlacedSheet: React.FC<Props> = ({ order, lines, options, merchantWhat
             onClick={() => copy('number', order.orderNumber)}
             style={{ background: 'none', border: 'none', color: sf.text, fontSize: 19, fontWeight: 800, fontFamily: 'inherit', cursor: 'pointer', direction: 'ltr' }}
           >
-            #{order.orderNumber} <IoCopyOutline size={14} style={{ color: sf.muted }} />
+            <bdi>#{order.orderNumber}</bdi> <IoCopyOutline size={14} style={{ color: sf.muted }} />
           </button>
           {copied === 'number' && <div style={{ fontSize: 11.5, color: sf.accent }}>{t('تم النسخ')}</div>}
         </div>

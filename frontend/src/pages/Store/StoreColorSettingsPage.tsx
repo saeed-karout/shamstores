@@ -240,7 +240,7 @@ const StoreColorSettingsPage: React.FC = () => {
       </div>
 
       <p style={{ margin: '14px 2px', color: 'rgb(var(--c-muted))', fontSize: 12 }}>
-        <Link to="/store/settings" style={{ color: 'rgb(var(--c-accent))', fontWeight: 700, textDecoration: 'none' }}>العودة إلى إعدادات المتجر</Link>
+        <Link to="/store/settings" style={{ display: 'inline-block', padding: '11px 0', color: 'rgb(var(--c-accent))', fontWeight: 700, textDecoration: 'none' }}>العودة إلى إعدادات المتجر</Link>
       </p>
 
       {modalOpen && (

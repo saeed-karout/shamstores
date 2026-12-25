@@ -13,7 +13,7 @@ import {
 } from 'react-icons/io5';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
-import { ar } from 'date-fns/locale';
+import { ar } from '@/utils/arLocale';
 import { tint } from '@/utils/dashColors';
 
 const C = {
@@ -369,10 +369,10 @@ const AdminQRCodesPage: React.FC = () => {
                 </h2>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
                   {data.email && (
-                    <div><span style={{ color: C.muted }}>البريد:</span> {data.email}</div>
+                    <div><span style={{ color: C.muted }}>البريد:</span> <bdi>{data.email}</bdi></div>
                   )}
                   {data.phone && (
-                    <div><span style={{ color: C.muted }}>الهاتف:</span> {data.phone}</div>
+                    <div><span style={{ color: C.muted }}>الهاتف:</span> <bdi>{data.phone}</bdi></div>
                   )}
                   {data.address && (
                     <div><span style={{ color: C.muted }}>العنوان:</span> {data.address}</div>
@@ -404,7 +404,7 @@ const AdminQRCodesPage: React.FC = () => {
   return (
     <div style={{ background: C.bg, minHeight: '100vh', padding: 24, fontFamily: 'Cairo, sans-serif' }} dir="rtl">
       <div style={{ marginBottom: 24 }}>
-        <h1 style={{ color: C.text, fontSize: 24, fontWeight: 800, marginBottom: 4 }}>📱 إدارة رموز QR</h1>
+        <h1 style={{ color: C.text, fontSize: 24, fontWeight: 800, marginBottom: 4 }}>إدارة رموز QR</h1>
         <p style={{ color: C.muted, fontSize: 14 }}>إنشاء وإدارة رموز QR للمطاعم والمتاجر وروابطها</p>
       </div>
 

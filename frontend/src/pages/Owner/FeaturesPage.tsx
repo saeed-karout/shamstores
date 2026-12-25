@@ -112,7 +112,7 @@ const FeaturesPage: React.FC = () => {
         <p style={{ color: C.muted, fontSize: 13.5, margin: 0, lineHeight: 1.9 }}>
           اشترِ ما تحتاجه وحده بلا ترقية خطة كاملة. الميزة المشتراة تعمل على
           خطتك الحالية أياً كانت — بما فيها المجانية.{' '}
-          <Link to="/plans" style={{ color: C.accent, textDecoration: 'none', fontWeight: 700 }}>
+          <Link to="/plans" style={{ display: 'inline-block', padding: '9px 0', color: C.accent, textDecoration: 'none', fontWeight: 700 }}>
             أو قارن الخطط
           </Link>
         </p>
@@ -221,7 +221,7 @@ const FeatureCard: React.FC<{
           <Pill icon={<IoCheckmarkCircle size={14} />} color={C.accent} label="مفعّلة" />
           {feature.expiresAt && (
             <div style={{ color: C.muted, fontSize: 11, marginTop: 5 }}>
-              حتى {new Date(feature.expiresAt).toLocaleDateString('ar', { day: 'numeric', month: 'long' })}
+              حتى {new Date(feature.expiresAt).toLocaleDateString('ar-SY-u-nu-latn', { day: 'numeric', month: 'long' })}
             </div>
           )}
         </div>

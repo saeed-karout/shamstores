@@ -865,7 +865,7 @@ const PosPage: React.FC = () => {
                 </div>
               )}
               <div style={{ fontSize: 11, color: 'rgb(var(--c-muted))' }}>
-                {new Date().toLocaleString('ar', { dateStyle: 'short', timeStyle: 'short' })}
+                {new Date().toLocaleString('ar-SY-u-nu-latn', { dateStyle: 'short', timeStyle: 'short' })}
               </div>
             </div>
 
@@ -1010,7 +1010,7 @@ const QueueSheet: React.FC<{
             padding: '10px 12px', background: C.card
           }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 13, fontWeight: 800 }}>
-              <span>{new Date(sale.soldAt).toLocaleString('ar', { dateStyle: 'short', timeStyle: 'short' })}</span>
+              <span>{new Date(sale.soldAt).toLocaleString('ar-SY-u-nu-latn', { dateStyle: 'short', timeStyle: 'short' })}</span>
               <span style={{ fontVariantNumeric: 'tabular-nums' }}>{money(sale.localTotal)}</span>
             </div>
             <div style={{ fontSize: 12, color: C.muted, marginTop: 4, lineHeight: 1.7 }}>
@@ -1257,7 +1257,7 @@ const ReturnSheet: React.FC<{
               >
                 <b style={{ fontSize: 12, direction: 'ltr' }}>{r.orderNumber}</b>
                 <span style={{ fontSize: 11, color: C.muted, fontVariantNumeric: 'tabular-nums' }}>
-                  {money(Number(r.total))} · {new Date(r.createdAt).toLocaleTimeString('ar', { hour: '2-digit', minute: '2-digit' })}
+                  {money(Number(r.total))} · {new Date(r.createdAt).toLocaleTimeString('ar-SY-u-nu-latn', { hour: '2-digit', minute: '2-digit' })}
                 </span>
               </button>
             ))}
@@ -1281,7 +1281,7 @@ const ReturnSheet: React.FC<{
             fontSize: 12.5, color: C.muted
           }}>
             <b style={{ color: C.text, fontSize: 14, direction: 'ltr' }}>{sale.orderNumber}</b>
-            <span>{new Date(sale.createdAt).toLocaleString('ar', { dateStyle: 'short', timeStyle: 'short' })}</span>
+            <span>{new Date(sale.createdAt).toLocaleString('ar-SY-u-nu-latn', { dateStyle: 'short', timeStyle: 'short' })}</span>
             <span>{PAYMENT_LABEL[sale.paymentMethod] || sale.paymentMethod}</span>
             <span style={{ fontVariantNumeric: 'tabular-nums' }}>الإجمالي {money(sale.total)}</span>
             {sale.refundedTotal > 0 && (
@@ -1451,7 +1451,7 @@ const ReturnReceiptView: React.FC<{ receipt: ReturnReceipt; onClose: () => void 
         <div style={{ fontWeight: 800 }}>{receipt.returnNumber}</div>
         <div style={{ fontSize: 11.5, color: '#444' }}>عن البيعة {receipt.orderNumber}</div>
         <div style={{ fontSize: 11, color: 'rgb(var(--c-muted))' }}>
-          {new Date(receipt.createdAt).toLocaleString('ar', { dateStyle: 'short', timeStyle: 'short' })}
+          {new Date(receipt.createdAt).toLocaleString('ar-SY-u-nu-latn', { dateStyle: 'short', timeStyle: 'short' })}
         </div>
       </div>
 

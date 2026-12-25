@@ -91,7 +91,7 @@ const AdminSubscriptions: React.FC = () => {
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24, flexWrap: 'wrap', gap: 12 }}>
         <div>
-          <h1 style={{ color: C.text, fontSize: 22, fontWeight: 800, marginBottom: 4 }}>📋 إدارة الاشتراكات</h1>
+          <h1 style={{ color: C.text, fontSize: 22, fontWeight: 800, marginBottom: 4 }}>إدارة الاشتراكات</h1>
           <p style={{ color: C.muted, fontSize: 13 }}>مراقبة وإدارة اشتراكات المطاعم والمتاجر</p>
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -252,13 +252,13 @@ const AdminSubscriptions: React.FC = () => {
                       </td>
                       <td style={{ padding: '12px 16px', color: C.muted, fontSize: 13 }}>{sub.months} شهر</td>
                       <td style={{ padding: '12px 16px', color: C.muted, fontSize: 13 }}>
-                        {new Date(sub.startDate).toLocaleDateString('ar-SA')}
+                        {new Date(sub.startDate).toLocaleDateString('ar-SY-u-nu-latn')}
                       </td>
                       <td style={{ padding: '12px 16px' }}>
                         <span style={{ 
                           color: isExpired ? C.red : isExpiring ? C.yellow : C.muted
                         }}>
-                          {new Date(sub.endDate).toLocaleDateString('ar-SA')}
+                          {new Date(sub.endDate).toLocaleDateString('ar-SY-u-nu-latn')}
                         </span>
                       </td>
                       <td style={{ padding: '12px 16px' }}>

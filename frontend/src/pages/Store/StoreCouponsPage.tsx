@@ -157,7 +157,7 @@ const StoreCouponsPage: React.FC = () => {
       </div>
 
       {/* الإحصائيات */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 16, marginBottom: 24 }}>
+      <div className="ss-kpis" style={{ marginBottom: 24 }}>
         {[
           { label: 'إجمالي الكوبونات', value: coupons.length, color: C.blue, Icon: IoPricetag },
           { label: 'كوبونات نشطة', value: coupons.filter(c => couponStatus(c) === 'active').length, color: C.accent, Icon: IoCheckmark },

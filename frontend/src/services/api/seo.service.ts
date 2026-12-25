@@ -113,11 +113,6 @@ class SeoService {
         // سورية تُعلن أسعارها بالريال السعودي. والعملة الأساسية في المنصّة
         // كلها هي الليرة السورية (راجع utils/currency.ts وcurrency.service).
         "priceCurrency": "SYP"
-      },
-      "aggregateRating": {
-        "@type": "AggregateRating",
-        "ratingValue": seoSettings.schema_org_rating_value,
-        "ratingCount": seoSettings.schema_org_rating_count
       }
     });
   }

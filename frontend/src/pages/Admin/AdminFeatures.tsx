@@ -280,7 +280,7 @@ const AdminFeatures: React.FC = () => {
   const getGroupBadge = (group: FeatureGroup) => {
     const colors: Record<FeatureGroup, { bg: string; color: string }> = {
       basic: { bg: 'rgba(156,163,175,0.12)', color: 'rgb(var(--c-faint))' },
-      marketing: { bg: 'rgba(244,114,182,0.12)', color: '#F472B6' },
+      marketing: { bg: 'rgba(var(--c-purple), 0.12)', color: 'rgb(var(--c-purple))' },
       advanced: { bg: 'rgba(var(--c-purple), 0.12)', color: 'rgb(var(--c-purple))' },
       payment: { bg: 'rgba(var(--c-accent), 0.12)', color: 'rgb(var(--c-accent))' },
       delivery: { bg: 'rgba(var(--c-orange), 0.12)', color: 'rgb(var(--c-orange))' },
@@ -326,7 +326,7 @@ const AdminFeatures: React.FC = () => {
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24, flexWrap: 'wrap', gap: 16 }}>
         <div>
-          <h1 style={{ color: C.text, fontWeight: 700, fontSize: 22, margin: 0 }}>⚙️ إدارة ميزات المنصة</h1>
+          <h1 style={{ color: C.text, fontWeight: 700, fontSize: 22, margin: 0 }}>إدارة ميزات المنصة</h1>
           <p style={{ color: C.muted, fontSize: 13, marginTop: 4 }}>
             تعريف الميزات وتسعيرها. الاختيار للتجّار — يشترونها من قسم
             الميزات في لوحاتهم، وتصلك طلباتهم أدناه.
@@ -385,7 +385,7 @@ const AdminFeatures: React.FC = () => {
       </div>
 
       {/* Stats */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 16, marginBottom: 24 }}>
+      <div className="ss-kpis" style={{ marginBottom: 24 }}>
         <div style={{ background: C.card, border: '1px solid ' + C.border, borderRadius: 16, padding: 16 }}>
           <p style={{ color: C.muted, fontSize: 13, margin: 0 }}>إجمالي الميزات</p>
           <p style={{ color: C.purple, fontSize: 26, fontWeight: 700, margin: '4px 0 0' }}>{features.length}</p>
@@ -541,7 +541,7 @@ const AdminFeatures: React.FC = () => {
             <div><label style={{ color: C.muted, fontSize: 12 }}><IoRocket size={14} /> الخطط الافتراضية</label><div style={{ background: C.surf, padding: '8px 12px', borderRadius: 8, display: 'flex', flexWrap: 'wrap', gap: 8 }}>{selectedFeature.defaultInPlans?.length > 0 ? selectedFeature.defaultInPlans.map(planId => (<span key={planId} style={{ background: C.bg, color: C.accent, padding: '4px 12px', borderRadius: 16, fontSize: 13 }}>{plans.find(p => p.id === planId)?.name || planId}</span>)) : <span style={{ color: C.muted }}>لا توجد خطط افتراضية</span>}</div></div>
             <div><label style={{ color: C.muted, fontSize: 12 }}><IoGitBranch size={14} /> يعتمد على الميزات</label><div style={{ background: C.surf, padding: '8px 12px', borderRadius: 8, display: 'flex', flexWrap: 'wrap', gap: 8 }}>{selectedFeature.dependsOn?.length > 0 ? selectedFeature.dependsOn.map(dep => (<span key={dep} style={{ background: C.bg, color: C.orange, padding: '4px 12px', borderRadius: 16, fontSize: 13 }}>{dep}</span>)) : <span style={{ color: C.muted }}>لا يعتمد على ميزات أخرى</span>}</div></div>
             <div><label style={{ color: C.muted, fontSize: 12 }}><IoCode size={14} /> مخطط التهيئة</label><div style={{ background: C.surf, padding: '8px 12px', borderRadius: 8, overflowX: 'auto' }}>{selectedFeature.configSchema ? <pre style={{ color: C.accent, fontSize: 12, margin: 0 }}>{JSON.stringify(selectedFeature.configSchema, null, 2)}</pre> : <span style={{ color: C.muted }}>لا يوجد</span>}</div></div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: 8, borderTop: `1px solid ${C.border}` }}><div><label style={{ color: C.muted, fontSize: 11 }}>تاريخ الإنشاء</label><p style={{ margin: 0, fontSize: 12 }}>{new Date(selectedFeature.createdAt).toLocaleString('ar-SA')}</p></div><div><label style={{ color: C.muted, fontSize: 11 }}>آخر تحديث</label><p style={{ margin: 0, fontSize: 12 }}>{new Date(selectedFeature.updatedAt).toLocaleString('ar-SA')}</p></div></div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: 8, borderTop: `1px solid ${C.border}` }}><div><label style={{ color: C.muted, fontSize: 11 }}>تاريخ الإنشاء</label><p style={{ margin: 0, fontSize: 12 }}>{new Date(selectedFeature.createdAt).toLocaleString('ar-SY-u-nu-latn')}</p></div><div><label style={{ color: C.muted, fontSize: 11 }}>آخر تحديث</label><p style={{ margin: 0, fontSize: 12 }}>{new Date(selectedFeature.updatedAt).toLocaleString('ar-SY-u-nu-latn')}</p></div></div>
           </div>
         )}
       </Modal>

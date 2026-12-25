@@ -132,7 +132,7 @@ const RestaurantPage: React.FC = () => {
                 {restaurant.openingHours && (
                   <div style={{ marginTop: 12, display: 'flex', alignItems: 'center', gap: 6, color: '#5F736A', fontSize: 13 }}>
                     <IoTime size={14} />
-                    <span>اليوم: {new Date().toLocaleDateString('ar-SA', { weekday: 'long' })}</span>
+                    <span>اليوم: {new Date().toLocaleDateString('ar-SY-u-nu-latn', { weekday: 'long' })}</span>
                     <span style={{ margin: '0 6px' }}>•</span>
                     <span>
                       {(restaurant.openingHours as any)[new Date().toLocaleDateString('en-US', { weekday: 'lowercase' })]?.closed

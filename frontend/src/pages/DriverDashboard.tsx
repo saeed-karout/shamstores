@@ -231,7 +231,7 @@ const DriverDashboard: React.FC = () => {
   };
 
   const formatTime = (dateString: string) => {
-    return new Date(dateString).toLocaleTimeString('ar-SA', {
+    return new Date(dateString).toLocaleTimeString('ar-SY-u-nu-latn', {
       hour: '2-digit',
       minute: '2-digit'
     });
@@ -354,7 +354,7 @@ const DriverDashboard: React.FC = () => {
                   <div style={{ padding: 12, background: C.surf, borderRadius: 8, border: `1px solid ${C.border}` }}>
                     <p style={{ fontSize: 13, color: C.muted, margin: '0 0 4px' }}>المندوب</p>
                     <p style={{ fontWeight: 700, color: C.text, margin: '0 0 2px' }}>{user?.name}</p>
-                    <p style={{ fontSize: 11, color: C.muted, margin: 0 }}>{user?.email}</p>
+                    <p style={{ fontSize: 11, color: C.muted, margin: 0 }}><bdi>{user?.email}</bdi></p>
                   </div>
                   <div style={{ padding: 12, background: C.surf, borderRadius: 8, border: `1px solid ${C.border}` }}>
                     <p style={{ fontSize: 13, color: C.muted, margin: '0 0 4px' }}>طلبات اليوم</p>
@@ -414,7 +414,7 @@ const DriverDashboard: React.FC = () => {
                       }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                           <div>
-                            <span style={{ fontWeight: 700, fontSize: 18, color: C.text }}>#{order.orderNumber}</span>
+                            <span style={{ fontWeight: 700, fontSize: 18, color: C.text }}><bdi>#{order.orderNumber}</bdi></span>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4 }}>
                               <span style={{
                                 fontSize: 11,
@@ -451,7 +451,7 @@ const DriverDashboard: React.FC = () => {
                             <p style={{ fontWeight: 500, color: C.text, margin: 0 }}>{order.customerName}</p>
                             <a href={`tel:${order.customerPhone}`} style={{ fontSize: 13, color: C.blue, display: 'flex', alignItems: 'center', gap: 4, textDecoration: 'none' }}>
                               <IoCall size={12} />
-                              {order.customerPhone}
+                              <bdi>{order.customerPhone}</bdi>
                             </a>
                           </div>
                           <div style={{ marginRight: 'auto', display: 'flex', alignItems: 'center', gap: 4 }}>
@@ -542,7 +542,7 @@ const DriverDashboard: React.FC = () => {
                     <div key={order.id} style={{ background: '#0A2018', borderRadius: 12, border: `1px solid ${C.border}`, padding: 12, opacity: 0.85 }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <div>
-                          <span style={{ fontWeight: 700, color: C.text }}>#{order.orderNumber}</span>
+                          <span style={{ fontWeight: 700, color: C.text }}><bdi>#{order.orderNumber}</bdi></span>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4 }}>
                             <span style={{ fontSize: 12, color: C.muted }}>{order.customerName}</span>
                           </div>
@@ -573,7 +573,7 @@ const DriverDashboard: React.FC = () => {
               <div style={{ width: 64, height: 64, background: 'rgba(var(--c-accent), 0.1)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
                 <IoHappy style={{ fontSize: 32, color: C.accent }} />
               </div>
-              <h3 style={{ fontSize: 20, fontWeight: 700, color: C.text, margin: '0 0 4px' }}>تقييم الطلب #{selectedOrderForRating.orderNumber}</h3>
+              <h3 style={{ fontSize: 20, fontWeight: 700, color: C.text, margin: '0 0 4px' }}>تقييم الطلب <bdi>#{selectedOrderForRating.orderNumber}</bdi></h3>
               <p style={{ color: C.muted, fontSize: 13, margin: 0 }}>كيف كانت تجربة التوصيل؟</p>
             </div>
 
@@ -631,7 +631,7 @@ const DriverDashboard: React.FC = () => {
           >
             <h3 style={{ fontSize: 20, fontWeight: 700, color: C.text, marginTop: 0, marginBottom: 16 }}>تأكيد الدفع</h3>
             <p style={{ color: C.muted, marginBottom: 16 }}>
-              طلب #{selectedPaymentOrder.orderNumber}
+              طلب <bdi>#{selectedPaymentOrder.orderNumber}</bdi>
               <br />
               المبلغ: <span style={{ fontWeight: 700, color: C.accent }}>{selectedPaymentOrder.total} ل.س</span>
             </p>
@@ -675,12 +675,12 @@ const DriverDashboard: React.FC = () => {
                 borderBottom: `1px solid ${C.border}`
               }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontWeight: 700, fontSize: 18, color: C.text }}>#{selectedOrder.orderNumber}</span>
+                  <span style={{ fontWeight: 700, fontSize: 18, color: C.text }}><bdi>#{selectedOrder.orderNumber}</bdi></span>
                   <button onClick={() => setSelectedOrder(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: C.muted, padding: 4 }}>
                     <IoClose size={24} />
                   </button>
                 </div>
-                <p style={{ fontSize: 13, color: C.muted, marginTop: 4, marginBottom: 0 }}>{new Date(selectedOrder.createdAt).toLocaleString('ar-SA')}</p>
+                <p style={{ fontSize: 13, color: C.muted, marginTop: 4, marginBottom: 0 }}>{new Date(selectedOrder.createdAt).toLocaleString('ar-SY-u-nu-latn')}</p>
               </div>
 
               <div style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -693,7 +693,7 @@ const DriverDashboard: React.FC = () => {
                   <div style={{ background: C.surf, borderRadius: 12, padding: 12, display: 'flex', flexDirection: 'column', gap: 8, border: `1px solid ${C.border}` }}>
                     <p style={{ margin: 0, color: C.text }}><span style={{ color: C.muted }}>الاسم:</span> {selectedOrder.customerName}</p>
                     <p style={{ margin: 0, color: C.text }}><span style={{ color: C.muted }}>الهاتف:</span>{' '}
-                      <a href={`tel:${selectedOrder.customerPhone}`} style={{ color: C.blue }}>{selectedOrder.customerPhone}</a>
+                      <a href={`tel:${selectedOrder.customerPhone}`} style={{ color: C.blue }}><bdi>{selectedOrder.customerPhone}</bdi></a>
                     </p>
                     <p style={{ margin: 0, color: C.text }}><span style={{ color: C.muted }}>العنوان:</span> {selectedOrder.deliveryAddress}</p>
                   </div>

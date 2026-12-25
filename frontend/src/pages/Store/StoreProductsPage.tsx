@@ -323,7 +323,7 @@ const StoreProductsPage: React.FC = () => {
         const categoriesData = extractData(categoriesResponse).map((category: any) => ({
           ...category,
           branchName: branch.name,
-          branchLabel: branch.label,
+          branchLabel: branchOptions.length > 1 ? branch.label : undefined,
         }));
 
         const productsData = extractData(productsResponse).map((product: any) => {
@@ -331,7 +331,7 @@ const StoreProductsPage: React.FC = () => {
           return {
             ...product,
             branchName: branch.name,
-            branchLabel: branch.label,
+            branchLabel: branchOptions.length > 1 ? branch.label : undefined,
             price: typeof product.price === 'string' ? parseFloat(product.price) : product.price,
             originalPrice: product.originalPrice ?? null,
             stock: typeof product.stock === 'string' ? parseInt(product.stock) : product.stock,
@@ -1336,17 +1336,17 @@ const StoreProductsPage: React.FC = () => {
                     <span style={{ color: dynamicColors.muted, fontSize: 12, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                       {c.email && (
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }} dir="ltr">
-                          <IoMailOutline size={13} /> {c.email}
+                          <IoMailOutline size={13} /> <bdi>{c.email}</bdi>
                         </span>
                       )}
                       {c.phone && (
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }} dir="ltr">
-                          <IoCallOutline size={13} /> {c.phone}
+                          <IoCallOutline size={13} /> <bdi>{c.phone}</bdi>
                         </span>
                       )}
                     </span>
                     <span style={{ color: dynamicColors.muted, fontSize: 11.5 }}>
-                      {c.notifiedAt ? 'أُبلغ ✓' : `طلب في ${new Date(c.createdAt).toLocaleDateString('ar-SY')}`}
+                      {c.notifiedAt ? 'أُبلغ ✓' : `طلب في ${new Date(c.createdAt).toLocaleDateString('ar-SY-u-nu-latn')}`}
                     </span>
                   </div>
                   {c.phone && (

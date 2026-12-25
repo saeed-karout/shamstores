@@ -12,7 +12,7 @@ import { useSocket } from '../../hooks/useSocket';
 import { useOrdersRefresh } from '@/hooks/useOrdersRefresh';
 import toast from 'react-hot-toast';
 import { format, isToday } from 'date-fns';
-import { arSA } from 'date-fns/locale';
+import { ar } from '@/utils/arLocale';
 import { motion } from 'framer-motion';
 import { formatPrice } from '@/utils/currency';
 
@@ -87,7 +87,7 @@ const errorText = (error: any, fallback: string): string => error?.response?.dat
 /** طلب اليوم بساعته، والأقدم بتاريخه — طلبٌ عمره أسبوع لا يُقرأ كأنه وصل الآن */
 const orderTime = (createdAt: string): string => {
   const date = new Date(createdAt);
-  return format(date, isToday(date) ? 'HH:mm' : 'dd/MM HH:mm', { locale: arSA });
+  return format(date, isToday(date) ? 'HH:mm' : 'dd/MM HH:mm', { locale: ar });
 };
 
 const StoreDeliveryDashboard: React.FC = () => {
@@ -220,7 +220,7 @@ const StoreDeliveryDashboard: React.FC = () => {
 
       {/* Stats Cards */}
       {stats && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 16, marginBottom: 24 }}>
+        <div className="ss-kpis" style={{ marginBottom: 24 }}>
           {[
             { label: 'إجمالي الطلبات', value: stats.totalOrders, icon: IoReceipt, color: C.blue },
             { label: 'طلبات اليوم', value: stats.todayOrders, icon: IoCalendar, color: C.purple },
@@ -299,7 +299,7 @@ const StoreDeliveryDashboard: React.FC = () => {
             >
               <div style={{ padding: 16 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-                  <span style={{ color: C.text, fontWeight: 700 }}>#{order.orderNumber}</span>
+                  <span style={{ color: C.text, fontWeight: 700 }}><bdi>#{order.orderNumber}</bdi></span>
                   <span style={{
                     padding: '2px 8px', borderRadius: 20, fontSize: 12, fontWeight: 500,
                     background: statusConfig[order.status]?.bg,
@@ -316,7 +316,7 @@ const StoreDeliveryDashboard: React.FC = () => {
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: C.muted }}>
                     <IoCall style={{ color: C.blue, flexShrink: 0 }} />
-                    <span dir="ltr">{order.customerPhone}</span>
+                    <span dir="ltr"><bdi>{order.customerPhone}</bdi></span>
                   </div>
                   {order.deliveryAddress && (
                     <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, color: C.muted }}>
@@ -364,7 +364,7 @@ const StoreDeliveryDashboard: React.FC = () => {
                       opacity: updatingStatus === order.id ? 0.6 : 1,
                     }}
                   >
-                    {updatingStatus === order.id ? '...' : `→ ${statusConfig[nextStatus[order.status]]?.label}`}
+                    {updatingStatus === order.id ? '...' : `${statusConfig[nextStatus[order.status]]?.label} ←`}
                   </button>
                 )}
               </div>
@@ -386,7 +386,7 @@ const StoreDeliveryDashboard: React.FC = () => {
           >
             <div style={{ padding: 24 }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-                <h2 style={{ color: C.text, fontSize: 18, fontWeight: 700 }}>تفاصيل الطلب #{selectedOrder.orderNumber}</h2>
+                <h2 style={{ color: C.text, fontSize: 18, fontWeight: 700 }}>تفاصيل الطلب <bdi>#{selectedOrder.orderNumber}</bdi></h2>
                 <button
                   onClick={() => setSelectedId(null)}
                   style={{ padding: 8, background: C.surf, border: 'none', borderRadius: 12, cursor: 'pointer', color: C.muted }}
@@ -410,7 +410,7 @@ const StoreDeliveryDashboard: React.FC = () => {
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: C.text }}>
                   <IoCall style={{ color: C.blue }} />
-                  <span dir="ltr">{selectedOrder.customerPhone}</span>
+                  <span dir="ltr"><bdi>{selectedOrder.customerPhone}</bdi></span>
                 </div>
                 {selectedOrder.deliveryAddress && (
                   <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, color: C.text }}>

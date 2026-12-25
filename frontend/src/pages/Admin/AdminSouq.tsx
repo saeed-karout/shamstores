@@ -38,8 +38,8 @@ interface SouqStats {
   multiBusinessDays: Array<{ day: string; phoneTail: string; businesses: string[]; viaSouq: boolean }>;
 }
 
-const n = (v: number) => v.toLocaleString('ar');
-const shortDate = (iso: string) => new Date(iso + 'T00:00:00Z').toLocaleDateString('ar', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const n = (v: number) => v.toLocaleString('ar-SY-u-nu-latn');
+const shortDate = (iso: string) => new Date(iso + 'T00:00:00Z').toLocaleDateString('ar-SY-u-nu-latn', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
 const card: React.CSSProperties = { background: C.card, border: `1px solid ${C.border}`, borderRadius: 16, padding: 20, marginBottom: 16 };
 const h2: React.CSSProperties = { color: C.text, fontSize: 16, fontWeight: 700, margin: '0 0 12px' };
@@ -152,7 +152,7 @@ const AdminSouq: React.FC = () => {
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBottom: 16 }}>
         <Tile label={`طلبات من السوق · ${n(data.windowDays)} يوماً`} value={n(data.totals.souqOrders)} />
         <Tile label="كل طلبات الويب" value={n(data.totals.webOrders)} hint="بلا الكاشير والملغاة" />
-        <Tile label="حصة السوق منها" value={`${Math.round(data.totals.souqShare * 100).toLocaleString('ar')}٪`} />
+        <Tile label="حصة السوق منها" value={`${Math.round(data.totals.souqShare * 100).toLocaleString('ar-SY-u-nu-latn')}٪`} />
         <Tile
           label="مبيعات السوق"
           value={sales.length ? sales.map(([cur, v]) => formatPrice(v, cur)).join(' + ') : '—'}
@@ -218,7 +218,7 @@ const AdminSouq: React.FC = () => {
                     <td style={{ padding: '8px 6px', fontWeight: 700 }}>{n(b.souqOrders)}</td>
                     <td style={{ padding: '8px 6px' }}>{b.souqSales ? formatPrice(b.souqSales, b.currency) : '—'}</td>
                     <td style={{ padding: '8px 6px' }}>{n(b.webOrders)}</td>
-                    <td style={{ padding: '8px 6px' }}>{b.webOrders ? `${Math.round((b.souqOrders / b.webOrders) * 100).toLocaleString('ar')}٪` : '—'}</td>
+                    <td style={{ padding: '8px 6px' }}>{b.webOrders ? `${Math.round((b.souqOrders / b.webOrders) * 100).toLocaleString('ar-SY-u-nu-latn')}٪` : '—'}</td>
                   </tr>
                 ))}
               </tbody>

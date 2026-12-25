@@ -8,7 +8,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { IoCheckmark, IoClose, IoRocket, IoBusiness, IoStar, IoWarning, IoLogoWhatsapp, IoSend, IoTime, IoCheckmarkCircle, IoCloseCircle, IoEye, IoChatbubbleEllipses, IoAdd, IoPencil, IoTrash, IoSettings } from 'react-icons/io5';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
-import { ar } from 'date-fns/locale';
+import { ar } from '@/utils/arLocale';
 import { planLabel } from '@/utils/planLabels';
 import { waLink } from '../../utils/whatsapp';
 
@@ -289,7 +289,7 @@ const PlansPage: React.FC = () => {
                   <tr key={req.id} style={{ borderBottom: `1px solid ${C.border}` }}>
                     <td style={{ padding: '12px 16px' }}>
                       <div style={{ color: C.text, fontSize: 13, fontWeight: 600 }}>{req.userName}</div>
-                      <div style={{ color: C.muted, fontSize: 11 }}>{req.userEmail}</div>
+                      <div style={{ color: C.muted, fontSize: 11 }}><bdi>{req.userEmail}</bdi></div>
                     </td>
                     <td style={{ padding: '12px 16px' }}>
                       {req.userWhatsapp ? (

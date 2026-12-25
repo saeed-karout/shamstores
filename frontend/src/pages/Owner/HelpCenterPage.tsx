@@ -155,7 +155,7 @@ const HelpCenterPage: React.FC = () => {
             <div className="tr-actions">
               <a
                 className="ss-btn ss-btn-primary"
-                style={{ background: '#1faa53' }}
+                style={{ background: '#15803d', color: '#fff' }}
                 href={supportWhatsappUrl(support.whatsapp, business?.name)}
                 target="_blank"
                 rel="noopener noreferrer"

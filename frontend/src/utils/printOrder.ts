@@ -153,7 +153,7 @@ const dueOnDelivery = (order: PrintableOrder): number => {
 
 const dateText = (iso: string) => {
   try {
-    return new Date(iso).toLocaleString('ar-SY', {
+    return new Date(iso).toLocaleString('ar-SY-u-nu-latn', {
       year: 'numeric',
       month: 'long',
       day: 'numeric',

@@ -266,10 +266,10 @@ const StaffPage: React.FC = () => {
                   {member.name}
                 </td>
                 <td style={{ padding: '14px 20px', whiteSpace: 'nowrap', color: C.muted, fontSize: 13 }}>
-                  {member.email}
+                  <bdi>{member.email}</bdi>
                 </td>
                 <td style={{ padding: '14px 20px', whiteSpace: 'nowrap', color: C.muted, fontSize: 13 }}>
-                  {member.phone || '-'}
+                  <bdi>{member.phone || '-'}</bdi>
                 </td>
                 <td style={{ padding: '14px 20px', whiteSpace: 'nowrap' }}>
                   <button
@@ -290,7 +290,7 @@ const StaffPage: React.FC = () => {
                 </td>
                 <td style={{ padding: '14px 20px', whiteSpace: 'nowrap', fontSize: 13, color: C.muted }}>
                   {member.lastLogin
-                    ? new Date(member.lastLogin).toLocaleDateString('ar-SA')
+                    ? new Date(member.lastLogin).toLocaleDateString('ar-SY-u-nu-latn')
                     : '-'}
                 </td>
                 <td style={{ padding: '14px 20px', whiteSpace: 'nowrap' }}>

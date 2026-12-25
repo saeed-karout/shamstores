@@ -24,7 +24,7 @@ import {
 } from 'react-icons/io5';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
-import { ar } from 'date-fns/locale';
+import { ar } from '@/utils/arLocale';
 import api from '@/services/api';
 import Loader from '@/components/common/Loader';
 import Modal from '@/components/common/Modal';

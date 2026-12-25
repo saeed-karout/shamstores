@@ -73,7 +73,7 @@ const AdminBusinessesWithoutDrivers: React.FC = () => {
   return (
     <div style={{ padding: 24, background: C.bg, minHeight: '100vh', color: C.text }}>
       <div style={{ marginBottom: 24 }}>
-        <h1 style={{ fontSize: 22, fontWeight: 800, marginBottom: 8 }}>🏪 المنشآت التي تحتاج سائقين</h1>
+        <h1 style={{ fontSize: 22, fontWeight: 800, marginBottom: 8 }}>المنشآت التي تحتاج سائقين</h1>
         <p style={{ color: C.muted, fontSize: 14 }}>
           هذه المنشآت (مطاعم/متاجر) ليس لديها سائقين حتى الآن. يمكنك إضافة سائقين لهم.
         </p>
@@ -173,7 +173,7 @@ const AdminBusinessesWithoutDrivers: React.FC = () => {
                   {business.address && ` • ${business.address}`}
                 </div>
                 {business.email && (
-                  <div style={{ fontSize: 11, color: C.muted }}>{business.email}</div>
+                  <div style={{ fontSize: 11, color: C.muted }}><bdi>{business.email}</bdi></div>
                 )}
               </div>
             </div>

@@ -87,7 +87,7 @@ const PlanStatusCard: React.FC = () => {
   const barColor = orders?.exceeded ? C.red : ratio >= 0.8 ? C.orange : C.accent;
 
   const resetLabel = orders
-    ? new Date(orders.resetsAt).toLocaleDateString('ar', { day: 'numeric', month: 'long' })
+    ? new Date(orders.resetsAt).toLocaleDateString('ar-SY-u-nu-latn', { day: 'numeric', month: 'long' })
     : '';
 
   return (
@@ -138,6 +138,7 @@ const PlanStatusCard: React.FC = () => {
           style={{
             marginInlineStart: 'auto',
             display: 'flex',
+            minHeight: 44,
             alignItems: 'center',
             gap: 5,
             color: C.accent,

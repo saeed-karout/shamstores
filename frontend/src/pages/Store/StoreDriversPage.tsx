@@ -231,12 +231,12 @@ const StoreDriversPage: React.FC = () => {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 13, color: C.muted, marginBottom: 16 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <IoMail style={{ color: C.blue, flexShrink: 0 }} />
-                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} dir="ltr">{driver.email}</span>
+                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} dir="ltr"><bdi>{driver.email}</bdi></span>
                 </div>
                 {driver.phone && (
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     <IoCall style={{ color: C.accent, flexShrink: 0 }} />
-                    <span dir="ltr">{driver.phone}</span>
+                    <span dir="ltr"><bdi>{driver.phone}</bdi></span>
                   </div>
                 )}
               </div>

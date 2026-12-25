@@ -99,7 +99,7 @@ const relativeTime = (iso: string, lang: 'ar' | 'en'): string => {
   if (abs < 86400) return rtf.format(Math.round(diffSec / 3600), 'hour');
   if (abs < 86400 * 7) return rtf.format(Math.round(diffSec / 86400), 'day');
   if (abs < 86400 * 30) return rtf.format(Math.round(diffSec / (86400 * 7)), 'week');
-  return new Date(iso).toLocaleDateString(lang === 'en' ? 'en-GB' : 'ar-SY', {
+  return new Date(iso).toLocaleDateString(lang === 'en' ? 'en-GB' : 'ar-SY-u-nu-latn', {
     day: 'numeric', month: 'short', year: 'numeric'
   });
 };

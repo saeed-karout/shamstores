@@ -316,7 +316,7 @@ const fetchMarketingData = async () => {
               </div>
               <div>
                 <p style={{ color: dynamicColors.muted, fontSize: 13 }}>إجمالي المشاهدات</p>
-                <p style={{ color: dynamicColors.accent, fontSize: 28, fontWeight: 700 }}>{stats.totalViews.toLocaleString()}</p>
+                <p style={{ color: dynamicColors.accent, fontSize: 28, fontWeight: 700 }}>{stats.totalViews.toLocaleString('en-US')}</p>
               </div>
             </div>
           </div>

@@ -9,7 +9,7 @@ import {
   XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer
 } from 'recharts';
 import { format } from 'date-fns';
-import { ar } from 'date-fns/locale';
+import { ar } from '@/utils/arLocale';
 import { IoStatsChart, IoTrendingUp, IoCart, IoCash, IoCube, IoWarning } from 'react-icons/io5';
 import toast from 'react-hot-toast';
 import VisitsPanel from '../../components/store/VisitsPanel';
@@ -130,7 +130,7 @@ const StoreAnalyticsPage: React.FC = () => {
       </div>
 
       {/* بطاقات الإحصائيات */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 16, marginBottom: 32 }}>
+      <div className="ss-kpis" style={{ marginBottom: 24 }}>
         {[
           { label: 'إجمالي الطلبات', value: stats.totalOrders, sub: `خلال ${getPeriodTitle()}`, color: C.blue, Icon: IoCart },
           { label: 'إجمالي المبيعات', value: `${formatPrice((stats.totalSales || 0))}`, sub: `خلال ${getPeriodTitle()}`, color: C.accent, Icon: IoCash },
@@ -175,7 +175,7 @@ const StoreAnalyticsPage: React.FC = () => {
       </div>
 
       {/* المنتجات الأكثر مبيعاً */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24, marginBottom: 24 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: 24, marginBottom: 24 }}>
         <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 16, padding: 24 }}>
           <h2 style={{ color: C.text, fontSize: 16, fontWeight: 600, margin: '0 0 20px' }}>المنتجات الأكثر مبيعاً</h2>
           {stats.topProducts && stats.topProducts.length > 0 ? (
@@ -276,7 +276,7 @@ const StoreAnalyticsPage: React.FC = () => {
           <IoWarning style={{ color: C.yellow, fontSize: 20, flexShrink: 0, marginTop: 2 }} />
           <div>
             <p style={{ color: C.yellow, fontWeight: 600, margin: 0 }}>تنبيه: منتجات منخفضة المخزون</p>
-            <p style={{ color: C.muted, fontSize: 13, margin: '4px 0 0' }}>
+            <p style={{ color: C.text, fontSize: 13, margin: '4px 0 0' }}>
               يوجد {stats.lowStock} منتج (منتجات) تحتاج إلى إعادة تخزين. يرجى مراجعة المخزون قريباً.
             </p>
           </div>

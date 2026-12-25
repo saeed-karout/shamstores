@@ -44,7 +44,7 @@ const since = (iso: string) => {
   if (days <= 0) return 'اليوم';
   if (days === 1) return 'أمس';
   if (days < 30) return `قبل ${days} يوماً`;
-  return new Date(iso).toLocaleDateString('ar-SY', { day: 'numeric', month: 'short' });
+  return new Date(iso).toLocaleDateString('ar-SY-u-nu-latn', { day: 'numeric', month: 'short' });
 };
 
 const AdminDashboard: React.FC = () => {
@@ -71,7 +71,7 @@ const AdminDashboard: React.FC = () => {
   const a = stats?.attention;
   const weekly = (stats?.weekly || []).map((d) => ({
     ...d,
-    label: new Date(d.date).toLocaleDateString('ar-SY', { day: 'numeric', month: 'numeric' })
+    label: `${new Date(d.date).getDate()}/${new Date(d.date).getMonth() + 1}`
   }));
   const weekSales = weekly.reduce((s, d) => s + d.sales, 0);
   const weekOrders = weekly.reduce((s, d) => s + d.count, 0);
@@ -115,7 +115,7 @@ const AdminDashboard: React.FC = () => {
 
       <section className="ss-hello" aria-labelledby="hello-title">
         <div className="ss-hello-copy">
-          <p className="ss-hello-date">{new Date().toLocaleDateString('ar-SY', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+          <p className="ss-hello-date">{new Date().toLocaleDateString('ar-SY-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
           <h2 id="hello-title">أهلاً{firstName ? `، ${firstName}` : ''}</h2>
           <p className="ss-hello-sub">
             {(o?.restaurants || 0) + (o?.stores || 0)} نشاطاً على شام ستورز

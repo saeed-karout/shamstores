@@ -133,12 +133,12 @@ const AuthenticationSettings: React.FC<AuthenticationSettingsProps> = ({ saved, 
     <div style={{ maxWidth: 600 }}>
       <h2 style={{ color: C.text, fontSize: 18, fontWeight: 700, marginBottom: 20, display: 'flex', alignItems: 'center', gap: 8 }}>
         <IoToggle size={20} />
-        إعدادات المصادقة
+        الدخول والبريد
       </h2>
 
       {/* General Settings */}
       <div style={sectionStyle}>
-        <h3 style={{ color: C.accent, fontSize: 14, fontWeight: 600, marginBottom: 14 }}>⚙️ إعدادات عامة</h3>
+        <h3 style={{ color: C.accent, fontSize: 14, fontWeight: 600, marginBottom: 14 }}>إعدادات عامة</h3>
         
         <div style={{ marginBottom: 14 }}>
           <label style={labelStyle}>
@@ -146,7 +146,7 @@ const AuthenticationSettings: React.FC<AuthenticationSettingsProps> = ({ saved, 
               type="checkbox"
               checked={settings.allow_registration}
               onChange={(e) => handleChange('allow_registration', e.target.checked)}
-              style={{ marginLeft: 8, cursor: 'pointer' }}
+              style={{ marginInlineEnd: 10, cursor: 'pointer', verticalAlign: 'middle' }}
             />
             السماح بالتسجيل الجديد
           </label>
@@ -180,7 +180,7 @@ const AuthenticationSettings: React.FC<AuthenticationSettingsProps> = ({ saved, 
               type="checkbox"
               checked={settings.require_email_verification}
               onChange={(e) => handleChange('require_email_verification', e.target.checked)}
-              style={{ marginLeft: 8, cursor: 'pointer' }}
+              style={{ marginInlineEnd: 10, cursor: 'pointer', verticalAlign: 'middle' }}
             />
             مطلوب التحقق من البريد الإلكتروني
           </label>
@@ -194,6 +194,7 @@ const AuthenticationSettings: React.FC<AuthenticationSettingsProps> = ({ saved, 
             value={settings.smtp_host}
             onChange={(e) => handleChange('smtp_host', e.target.value)}
             placeholder="smtp.gmail.com"
+            dir="auto"
             style={inputStyle}
           />
         </div>
@@ -240,14 +241,19 @@ const AuthenticationSettings: React.FC<AuthenticationSettingsProps> = ({ saved, 
               value={settings.smtp_password}
               onChange={(e) => handleChange('smtp_password', e.target.value)}
               placeholder={saved.smtp_password ? 'محفوظة — اكتب لتغييرها' : '••••••••'}
-              style={inputStyle}
+              style={{ ...inputStyle, paddingInlineEnd: 48 }}
             />
             <button
               type="button"
+              aria-label={showPassword.smtp_password ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
               onClick={() => setShowPassword(prev => ({ ...prev, smtp_password: !prev.smtp_password }))}
               style={{
                 position: 'absolute',
-                right: 10,
+                insetInlineEnd: 4,
+                display: 'grid',
+                placeItems: 'center',
+                width: 40,
+                height: 40,
                 top: '50%',
                 transform: 'translateY(-50%)',
                 background: 'none',
@@ -278,7 +284,7 @@ const AuthenticationSettings: React.FC<AuthenticationSettingsProps> = ({ saved, 
               type="checkbox"
               checked={settings.enable_firebase_auth}
               onChange={(e) => handleChange('enable_firebase_auth', e.target.checked)}
-              style={{ marginLeft: 8, cursor: 'pointer' }}
+              style={{ marginInlineEnd: 10, cursor: 'pointer', verticalAlign: 'middle' }}
             />
             تفعيل تسجيل الدخول عبر Google
           </label>
@@ -304,14 +310,19 @@ const AuthenticationSettings: React.FC<AuthenticationSettingsProps> = ({ saved, 
               value={settings.firebase_api_key}
               onChange={(e) => handleChange('firebase_api_key', e.target.value)}
               placeholder={saved.firebase_api_key ? 'محفوظ — اكتب لتغييره' : 'AIzaSy...'}
-              style={inputStyle}
+              style={{ ...inputStyle, paddingInlineEnd: 48 }}
             />
             <button
               type="button"
+              aria-label={showPassword.firebase_api_key ? 'إخفاء المفتاح' : 'إظهار المفتاح'}
               onClick={() => setShowPassword(prev => ({ ...prev, firebase_api_key: !prev.firebase_api_key }))}
               style={{
                 position: 'absolute',
-                right: 10,
+                insetInlineEnd: 4,
+                display: 'grid',
+                placeItems: 'center',
+                width: 40,
+                height: 40,
                 top: '50%',
                 transform: 'translateY(-50%)',
                 background: 'none',
@@ -337,9 +348,9 @@ const AuthenticationSettings: React.FC<AuthenticationSettingsProps> = ({ saved, 
           width: '100%',
           padding: '12px 16px',
           background: loading ? C.muted : C.accent,
-          color: C.bg,
+          color: 'rgb(var(--c-on-accent))',
           border: 'none',
-          borderRadius: 8,
+          borderRadius: 10,
           fontWeight: 700,
           fontSize: 14,
           cursor: loading ? 'not-allowed' : 'pointer',
