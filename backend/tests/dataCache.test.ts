@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createDataCache, noteTransaction, noteWrite } from '../src/utils/dataCache';
+import { visibleSections } from '../src/utils/marketingVisibility';
 
 const counter = () => {
   let loads = 0;
@@ -51,4 +52,27 @@ test('المهلة القصوى والحدّ الأعلى للعدد', async () 
   await cache('c', c.load);
   await cache('a', c.load);
   assert.equal(c.loads, 5);
+});
+
+test('أقسام التسويق المحفوظة تظهر وتختفي بمواعيدها، والنافذة بكوبونها', () => {
+  const at = (hour: number) => new Date(Date.UTC(2026, 0, 1, hour));
+  const section = (sectionType: string, extra = {}) => ({ sectionType, couponCode: null as string | null, startAt: null as Date | null, endAt: null as Date | null, ...extra });
+  const coupon = (code: string, extra = {}) => ({ code, discountValue: 10, startDate: at(0), endDate: null as Date | null, usageLimit: null as number | null, usageCount: 0, ...extra });
+  const sections = [
+    section('banner', { startAt: at(5), endAt: at(8) }),
+    section('popup', { couponCode: 'OK' }),
+    section('popup', { couponCode: 'ENDED' }),
+    section('popup', { couponCode: 'USED' }),
+    section('popup', { couponCode: 'DELETED' }),
+    section('popup')
+  ];
+  const coupons = [coupon('OK'), coupon('ENDED', { endDate: at(6) }), coupon('USED', { usageLimit: 3, usageCount: 3 })];
+  const shown = (hour: number) => visibleSections(sections, coupons, at(hour)).map((s) => `${s.sectionType}:${s.couponCode ?? ''}`);
+
+  assert.deepEqual(shown(4), ['popup:OK', 'popup:ENDED', 'popup:']);
+  assert.deepEqual(shown(6), ['banner:', 'popup:OK', 'popup:ENDED', 'popup:']);
+  assert.deepEqual(shown(9), ['popup:OK', 'popup:']);
+  // عدد مرّات الاستعمال شأن التاجر لا الزائر
+  const [popup] = visibleSections(sections, coupons, at(9)) as any[];
+  assert.deepEqual(popup.coupon, { code: 'OK', discountValue: 10, endDate: null });
 });

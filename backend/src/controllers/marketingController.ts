@@ -3,6 +3,8 @@
 import { Request, Response } from 'express'; 
 import { AuthRequest } from '../types';
 import { prisma } from '../server';
+import { SINGLE_TTL_MS, createDataCache } from '../utils/dataCache';
+import { POPUP_SECTION, visibleSections } from '../utils/marketingVisibility';
 
 type MarketingBusinessType = 'restaurant' | 'store';
 type MarketingSectionType = 'announcement' | 'banner' | 'offer';
@@ -15,7 +17,7 @@ const ALLOWED_SECTION_TYPES = new Set<MarketingSectionType>(DEFAULT_SECTION_ORDE
  * فوقها حين يفتح الزبون المتجر. لذا لا تدخل `sectionOrder` (الذي يتحقّق من
  * ثلاثة أنواع بالضبط) ولها مجموعتها الخاصة عند الإنشاء.
  */
-const POPUP = 'popup';
+const POPUP = POPUP_SECTION;
 const OWNER_CREATABLE = new Set<string>(['banner', 'offer', POPUP]);
 const isCreatableType = (value: unknown): value is string =>
   typeof value === 'string' && (ALLOWED_SECTION_TYPES.has(value as MarketingSectionType) || value === POPUP);
@@ -134,14 +136,41 @@ const ensureScheduleIsValid = (startAt: Date | null, endAt: Date | null): void =
 };
 
 
+/** كل ما هو مُفعَّل، ومواعيده تُطبَّق عند كل ردّ — انظر `visibleSections` */
+const loadPublicMarketing = async (businessType: MarketingBusinessType, businessId: string) => {
+  const [settings, sections] = await Promise.all([
+    prisma.marketingSettings.findFirst({ where: { businessType, businessId } }),
+    prisma.marketingSection.findMany({
+      where: { businessType, businessId, isActive: true },
+      orderBy: [{ sectionType: 'asc' }, { sortOrder: 'asc' }]
+    })
+  ]);
+  const codes = sections.flatMap((s) => (s.sectionType === POPUP && s.couponCode ? [s.couponCode] : []));
+  const coupons = codes.length
+    ? await prisma.coupon.findMany({
+        where: {
+          code: { in: codes },
+          isActive: true,
+          ...(businessType === 'store' ? { storeId: businessId } : { restaurantId: businessId })
+        },
+        select: { code: true, discountType: true, discountValue: true, minOrderAmount: true, startDate: true, endDate: true, usageLimit: true, usageCount: true }
+      })
+    : [];
+  return { sectionOrder: (settings?.sectionOrder as any) || DEFAULT_SECTION_ORDER, sections, coupons };
+};
+
+// تُطلب مع كل زيارةٍ لواجهة متجر
+const publicMarketingCache = createDataCache<Awaited<ReturnType<typeof loadPublicMarketing>>>({
+  ttlMs: SINGLE_TTL_MS,
+  max: 500
+});
+
 export const getPublicMarketingData = async (
   req: Request,
   res: Response
 ): Promise<void> => {
   try {
     const { businessType, businessId } = req.query;
-    
-    console.log('📢 getPublicMarketingData - businessType:', businessType, 'businessId:', businessId);
     
     if (!businessType || !businessId) {
       res.status(400).json({ 
@@ -160,72 +189,11 @@ export const getPublicMarketingData = async (
       return;
     }
     
-    const now = new Date();
-    
-    // جلب إعدادات الأقسام
-    const settings = await prisma.marketingSettings.findFirst({
-      where: {
-        businessType: businessType as any,
-        businessId: businessId as string
-      }
-    });
-    
-    // جلب الأقسام النشطة
-    const sections = await prisma.marketingSection.findMany({
-      where: {
-        businessType: businessType as any,
-        businessId: businessId as string,
-        isActive: true,
-        AND: [
-          {
-            OR: [
-              { startAt: null },
-              { startAt: { lte: now } }
-            ]
-          },
-          {
-            OR: [
-              { endAt: null },
-              { endAt: { gte: now } }
-            ]
-          }
-        ]
-      },
-      orderBy: [
-        { sectionType: 'asc' },
-        { sortOrder: 'asc' }
-      ]
-    });
-    
-    const sectionOrder = (settings?.sectionOrder as any) || ['announcement', 'banner', 'offer'];
-
-    // النافذة بكوبونٍ انتهى أو عُطّل أو استُنفد لا تُعرض: وعدٌ لا يُطبَّق
-    // أسوأ من لا شيء. ويُرفق بها نوع الخصم وقيمته لتكتبهما الواجهة.
-    const popupCodes = sections
-      .filter((s: any) => s.sectionType === POPUP && s.couponCode)
-      .map((s: any) => s.couponCode as string);
-    const coupons = popupCodes.length
-      ? await prisma.coupon.findMany({
-          where: {
-            code: { in: popupCodes },
-            isActive: true,
-            startDate: { lte: now },
-            OR: [{ endDate: null }, { endDate: { gte: now } }],
-            ...(businessType === 'store' ? { storeId: businessId as string } : { restaurantId: businessId as string })
-          },
-          select: { code: true, discountType: true, discountValue: true, minOrderAmount: true, endDate: true, usageLimit: true, usageCount: true }
-        })
-      : [];
-    const usable = new Map(
-      coupons.filter((c) => c.usageLimit == null || c.usageCount < c.usageLimit).map((c) => [c.code, c])
+    const { sectionOrder, sections, coupons } = await publicMarketingCache(
+      `${businessType}:${businessId}`,
+      () => loadPublicMarketing(businessType, String(businessId))
     );
-    const visible = sections
-      .filter((s: any) => s.sectionType !== POPUP || !s.couponCode || usable.has(s.couponCode))
-      .map((s: any) => {
-        if (s.sectionType !== POPUP || !s.couponCode) return s;
-        const { usageLimit, usageCount, ...coupon } = usable.get(s.couponCode) as any;
-        return { ...s, coupon };
-      });
+    const visible = visibleSections(sections, coupons, new Date());
 
     res.json({
       success: true,

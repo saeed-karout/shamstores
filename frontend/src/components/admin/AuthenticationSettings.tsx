@@ -1,6 +1,6 @@
 // frontend/src/components/admin/AuthenticationSettings.tsx
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { IoToggle, IoMail, IoLogoGoogle, IoEye, IoEyeOff } from 'react-icons/io5';
 import toast from 'react-hot-toast';
 import api from '@/services/api';
@@ -25,24 +25,46 @@ interface AuthSettings {
   firebase_api_key: string;
 }
 
+const DEFAULTS: AuthSettings = {
+  require_email_verification: false,
+  enable_firebase_auth: false,
+  max_login_attempts: 5,
+  allow_registration: true,
+  smtp_host: '',
+  smtp_port: 587,
+  smtp_user: '',
+  smtp_password: '',
+  smtp_from_email: '',
+  firebase_project_id: '',
+  firebase_api_key: '',
+};
+
+/** لا تُعرض: تُترك فارغةً ولا تُرسل إلا إن كُتبت من جديد */
+const SECRETS: Array<keyof AuthSettings> = ['smtp_password', 'firebase_api_key'];
+
 interface AuthenticationSettingsProps {
-  onUpdate?: () => void;
+  /** القيم المحفوظة الآن، بمفاتيحها */
+  saved: Record<string, unknown>;
+  onUpdate?: (changed: Record<string, unknown>) => void;
 }
 
-const AuthenticationSettings: React.FC<AuthenticationSettingsProps> = ({ onUpdate }) => {
-  const [settings, setSettings] = useState<AuthSettings>({
-    require_email_verification: false,
-    enable_firebase_auth: false,
-    max_login_attempts: 5,
-    allow_registration: true,
-    smtp_host: '',
-    smtp_port: 587,
-    smtp_user: '',
-    smtp_password: '',
-    smtp_from_email: '',
-    firebase_project_id: '',
-    firebase_api_key: '',
-  });
+const AuthenticationSettings: React.FC<AuthenticationSettingsProps> = ({ saved, onUpdate }) => {
+  const [settings, setSettings] = useState<AuthSettings>(DEFAULTS);
+  const touched = useRef(new Set<keyof AuthSettings>());
+
+  // النموذج يبدأ من المحفوظ لا من الافتراضي، ولا يمسّ ما كُتب ولم يُحفظ بعد
+  useEffect(() => {
+    setSettings((prev) => {
+      const next: Record<string, unknown> = { ...prev };
+      (Object.keys(DEFAULTS) as Array<keyof AuthSettings>).forEach((key) => {
+        const value = saved[key];
+        if (value === undefined || value === null || SECRETS.includes(key) || touched.current.has(key)) return;
+        const kind = typeof DEFAULTS[key];
+        next[key] = kind === 'boolean' ? String(value) === 'true' : kind === 'number' ? Number(value) || DEFAULTS[key] : String(value);
+      });
+      return next as unknown as AuthSettings;
+    });
+  }, [saved]);
 
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState({
@@ -51,6 +73,7 @@ const AuthenticationSettings: React.FC<AuthenticationSettingsProps> = ({ onUpdat
   });
 
   const handleChange = (key: keyof AuthSettings, value: any) => {
+    touched.current.add(key);
     setSettings(prev => ({
       ...prev,
       [key]: value,
@@ -58,16 +81,18 @@ const AuthenticationSettings: React.FC<AuthenticationSettingsProps> = ({ onUpdat
   };
 
   const handleSave = async () => {
+    // ما تغيّر وحده: إرسال النموذج كاملاً كان يكتب الافتراضيّ فوق المحفوظ
+    const changed = Object.fromEntries([...touched.current].map((key) => [key, settings[key]]));
+    if (Object.keys(changed).length === 0) {
+      toast('لا تغييرات لحفظها');
+      return;
+    }
     setLoading(true);
     try {
-      const settingsToSave = Object.entries(settings).reduce((acc, [key, value]) => {
-        acc[key] = String(value);
-        return acc;
-      }, {} as Record<string, string>);
-
-      await api.put('/platform-settings/auth', { settings: settingsToSave });
+      await api.put('/platform-settings/auth', { settings: changed });
+      touched.current.clear();
       toast.success('تم حفظ إعدادات المصادقة بنجاح');
-      onUpdate?.();
+      onUpdate?.(changed);
     } catch (error: any) {
       console.error('Error saving auth settings:', error);
       toast.error(error.response?.data?.error || 'حدث خطأ في حفظ الإعدادات');
@@ -173,7 +198,7 @@ const AuthenticationSettings: React.FC<AuthenticationSettingsProps> = ({ onUpdat
           />
         </div>
 
-        <div style={{ marginBottom: 14, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+        <div style={{ marginBottom: 14, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: 12 }}>
           <div>
             <label style={labelStyle}>المنفذ</label>
             <input
@@ -214,7 +239,7 @@ const AuthenticationSettings: React.FC<AuthenticationSettingsProps> = ({ onUpdat
               type={showPassword.smtp_password ? 'text' : 'password'}
               value={settings.smtp_password}
               onChange={(e) => handleChange('smtp_password', e.target.value)}
-              placeholder="••••••••"
+              placeholder={saved.smtp_password ? 'محفوظة — اكتب لتغييرها' : '••••••••'}
               style={inputStyle}
             />
             <button
@@ -278,7 +303,7 @@ const AuthenticationSettings: React.FC<AuthenticationSettingsProps> = ({ onUpdat
               type={showPassword.firebase_api_key ? 'text' : 'password'}
               value={settings.firebase_api_key}
               onChange={(e) => handleChange('firebase_api_key', e.target.value)}
-              placeholder="AIzaSy..."
+              placeholder={saved.firebase_api_key ? 'محفوظ — اكتب لتغييره' : 'AIzaSy...'}
               style={inputStyle}
             />
             <button

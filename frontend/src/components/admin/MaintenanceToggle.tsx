@@ -19,15 +19,18 @@ const MaintenanceToggle: React.FC = () => {
 
   const fetchMaintenanceSettings = async () => {
     try {
-      const [modeRes, messageRes, messageEnRes] = await Promise.all([
-        api.get('/platform-settings/maintenance_mode'),
-        api.get('/platform-settings/maintenance_message'),
-        api.get('/platform-settings/maintenance_message_en')
+      // `api.get` يفكّ الغلاف: ما يعود هو الإعداد نفسه لا `{ data }`. والرسالة
+      // التي لم تُحفظ بعد (404) لا تُخفي حالة الصيانة
+      const read = (key: string) => api.get<{ value?: unknown }>(`/platform-settings/${key}`);
+      const [mode, message, messageEn] = await Promise.all([
+        read('maintenance_mode'),
+        read('maintenance_message').catch(() => null),
+        read('maintenance_message_en').catch(() => null)
       ]);
-      
-      setMaintenanceMode(modeRes.data?.value === 'true');
-      setMaintenanceMessage(messageRes.data?.value || 'نعمل على تحسين المنصة، نعتذر عن الإزعاج');
-      setMaintenanceMessageEn(messageEnRes.data?.value || 'We are improving the platform, sorry for the inconvenience');
+
+      setMaintenanceMode(String(mode?.value) === 'true');
+      setMaintenanceMessage(String(message?.value || 'نعمل على تحسين المنصة، نعتذر عن الإزعاج'));
+      setMaintenanceMessageEn(String(messageEn?.value || 'We are improving the platform, sorry for the inconvenience'));
     } catch (error) {
       console.error('Error fetching maintenance settings:', error);
     } finally {
@@ -93,10 +96,10 @@ const MaintenanceToggle: React.FC = () => {
   }
 
   return (
-    <div className="bg-white border border-emerald-900/10 rounded-2xl p-6 shadow-sm">
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-3">
-          <div className={`p-3 rounded-xl ${maintenanceMode ? 'bg-red-500/20' : 'bg-emerald-500/20'}`}>
+    <div className="bg-white border border-emerald-900/10 rounded-2xl p-4 sm:p-6 shadow-sm">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className={`p-3 rounded-xl shrink-0 ${maintenanceMode ? 'bg-red-500/20' : 'bg-emerald-500/20'}`}>
             {maintenanceMode ? (
               <IoWarning className="text-red-500 text-2xl" />
             ) : (
@@ -114,19 +117,14 @@ const MaintenanceToggle: React.FC = () => {
         </div>
         
         <button
-          aria-label="تبديل وضع الصيانة"
+          type="button"
+          role="switch"
+          aria-checked={maintenanceMode}
+          aria-label="وضع الصيانة"
           onClick={toggleMaintenance}
           disabled={saving}
-          className={`relative inline-flex h-8 w-16 items-center rounded-full transition-colors focus:outline-none ${
-            maintenanceMode ? 'bg-red-600' : 'bg-emerald-600'
-          } ${saving ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
-        >
-          <span
-            className={`inline-block h-6 w-6 transform rounded-full bg-white transition-transform ${
-              maintenanceMode ? 'translate-x-9' : 'translate-x-1'
-            }`}
-          />
-        </button>
+          className="ss-switch"
+        />
       </div>
 
       {maintenanceMode && (

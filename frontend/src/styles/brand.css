@@ -171,7 +171,7 @@
 }
 
 /* ===== الأزرار ===== */
-.ss-btn {
+:where(.ss) .ss-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -188,34 +188,34 @@
   white-space: nowrap;
 }
 
-.ss-btn:focus-visible {
+:where(.ss) .ss-btn:focus-visible {
   outline: 3px solid var(--ss-purple);
   outline-offset: 3px;
 }
 
-.ss-btn-primary {
+:where(.ss) .ss-btn-primary {
   background: var(--ss-lime);
   color: var(--ss-forest-900);
   box-shadow: 0 10px 30px rgba(205, 239, 124, 0.28);
 }
 
-.ss-btn-primary:hover {
+:where(.ss) .ss-btn-primary:hover {
   transform: translateY(-2px);
   box-shadow: 0 16px 40px rgba(205, 239, 124, 0.38);
 }
 
-.ss-btn-forest {
+:where(.ss) .ss-btn-forest {
   background: var(--ss-forest-700);
   color: #fff;
   box-shadow: 0 10px 30px rgba(8, 72, 53, 0.25);
 }
 
-.ss-btn-forest:hover {
+:where(.ss) .ss-btn-forest:hover {
   transform: translateY(-2px);
   background: var(--ss-forest-600);
 }
 
-.ss-btn-ghost {
+:where(.ss) .ss-btn-ghost {
   background: transparent;
   color: inherit;
   border-color: currentColor;
@@ -229,11 +229,11 @@
   backdrop-filter: blur(10px);
 }
 
-.ss-btn-ghost:hover {
+:where(.ss) .ss-btn-ghost:hover {
   transform: translateY(-2px);
 }
 
-.ss-btn-sm {
+:where(.ss) .ss-btn-sm {
   min-height: 40px;
   padding: 0 18px;
   font-size: 14px;
@@ -544,7 +544,7 @@
 }
 
 /* ===== بطاقات ===== */
-.ss-card {
+:where(.ss) .ss-card {
   background: var(--ss-white);
   border: 1px solid var(--ss-line);
   border-radius: var(--ss-r-lg);

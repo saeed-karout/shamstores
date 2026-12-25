@@ -2,27 +2,22 @@
 import { Response } from 'express';
 import { AuthRequest } from '../types';
 import prisma from '../services/prisma';
+import { LONG_TTL_MS, createDataCache } from '../utils/dataCache';
 
 // ==================== إعلانات عامة للجمهور (بدون مصادقة) ====================
 
 
 
+const loadPublicAds = () =>
+  prisma.advertisement.findMany({ where: { isActive: true }, orderBy: { position: 'asc' } });
+const publicAdsCache = createDataCache<Awaited<ReturnType<typeof loadPublicAds>>>({ ttlMs: LONG_TTL_MS });
+
 export const getPublicAdvertisements = async (
-  req: Request,
+  _req: Request,
   res: Response
 ): Promise<void> => {
   try {
-    const now = new Date();
-    
-    const advertisements = await prisma.advertisement.findMany({
-      where: {
-        isActive: true,
-        
-      },
-      orderBy: { position: 'asc' }
-    });
-    
-    res.json({ success: true, data: advertisements });
+    res.json({ success: true, data: await publicAdsCache('active', loadPublicAds) });
   } catch (error) {
     console.error('Error fetching public advertisements:', error);
     res.status(500).json({ 

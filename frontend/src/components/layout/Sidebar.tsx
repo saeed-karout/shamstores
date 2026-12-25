@@ -429,27 +429,27 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, onOpen }) => {
       </aside>
 
       {/* شريط الجوال: أهمّ أربع شاشات، والمقفلة منها ظاهرة بعلامة القفل */}
-      <nav className="ss-tabbar" aria-label="التنقّل السريع">
+      <nav className="ss-dock" aria-label="التنقّل السريع">
         {tabItems.map((item) => (
           item.locked ? (
             <div
               key={item.path}
-              className="ss-tab is-locked"
+              className="ss-dock-item is-locked"
               aria-disabled="true"
               title="هذه الميزة غير متاحة في خطتك الحالية. راجع صفحة الخطط للترقية."
             >
-              <span className="ss-tab-ico"><item.icon size={21} aria-hidden="true" /></span>
+              <span className="ss-dock-ico"><item.icon size={21} aria-hidden="true" /></span>
               <span>{item.short || item.label} <IoLockClosed className="ss-locked-icon" size={11} aria-hidden="true" /></span>
             </div>
           ) : (
-            <NavLink key={item.path} to={item.path} end={item.path === '/dashboard' || item.path === '/admin'} className="ss-tab" onClick={onClose}>
-              <span className="ss-tab-ico"><item.icon size={21} aria-hidden="true" /></span>
+            <NavLink key={item.path} to={item.path} end={item.path === '/dashboard' || item.path === '/admin'} className="ss-dock-item" onClick={onClose}>
+              <span className="ss-dock-ico"><item.icon size={21} aria-hidden="true" /></span>
               <span>{item.short || item.label}</span>
             </NavLink>
           )
         ))}
-        <button type="button" className={`ss-tab ${isOpen ? 'active' : ''}`} onClick={isOpen ? onClose : onOpen} aria-expanded={isOpen}>
-          <span className="ss-tab-ico"><IoGrid size={20} aria-hidden="true" /></span>
+        <button type="button" className={`ss-dock-item ${isOpen ? 'active' : ''}`} onClick={isOpen ? onClose : onOpen} aria-expanded={isOpen}>
+          <span className="ss-dock-ico"><IoGrid size={20} aria-hidden="true" /></span>
           <span>المزيد</span>
         </button>
       </nav>

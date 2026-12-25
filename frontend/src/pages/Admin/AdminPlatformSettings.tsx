@@ -1,5 +1,5 @@
 // frontend/src/pages/Admin/AdminPlatformSettings.tsx
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import api from '../../services/api';
 import Loader from '../../components/common/Loader';
 import Button from '../../components/common/Button';
@@ -34,6 +34,8 @@ interface Setting {
   is_editable: boolean;
 }
 
+const OWN_CARD = new Set(['snow_enabled', 'maintenance_mode', 'maintenance_message', 'maintenance_message_en']);
+
 const AdminPlatformSettings: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -43,6 +45,16 @@ const AdminPlatformSettings: React.FC = () => {
   useEffect(() => {
     fetchSettings();
   }, []);
+
+  const [authSaved, setAuthSaved] = useState<Record<string, any>>({});
+
+  const savedValues = useMemo(
+    () => ({
+      ...Object.fromEntries(Object.values(settings).flat().filter(Boolean).map((s) => [s.key_name, s.value])),
+      ...authSaved
+    }),
+    [settings, authSaved]
+  );
 
   const fetchSettings = async () => {
     setLoading(true);
@@ -60,11 +72,11 @@ const AdminPlatformSettings: React.FC = () => {
       
       // التأكد من أن settingsData هو كائن
       if (settingsData && typeof settingsData === 'object') {
-        // الثلج له بطاقته: لو بقي في القائمة لأعاد الحفظ العامّ قيمته القديمة
+        // الثلج والصيانة لهما بطاقتاهما: لو بقيا في القائمة لأعاد الحفظ العامّ قيمتهما القديمة
         if (Array.isArray(settingsData.general)) {
           settingsData = {
             ...settingsData,
-            general: settingsData.general.filter((s: Setting) => s.key_name !== 'snow_enabled')
+            general: settingsData.general.filter((s: Setting) => !OWN_CARD.has(s.key_name))
           };
         }
         setSettings(settingsData);
@@ -261,6 +273,7 @@ const AdminPlatformSettings: React.FC = () => {
         return (
           <input
             type="text"
+            dir="auto"
             value={currentValue}
             onChange={(e) => updateSetting(activeGroup, setting.key_name, e.target.value)}
             style={inputStyle}
@@ -289,7 +302,7 @@ const AdminPlatformSettings: React.FC = () => {
   }
 
   return (
-    <div style={{ background: C.bg, minHeight: '100vh', padding: 24, fontFamily: 'Cairo, sans-serif' }} dir="rtl">
+    <div className="ss-page" dir="rtl">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24, flexWrap: 'wrap', gap: 16 }}>
         <div>
           <h1 style={{ color: C.text, fontWeight: 700, fontSize: 22, margin: 0 }}>⚙️ إعدادات المنصة المتقدمة</h1>
@@ -320,55 +333,47 @@ const AdminPlatformSettings: React.FC = () => {
         <MaintenanceToggle />
       </div>
 
-      <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap' }}>
-        {/* Sidebar - قائمة المجموعات */}
-        <div style={{ width: 260, flexShrink: 0 }}>
-          <div style={{ background: C.card, border: '1px solid ' + C.border, borderRadius: 16, overflow: 'hidden', position: 'sticky', top: 24 }}>
-            {availableGroups.map((group) => {
-              const isActive = activeGroup === group.id;
-              const groupData = settings[group.id];
-              return (
-                <button
-                  key={group.id}
-                  onClick={() => setActiveGroup(group.id)}
-                  style={{
-                    width: '100%',
-                    textAlign: 'right',
-                    padding: '12px 16px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 12,
-                    background: isActive ? 'rgba(var(--c-accent), 0.06)' : 'transparent',
-                    border: 'none',
-                    borderRight: isActive ? `4px solid ${C.accent}` : '4px solid transparent',
-                    cursor: 'pointer',
-                    color: isActive ? C.accent : C.muted,
-                    fontFamily: 'Cairo, sans-serif',
-                    transition: 'all 0.15s',
-                  }}
-                >
-                  <span style={{ fontSize: 18 }}>{group.icon}</span>
-                  <div style={{ flex: 1, textAlign: 'right' }}>
-                    <p style={{ margin: 0, fontWeight: 600, fontSize: 14 }}>{group.name}</p>
-                    <p style={{ margin: 0, fontSize: 11, color: C.muted, opacity: 0.8 }}>
-                      {groupData?.length || 0} إعداد
-                    </p>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
+      <div className="ss-setgrid">
+        <nav className="ss-setnav" aria-label="مجموعات الإعدادات">
+          {availableGroups.map((group) => {
+            const count = settings[group.id]?.length || 0;
+            return (
+              <button
+                key={group.id}
+                type="button"
+                aria-current={activeGroup === group.id}
+                onClick={(e) => {
+                  setActiveGroup(group.id);
+                  e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+                }}
+              >
+                {group.icon}
+                <span>
+                  {group.name}
+                  {count > 0 && <small>{count} إعداد</small>}
+                </span>
+              </button>
+            );
+          })}
+        </nav>
 
         {/* Content - عرض الإعدادات */}
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ background: C.card, border: '1px solid ' + C.border, borderRadius: 16, padding: 24 }}>
+        <div className="ss-setbody">
             {/* Special handling for Authentication Settings */}
             {activeGroup === 'authentication' ? (
-              <AuthenticationSettings 
-                onUpdate={() => {
-                  console.log('Authentication settings updated successfully');
-                  toast.success('تم تحديث إعدادات المصادقة بنجاح');
+              <AuthenticationSettings
+                saved={savedValues}
+                onUpdate={(changed) => {
+                  setAuthSaved((prev) => ({ ...prev, ...changed }));
+                  // والقائمة العامّة أيضاً، وإلا أعاد «حفظ جميع الإعدادات» القيم السابقة
+                  setSettings((prev) =>
+                    Object.fromEntries(
+                      Object.entries(prev).map(([group, list]) => [
+                        group,
+                        list?.map((s) => (s.key_name in changed ? { ...s, value: changed[s.key_name] } : s))
+                      ])
+                    )
+                  );
                 }}
               />
             ) : (
@@ -445,7 +450,6 @@ const AdminPlatformSettings: React.FC = () => {
                 </div>
               </>
             )}
-          </div>
         </div>
       </div>
     </div>

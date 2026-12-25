@@ -8,34 +8,22 @@
 import { Request, Response } from 'express';
 import { AuthRequest } from '../types';
 import prisma from '../services/prisma';
+import { LONG_TTL_MS, createDataCache } from '../utils/dataCache';
 
 const KEY_SNOW = 'snow_enabled';
 
-/**
- * يُقرأ مع كل زيارةٍ لواجهةٍ عامّة، وسقف اتصالات قاعدة الإنتاج عشرة: دقيقةٌ
- * في الذاكرة تجعله استعلاماً واحداً في الدقيقة مهما كثر الزوّار.
- */
-const CACHE_MS = 60_000;
-let cached: { snow: boolean; expires: number } | null = null;
-let pending: Promise<boolean> | null = null;
+/** يُقرأ مع كل زيارةٍ لواجهةٍ عامّة ونادراً ما يتبدّل: يُحفظ حتى تُكتب قيمةٌ جديدة */
+const snowCache = createDataCache<boolean>({ ttlMs: LONG_TTL_MS });
 
-const readSnow = async (): Promise<boolean> => {
-  if (cached && cached.expires > Date.now()) return cached.snow;
-  if (!pending) {
-    pending = prisma.extendedPlatformSetting
-      .findUnique({ where: { keyName: KEY_SNOW }, select: { value: true } })
-      .then((row) => {
-        // لم يُضبط بعد = مفعّل
-        const snow = row ? row.value === 'true' : true;
-        cached = { snow, expires: Date.now() + CACHE_MS };
-        return snow;
-      })
-      .finally(() => {
-        pending = null;
-      });
-  }
-  return pending;
-};
+const readSnow = (): Promise<boolean> =>
+  snowCache('snow', async () => {
+    const row = await prisma.extendedPlatformSetting.findUnique({
+      where: { keyName: KEY_SNOW },
+      select: { value: true }
+    });
+    // لم يُضبط بعد = مفعّل
+    return row ? row.value === 'true' : true;
+  });
 
 /** GET /api/platform-settings/effects — عامّ */
 export const getPlatformEffects = async (_req: Request, res: Response): Promise<void> => {
@@ -69,9 +57,6 @@ export const updatePlatformEffects = async (req: AuthRequest, res: Response): Pr
         updatedBy: req.user?.id
       }
     });
-    // قراءةٌ بدأت قبل الحفظ لا يجوز أن تعيد القيمة القديمة إلى الذاكرة
-    await pending?.catch(() => undefined);
-    cached = { snow, expires: Date.now() + CACHE_MS };
     res.json({ success: true, message: snow ? 'فُعّل الثلج' : 'أُوقف الثلج', data: { snow } });
   } catch (error) {
     console.error('Error updating platform effects:', error);

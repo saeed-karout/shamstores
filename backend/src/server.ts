@@ -31,6 +31,7 @@ import { configureLogging } from './utils/logger';
 import { getReadiness, getFullHealth } from './services/health.service';
 import { flushEvents } from './services/storefrontEvents.service';
 import { authenticate, authorize } from './middleware/auth';
+import { verifyToken } from './config/auth';
 
 // استيراد المسارات
 import authRoutes from './routes/authRoutes';
@@ -289,6 +290,13 @@ const refreshMaintenance = (): Promise<void> => {
   return maintenanceRefresh;
 };
 
+// مدير المنصة يدخل أثناء الصيانة: من لوحته تُطفأ، ولو مُنع لما أطفأها أحد.
+// هذا تجاوزٌ للصيانة وحدها — كل مسارٍ يتحقّق من صاحب الرمز بعدها كعادته
+const isPlatformOwner = (req: express.Request): boolean => {
+  const header = req.headers.authorization;
+  return !!header?.startsWith('Bearer ') && verifyToken(header.slice(7))?.role === 'super_admin';
+};
+
 const maintenanceMiddleware = async (
   req: express.Request,
   res: express.Response,
@@ -309,7 +317,7 @@ const maintenanceMiddleware = async (
       refreshMaintenance().catch((error) => console.error('Error checking maintenance mode:', error));
     }
 
-    if (maintenanceCache.value) {
+    if (maintenanceCache.value && !isPlatformOwner(req)) {
       return res.status(503).json({
         success: false,
         maintenance: true,

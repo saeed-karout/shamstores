@@ -525,7 +525,7 @@ export const SettingsPage: React.FC = () => {
       </div>
 
       {/* Tabs */}
-      <div className="ss-tabs" style={{ display: 'flex', gap: 8, marginBottom: 24, paddingBottom: 16, borderBottom: `1px solid ${C.border}` }}>
+      <div className="ss-set-tabs" style={{ display: 'flex', gap: 8, marginBottom: 24, paddingBottom: 16, borderBottom: `1px solid ${C.border}` }}>
         {tabs.map(({ id, label, icon: Icon }) => (
           <button
             key={id}

@@ -11,6 +11,7 @@ import {
 } from '../services/currency.service';
 import { AuthRequest } from '../types';
 import prisma from '../services/prisma';
+import { LONG_TTL_MS, createDataCache } from '../utils/dataCache';
 
 // ==================== دوال مساعدة ====================
 
@@ -459,41 +460,48 @@ export const updateMultiplePlatformSettings = async (
 
 // ==================== جلب الإعدادات العامة (للواجهة الأمامية - بدون مصادقة) ====================
 
+// تُطلب مع كل زيارة ونادراً ما تتبدّل: تُردّ من الذاكرة فلا توقظ القاعدة، وكل حفظٍ يُبطلها
+const publicSettingsCache = createDataCache<Record<string, any>>({ ttlMs: LONG_TTL_MS });
+
+const loadPublicSettings = async () => {
+  const settings = await prisma.platformSetting.findMany({
+    where: { isPublic: true },
+    orderBy: [
+      { group: 'asc' },
+      { key: 'asc' }
+    ]
+  });
+
+  const settingsMap: Record<string, any> = {};
+  settings.forEach(setting => {
+    let value: any = setting.value;
+    
+    if (setting.type === 'boolean') {
+      value = setting.value === 'true';
+    } else if (setting.type === 'number') {
+      value = Number(setting.value);
+    } else if (setting.type === 'json') {
+      try {
+        value = JSON.parse(setting.value);
+      } catch {
+        value = {};
+      }
+    }
+    
+    settingsMap[setting.key] = value;
+  });
+
+  return settingsMap;
+};
+
 export const getPublicPlatformSettings = async (
   req: AuthRequest,
   res: Response
 ): Promise<void> => {
   try {
-    const settings = await prisma.platformSetting.findMany({
-      where: { isPublic: true },
-      orderBy: [
-        { group: 'asc' },
-        { key: 'asc' }
-      ]
-    });
-
-    const settingsMap: Record<string, any> = {};
-    settings.forEach(setting => {
-      let value: any = setting.value;
-      
-      if (setting.type === 'boolean') {
-        value = setting.value === 'true';
-      } else if (setting.type === 'number') {
-        value = Number(setting.value);
-      } else if (setting.type === 'json') {
-        try {
-          value = JSON.parse(setting.value);
-        } catch {
-          value = {};
-        }
-      }
-      
-      settingsMap[setting.key] = value;
-    });
-
     res.json({
       success: true,
-      data: settingsMap
+      data: await publicSettingsCache('all', loadPublicSettings)
     });
   } catch (error) {
     console.error('Error getting public settings:', error);

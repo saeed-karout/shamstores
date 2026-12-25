@@ -176,8 +176,8 @@
   font-weight: 900;
   color: var(--d-green);
 }
-.ss-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.ss-steps a {
+.ss-home-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.ss-home-steps a {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -190,7 +190,7 @@
   font-size: 14px;
   font-weight: 700;
 }
-.ss-steps a:hover { background: rgb(var(--c-prim)); }
+.ss-home-steps a:hover { background: rgb(var(--c-prim)); }
 .ss-step-dot {
   width: 24px;
   height: 24px;
@@ -201,9 +201,9 @@
   border: 2px dashed rgba(var(--c-accent), 0.35);
 }
 .ss-step-label { flex: 1; }
-.ss-steps .is-done a { background: transparent; color: var(--d-muted); font-weight: 600; }
-.ss-steps .is-done .ss-step-label { text-decoration: line-through; text-decoration-color: rgba(var(--c-muted), 0.5); }
-.ss-steps .is-done .ss-step-dot { border: 0; background: var(--d-green); color: rgb(var(--c-on-accent)); }
+.ss-home-steps .is-done a { background: transparent; color: var(--d-muted); font-weight: 600; }
+.ss-home-steps .is-done .ss-step-label { text-decoration: line-through; text-decoration-color: rgba(var(--c-muted), 0.5); }
+.ss-home-steps .is-done .ss-step-dot { border: 0; background: var(--d-green); color: rgb(var(--c-on-accent)); }
 
 .ss-shortcuts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .ss-shortcut {

@@ -412,9 +412,9 @@ const RestaurantDeliveryDashboard: React.FC = () => {
 
       {/* Main Content */}
       <div style={{ maxWidth: 1280, margin: '0 auto', padding: 24 }}>
-        <div className="ss-split">
+        <div className="ss-panes">
           {/* Orders List */}
-          <div className="ss-split-list">
+          <div className="ss-panes-list">
             {deliveryOrders.length === 0 ? (
               <EmptyState />
             ) : (

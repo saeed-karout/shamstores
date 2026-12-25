@@ -270,7 +270,7 @@ const DashboardHomeView: React.FC<Props> = ({
                 <span>{Math.round((setupDone / setup.length) * 100)}%</span>
               </span>
             </header>
-            <ol className="ss-steps">
+            <ol className="ss-home-steps">
               {setup.map((s) => (
                 <li key={s.label} className={s.done ? 'is-done' : ''}>
                   <Link to={s.to}>

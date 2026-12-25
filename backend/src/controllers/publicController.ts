@@ -3,6 +3,7 @@
 import { Request, Response } from 'express';
 import { AuthRequest } from '../types';
 import prisma from '../services/prisma';
+import { SINGLE_TTL_MS, createDataCache } from '../utils/dataCache';
 import { buildBranchSummary, getLinkedBranches } from '../services/businessBranch.service';
 import { getPublicPaymentOptions } from '../services/payment.service';
 import { getPublicImages } from '../services/media.service';
@@ -961,15 +962,21 @@ export const resolveHost = async (req: Request, res: Response): Promise<void> =>
  * يقارن يريد الرقم قبل أن يسجّل. السعر بالدولار وحدة حساب، والليرة بسعر
  * الصرف الموحّد — نفس `withDisplayPrices` التي تسعّر الخطط.
  */
-export const getPublicAddons = async (_req: Request, res: Response): Promise<void> => {
-  try {
-    const features = await prisma.feature.findMany({
+const loadPublicAddons = async () =>
+  withDisplayPrices(
+    await prisma.feature.findMany({
       where: { isActive: true, isCore: false, price: { gt: 0 } },
       select: { code: true, name: true, nameEn: true, description: true, group: true, price: true, isOneTime: true },
       orderBy: [{ group: 'asc' }, { price: 'asc' }]
-    });
+    })
+  );
+const addonsCache = createDataCache<Awaited<ReturnType<typeof loadPublicAddons>>>({ ttlMs: SINGLE_TTL_MS });
+
+export const getPublicAddons = async (_req: Request, res: Response): Promise<void> => {
+  try {
+    const addons = await addonsCache('active', loadPublicAddons);
     res.setHeader('Cache-Control', 'public, max-age=300');
-    res.json({ success: true, data: await withDisplayPrices(features) });
+    res.json({ success: true, data: addons });
   } catch (error) {
     console.error('خطأ في جلب الإضافات:', error);
     res.status(500).json({ success: false, error: 'تعذّر جلب الإضافات' });
