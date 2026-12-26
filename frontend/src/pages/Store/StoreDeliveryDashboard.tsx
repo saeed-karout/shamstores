@@ -26,6 +26,7 @@ interface Driver {
   id: string;
   isActive: boolean;
   isOnline: boolean;
+  connection?: { state: 'online' | 'lost' | 'offline' };
   /** بيانات الحساب متداخلة هكذا في ردّ `/store/drivers` */
   user: { name: string; email?: string; phone?: string };
 }
@@ -471,7 +472,7 @@ const StoreDeliveryDashboard: React.FC = () => {
                     {drivers.filter(d => d.isActive && d.id !== selectedOrder.assignedDriverId).map(d => (
                       // الخادم يرفض غير المتّصل — يُعرض معطَّلاً كي يعرف التاجر السبب
                       <option key={d.id} value={d.id} disabled={!d.isOnline}>
-                        {d.user.name}{d.user.phone ? ` - ${d.user.phone}` : ''}{d.isOnline ? '' : ' (غير متصل)'}
+                        {d.user.name}{d.user.phone ? ` - ${d.user.phone}` : ''}{!d.isOnline ? ' (غير متصل)' : d.connection?.state === 'lost' ? ' (انقطع اتصاله)' : ''}
                       </option>
                     ))}
                   </select>

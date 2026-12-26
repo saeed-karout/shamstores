@@ -55,11 +55,21 @@ export interface DataChangedEvent {
   timestamp: string;
 }
 
+export interface DriverLocationEvent {
+  driverId: string;
+  lat: number;
+  lng: number;
+  at: string;
+  stoppedSince: string | null;
+}
+
 interface UseSocketOptions {
   token: string | null;
   onOrderUpdated?: (data: OrderRealtimeEvent) => void;
   onNotification?: (data: NotificationEvent) => void;
   onDataChanged?: (data: DataChangedEvent) => void;
+  onDriverLocation?: (data: DriverLocationEvent) => void;
+  onDriverStatus?: (data: { driverId: string }) => void;
   enabled?: boolean;
 }
 
@@ -68,6 +78,8 @@ export const useSocket = ({
   onOrderUpdated,
   onNotification,
   onDataChanged,
+  onDriverLocation,
+  onDriverStatus,
   enabled = true,
 }: UseSocketOptions) => {
   const socketRef = useRef<Socket | null>(null);
@@ -119,6 +131,14 @@ export const useSocket = ({
 
     if (onDataChanged) {
       socket.on('data:changed', onDataChanged);
+    }
+
+    if (onDriverLocation) {
+      socket.on('driver:location', onDriverLocation);
+    }
+
+    if (onDriverStatus) {
+      socket.on('driver:status', onDriverStatus);
     }
 
     return () => {

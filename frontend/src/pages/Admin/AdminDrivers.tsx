@@ -8,6 +8,10 @@ import Modal from '../../components/common/Modal';
 import toast from 'react-hot-toast';
 import { formatPrice, DEFAULT_CURRENCY } from '@/utils/currency';
 import { tint } from '@/utils/dashColors';
+import { useLiveDrivers } from '@/hooks/useLiveDrivers';
+import LiveDriversPanel from '@/components/drivers/LiveDriversPanel';
+import ConnectionBadge from '@/components/drivers/ConnectionBadge';
+import { connectionNote } from '@/components/drivers/connection';
 
 const C = {
   bg: 'rgb(var(--c-bg))',
@@ -67,6 +71,8 @@ interface Business {
 
 const AdminDrivers: React.FC = () => {
   const [drivers, setDrivers] = useState<Driver[]>([]);
+  const live = useLiveDrivers();
+  const [trackedId, setTrackedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedDriver, setSelectedDriver] = useState<Driver | null>(null);
@@ -584,6 +590,8 @@ const fetchBusinessesWithoutDrivers = async () => {
         </div>
       </div>
 
+      <LiveDriversPanel live={live} selectedId={trackedId} onSelect={setTrackedId} />
+
       {/* السائقون المميزون */}
       <section style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 16, padding: 20, marginBottom: 24 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
@@ -749,17 +757,12 @@ const fetchBusinessesWithoutDrivers = async () => {
                       >
                         {driver.isActive ? '✅ حساب نشط' : '❌ حساب معطل'}
                       </button>
-                      <span style={{
-                        padding: '3px 8px',
-                        borderRadius: 99,
-                        fontSize: 10,
-                        fontWeight: 500,
-                        background: driver.isOnline ? tint(C.blue, '15') : tint(C.muted, '10'),
-                        color: driver.isOnline ? C.blue : C.muted,
-                        textAlign: 'center'
-                      }}>
-                        {driver.isOnline ? '🟢 متصل' : '⚫ غير متصل'}
-                      </span>
+                      {live.byId.get(driver.id) && (
+                        <>
+                          <ConnectionBadge state={live.byId.get(driver.id)!.state} />
+                          <span style={{ fontSize: 11, color: C.muted }}>{connectionNote(live.byId.get(driver.id)!, live.now)}</span>
+                        </>
+                      )}
                     </div>
                   </td>
                   <td style={{ ...tdStyle, fontSize: 12, color: C.muted }}>
@@ -767,6 +770,14 @@ const fetchBusinessesWithoutDrivers = async () => {
                   </td>
                   <td style={tdStyle}>
                     <div style={{ display: 'flex', gap: 8 }}>
+                      <button
+                        onClick={() => setTrackedId(driver.id)}
+                        title="تتبّع على الخريطة"
+                        aria-label="تتبّع على الخريطة"
+                        style={{ padding: 6, borderRadius: 8, border: 'none', cursor: 'pointer', background: tint(C.blue, '15'), color: C.blue, display: 'flex', alignItems: 'center' }}
+                      >
+                        <IoLocation size={16} />
+                      </button>
                       <button
                         onClick={() => viewDetails(driver)}
                         title="عرض التفاصيل"
@@ -1124,7 +1135,7 @@ const fetchBusinessesWithoutDrivers = async () => {
                   </div>
                   <div style={{ background: C.surf, padding: 12, borderRadius: 10, textAlign: 'center' }}>
                     <div style={{ fontSize: 24, fontWeight: 700, color: driverStats.isActive ? C.accent : C.red }}>
-                      {driverStats.isActive ? (driverStats.isOnline ? '📱 متصل' : '✅ نشط') : '⛔ غير نشط'}
+                      {driverStats.isActive ? '✅ نشط' : '⛔ غير نشط'}
                     </div>
                     <div style={{ fontSize: 11, color: C.muted }}>الحالة</div>
                   </div>
@@ -1185,20 +1196,12 @@ const fetchBusinessesWithoutDrivers = async () => {
                 </div>
                 <div>
                   <div style={{ fontSize: 12, color: C.muted, marginBottom: 4 }}>حالة الاتصال</div>
-                  <span style={{
-                    padding: '4px 12px',
-                    borderRadius: 99,
-                    fontSize: 12,
-                    background: driverStats.isOnline ? tint(C.blue, '20') : tint(C.muted, '15'),
-                    color: driverStats.isOnline ? C.blue : C.muted,
-                  }}>
-                    {driverStats.isOnline ? '🟢 متصل حالياً' : '⚫ غير متصل'}
-                  </span>
-                  <p style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>
-                    {driverStats.isOnline 
-                      ? 'السائق متصل وجاهز لاستلام الطلبات' 
-                      : 'السائق غير متصل حالياً (قد يكون خارج التطبيق أو في إجازة)'}
-                  </p>
+                  <ConnectionBadge state={live.byId.get(driverStats.id)?.state ?? 'offline'} />
+                  {live.byId.get(driverStats.id) && (
+                    <p style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>
+                      {connectionNote(live.byId.get(driverStats.id)!, live.now)}
+                    </p>
+                  )}
                 </div>
               </div>
             </div>

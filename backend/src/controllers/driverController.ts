@@ -1,6 +1,7 @@
 // backend/src/controllers/driverController.ts
 import { Response } from 'express';
 import { AuthRequest } from '../types';
+import { describeConnection } from '../services/driverTracking.service';
 import prisma from '../services/prisma';
 import bcrypt from 'bcrypt';
 
@@ -116,6 +117,7 @@ export const getDrivers = async (
       
       return {
         ...driver,
+        connection: describeConnection(driver),
         business: business ? { name: business.name, type: driver.restaurantId ? 'restaurant' : 'store' } : null
       };
     }));

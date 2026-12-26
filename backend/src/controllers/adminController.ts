@@ -3,6 +3,7 @@
 import { NextFunction, Response } from 'express';
 import { ContactMessageStatus, Prisma } from '@prisma/client';
 import { AuthRequest } from '../types';
+import { describeConnection } from '../services/driverTracking.service';
 import prisma from '../services/prisma';
 import { changeOrderStatus, respondStockConflict } from '../services/orderStatus.service';
 import { recordAudit, actorOf } from '../services/audit.service';
@@ -421,6 +422,7 @@ export const getAllDrivers = async (
       
       return {
         ...driver,
+        connection: describeConnection(driver),
         business,
         lastLocation: driver.lastLocationLat && driver.lastLocationLng ? {
           lat: driver.lastLocationLat,

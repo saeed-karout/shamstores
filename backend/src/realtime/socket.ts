@@ -9,7 +9,9 @@ import { UserPayload } from '../types';
 const SOCKET_EVENTS = {
   notification: 'notification:new',
   orderUpdated: 'order:updated',
-  dataChanged: 'data:changed'
+  dataChanged: 'data:changed',
+  driverLocation: 'driver:location',
+  driverStatus: 'driver:status'
 } as const;
 
 type RealtimeSocket = Socket & { data: { user?: UserPayload } };
@@ -66,6 +68,20 @@ export const getStoreRoom = (storeId: string): string => `store:${storeId}`;
 export const getUserRoom = (userId: string): string => `user:${userId}`;
 export const getDriverRoom = (driverId: string): string => `driver:${driverId}`;
 export const getOrderRoom = (orderId: string): string => `order:${orderId}`;
+
+/**
+ * أصحاب النشاط وحدهم. غرفة المتجر ينضمّ إليها سائقوه وموظفوه أيضاً، وموقع
+ * السائق ليس لزملائه.
+ */
+export const getManagersRoom = (business: {
+  restaurantId?: string | null;
+  storeId?: string | null;
+}): string | null =>
+  business.restaurantId
+    ? `${getRestaurantRoom(business.restaurantId)}:managers`
+    : business.storeId
+    ? `${getStoreRoom(business.storeId)}:managers`
+    : null;
 
 /**
  * غرفة مشرفي المنصة.
@@ -254,6 +270,13 @@ const bindConnectionHandlers = async (socket: RealtimeSocket): Promise<void> => 
     socket.join(ADMIN_ROOM);
   }
 
+  if (user.role === 'owner') {
+    for (const business of [{ restaurantId: user.restaurantId }, { storeId: user.storeId }]) {
+      const room = getManagersRoom(business);
+      if (room) socket.join(room);
+    }
+  }
+
   if (user.restaurantId) {
     socket.join(getRestaurantRoom(user.restaurantId));
   }
@@ -370,6 +393,19 @@ export const emitOrderRealtimeEvent = (params: OrderRealtimeEventParams): void =
     timestamp,
     ...params.extraData
   });
+};
+
+/** تطبيق السائق متصلٌ بالخادم في هذه اللحظة */
+export const isDriverSocketConnected = (driverId: string): boolean =>
+  Boolean(io?.sockets.adapter.rooms.get(getDriverRoom(driverId))?.size);
+
+export const emitDriverEvent = (
+  rooms: string[],
+  kind: 'location' | 'status',
+  payload: Record<string, unknown>
+): void => {
+  if (!io || rooms.length === 0) return;
+  io.to(rooms).emit(kind === 'location' ? SOCKET_EVENTS.driverLocation : SOCKET_EVENTS.driverStatus, payload);
 };
 
 export const emitEntityRealtimeEvent = (params: RealtimeEntityEventParams): void => {

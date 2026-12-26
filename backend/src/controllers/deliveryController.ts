@@ -9,6 +9,13 @@ import { emitOrderRealtimeEvent } from '../realtime/socket';
 import { pushToUser } from '../services/driverPush.service';
 import { recordFromDriver as recordCodFromDriver } from '../services/cod.service';
 import { calculateDeliveryDistance, getPlatformMaxPickupDistance } from '../services/platformDelivery.service';
+import {
+  announceDriverStatus,
+  describeConnection,
+  listLiveDrivers,
+  parseCoordinates,
+  recordDriverLocation
+} from '../services/driverTracking.service';
 
 // ==================== دوال مساعدة ====================
 
@@ -675,19 +682,13 @@ export const updateDriverLocation = async (
       return;
     }
 
-    if (lat === undefined || lng === undefined) {
+    const point = parseCoordinates(lat, lng);
+    if (!point) {
       res.status(400).json({ success: false, error: 'الإحداثيات مطلوبة' });
       return;
     }
 
-    await prisma.user.update({
-      where: { id: driverId },
-      data: {
-        lastLocationLat: lat,
-        lastLocationLng: lng,
-        lastLocationUpdate: new Date()
-      }
-    });
+    await recordDriverLocation(req.user!, point);
 
     res.json({
       success: true,
@@ -696,6 +697,27 @@ export const updateDriverLocation = async (
   } catch (error) {
     console.error('Error updating driver location:', error);
     res.status(500).json({ success: false, error: 'حدث خطأ في تحديث الموقع' });
+  }
+};
+
+// ==================== لوحة متابعة السائقين ====================
+
+export const getLiveDrivers = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const isAdmin = req.user?.role === 'super_admin';
+    const restaurantId = req.user?.restaurantId;
+    const storeId = req.user?.storeId;
+    if (!isAdmin && !restaurantId && !storeId) {
+      res.status(400).json({ success: false, error: 'معرف النشاط التجاري غير موجود' });
+      return;
+    }
+
+    const drivers = await listLiveDrivers(isAdmin ? null : { restaurantId, storeId });
+    res.set('Cache-Control', 'no-store');
+    res.json({ success: true, data: { serverTime: new Date().toISOString(), drivers } });
+  } catch (error) {
+    console.error('Error getting live drivers:', error);
+    res.status(500).json({ success: false, error: 'حدث خطأ في جلب مواقع السائقين' });
   }
 };
 
@@ -744,6 +766,8 @@ export const getDriverLocation = async (
       select: {
         id: true,
         name: true,
+        isActive: true,
+        isOnline: true,
         lastLocationLat: true,
         lastLocationLng: true,
         lastLocationUpdate: true
@@ -758,14 +782,16 @@ export const getDriverLocation = async (
       return;
     }
 
+    const { state, location } = describeConnection(driver);
     res.json({
       success: true,
       data: {
         driverId: driver.id,
         name: driver.name,
-        lat: driver.lastLocationLat,
-        lng: driver.lastLocationLng,
-        lastUpdate: driver.lastLocationUpdate
+        state,
+        lat: location?.lat ?? null,
+        lng: location?.lng ?? null,
+        lastUpdate: location?.at ?? null
       }
     });
   } catch (error) {
@@ -932,6 +958,7 @@ export const updateDriverAvailability = async (
       where: { id: driverId },
       data: updateData
     });
+    announceDriverStatus({ id: driver.id, restaurantId: driver.restaurantId, storeId: driver.storeId });
 
     res.json({
       success: true,
@@ -1153,7 +1180,7 @@ export const getDeliveryStats = async (
         driversCount: drivers.length,
         avgDeliveryTime: Math.round(avgDeliveryTime),
         totalDelivered: validDeliveredOrders.length,
-        onlineDrivers: drivers.filter(d => d.isOnline).length
+        onlineDrivers: drivers.filter(d => describeConnection({ ...d, isActive: true }).state === 'online').length
       }
     });
   } catch (error) {
@@ -1191,10 +1218,14 @@ export const driverReachedRestaurant = async (
       return;
     }
 
-    await prisma.order.update({
-      where: { id: orderId },
-      data: { driverReachedAt: new Date() }
-    });
+    // التطبيق يعيد النداء حين يضيع ردّه: الوقت الأول هو وقت الاستلام
+    if (!order.driverReachedAt) {
+      await prisma.order.update({
+        where: { id: orderId },
+        data: { driverReachedAt: new Date() }
+      });
+      announceDriverStatus(req.user!);
+    }
 
     res.json({
       success: true,

@@ -8,6 +8,7 @@ import { Response } from 'express';
 import deliveryAreas, { AddressQuote } from '../services/deliveryArea.service';
 import { AuthRequest } from '../types';
 import prisma from '../services/prisma';
+import { describeConnection } from '../services/driverTracking.service';
 import { changeOrderStatus, respondStockConflict } from '../services/orderStatus.service';
 import { auditChanges } from '../services/audit.service';
 import { getPeriodOrderStats, getTopMenuItems, isStatsPeriod } from '../services/orderStats.service';
@@ -164,7 +165,7 @@ const findBestDriver = async (
       ? { storeId: businessId }
       : { restaurantId: businessId };
 
-    const drivers = await prisma.user.findMany({
+    const available = await prisma.user.findMany({
       where: {
         ...businessScope,
         role: 'delivery_driver',
@@ -175,11 +176,15 @@ const findBestDriver = async (
         id: true,
         name: true,
         phone: true,
+        isActive: true,
+        isOnline: true,
         lastLocationLat: true,
         lastLocationLng: true,
         lastLocationUpdate: true
       }
     });
+    // من انقطع اتصاله لن يرى الطلب، فتعيينه له يوقف الطلب عنده
+    const drivers = available.filter((driver) => describeConnection(driver).state === 'online');
 
     if (scope === 'platform' && pickupLat != null && pickupLng != null) {
       const maxPickupDistance = await getPlatformMaxPickupDistance();

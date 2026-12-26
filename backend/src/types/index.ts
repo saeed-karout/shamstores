@@ -35,6 +35,7 @@ export interface UserPayload {
   restaurantId?: string;
   storeId?: string;
   permissions?: UserPermissions;
+  isOnline?: boolean;
 }
 
 export interface AuthRequest extends Request {

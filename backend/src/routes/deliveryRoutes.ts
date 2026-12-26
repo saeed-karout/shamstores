@@ -9,6 +9,7 @@ import {
   updateDriverLocation,
   registerFcmToken,
   getDriverLocation,
+  getLiveDrivers,
   getMyDriverLocation,
   getDriverAvailability,
   updateDriverAvailability,
@@ -88,6 +89,14 @@ router.get('/drivers',
   checkPlanFeature('online_orders'),
   authorize(['owner', 'super_admin']), 
   getDrivers
+);
+
+// أين السائقون الآن وماذا يحملون
+router.get('/drivers/live',
+  authenticate,
+  checkPlanFeature('online_orders'),
+  authorize(['owner', 'super_admin']),
+  getLiveDrivers
 );
 
 // إنشاء سائق جديد

@@ -4,6 +4,7 @@ import { orderStatusLabel } from '../utils/orderStatus';
 import { Request, Response } from 'express';
 import { AuthRequest } from '../types';
 import { UserService } from '../services/user.service';
+import { describeConnection } from '../services/driverTracking.service';
 import prisma from '../services/prisma';
 import { changeOrderStatus, respondStockConflict } from '../services/orderStatus.service';
 import { auditChanges } from '../services/audit.service';
@@ -1912,6 +1913,7 @@ export const getStoreDrivers = async (req: AuthRequest, res: Response): Promise<
         rating: profile?.rating ?? user.driverRating ?? 0,
         isActive: user.isActive,
         isOnline: user.isOnline,
+        connection: describeConnection(user),
         lastLocationLat: user.lastLocationLat,
         lastLocationLng: user.lastLocationLng,
         lastLocationUpdate: user.lastLocationUpdate,

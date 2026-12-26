@@ -812,3 +812,80 @@ html[data-dash-theme='dark'] .ss-side {
   .ss-dash-content a[href^='tel:'], .ad-biz-link { padding-block: 8px; }
 }
 @media (pointer: coarse) { .ss-dash .ss-panel-link { min-height: 44px; } }
+
+/* ===== متابعة السائقين ===== */
+
+.ss-conn { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.ss-conn i { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+.ss-live { display: grid; gap: 12px; margin-bottom: 24px; padding: 16px; border: 1px solid var(--d-line); border-radius: 16px; background: var(--d-card); color: var(--d-ink); scroll-margin-top: 80px; }
+.ss-live > * { min-width: 0; }
+.ss-live p, .ss-live h2, .ss-live h3, .ss-live dl, .ss-live dd, .ss-live ul, .ss-live ol { margin: 0; padding: 0; }
+.ss-live ul, .ss-live ol { list-style: none; }
+.ss-live header, .ss-live-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.ss-live header { align-items: center; }
+.ss-live h2 { font-size: 17px; font-weight: 800; }
+.ss-live h3 { margin-bottom: 6px; font-size: 17px; font-weight: 800; }
+.ss-live header button, .ss-live-card-head button { display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; border: 1px solid var(--d-line); border-radius: 12px; background: rgb(var(--c-surf)); color: rgb(var(--c-muted)); cursor: pointer; }
+
+.ss-live-alert { display: flex; align-items: center; gap: 8px; width: 100%; padding: 10px 14px !important; border: 0; border-radius: 12px; background: rgb(var(--c-amber-soft)); color: rgb(var(--c-orange)); font: inherit; font-size: 13.5px; font-weight: 700; text-align: start; }
+button.ss-live-alert { min-height: 44px; cursor: pointer; }
+.ss-live-alert svg { flex-shrink: 0; font-size: 18px; }
+
+.ss-live-filters { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.ss-live-filters button { min-height: 44px; padding: 0 14px; flex-shrink: 0; border: 1px solid var(--d-line); border-radius: 12px; background: transparent; color: rgb(var(--c-muted)); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.ss-live-filters button b { margin-inline-start: 4px; color: rgb(var(--c-text)); }
+.ss-live-filters button[aria-pressed='true'] { border-color: rgb(var(--c-accent)); background: rgb(var(--c-accent)); color: rgb(var(--c-on-accent)); }
+.ss-live-filters button[aria-pressed='true'] b { color: inherit; }
+
+.ss-live-body { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+.ss-live-body > * { min-width: 0; }
+@media (min-width: 1024px) {
+  .ss-live-body { grid-template-columns: 340px minmax(0, 1fr); align-items: start; }
+  .ss-live-side { grid-column: 1; grid-row: 1; max-height: 520px; overflow-y: auto; padding-inline-end: 8px; }
+  .ss-live-side::-webkit-scrollbar { width: 6px; }
+  .ss-drivers-map { grid-column: 2; }
+}
+
+/* طبقات Leaflet أرقامها بالمئات فتعلو النوافذ ما لم تُعزل */
+.ss-drivers-map { position: relative; isolation: isolate; height: 320px; overflow: hidden; border-radius: 14px; background: rgb(var(--c-surf)); }
+.ss-drivers-map > div { height: 100%; }
+.ss-drivers-map > p { position: absolute; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 16px; background: rgb(var(--c-surf)); text-align: center; }
+@media (min-width: 1024px) { .ss-drivers-map { height: 520px; } }
+
+.ss-pin { display: grid; place-items: center; width: 36px; height: 36px; border: 3px solid #fff; border-radius: 50%; color: #fff; font: 800 15px/1 Cairo, sans-serif; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); }
+.ss-pin.is-busy { border-color: #2563eb; }
+.ss-pin.is-selected { transform: scale(1.25); }
+.ss-place { width: 56px; height: 24px; border: 2px solid #fff; border-radius: 8px; color: #fff; font: 700 11.5px/20px Cairo, sans-serif; text-align: center; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3); }
+.ss-place.is-pickup { background: #6d28d9; }
+.ss-place.is-dropoff { background: #b91c1c; }
+
+.ss-live-side > ul > li + li { border-top: 1px solid var(--d-line); }
+.ss-live-side li button { display: grid; gap: 4px; width: 100%; padding: 12px 8px; border: 0; background: transparent; color: rgb(var(--c-muted)); font: inherit; font-size: 13px; text-align: start; cursor: pointer; }
+.ss-live-side li button:hover { background: rgb(var(--c-surf)); }
+.ss-live-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ss-live-row b { overflow: hidden; color: rgb(var(--c-text)); font-size: 15px; text-overflow: ellipsis; white-space: nowrap; }
+.ss-live-trip { color: rgb(var(--c-blue)); font-weight: 700; }
+.ss-live-empty { padding: 32px 12px !important; color: rgb(var(--c-muted)); text-align: center; }
+
+.ss-live-card { display: grid; gap: 12px; }
+.ss-live-card > p { color: rgb(var(--c-muted)); font-size: 13.5px; }
+.ss-live-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.ss-live-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 14px; flex: 1 1 auto; border: 1px solid var(--d-line); border-radius: 12px; color: rgb(var(--c-text)); font-size: 13.5px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.ss-live-btn.is-main { border-color: transparent; background: rgb(var(--c-accent)); color: rgb(var(--c-on-accent)); }
+
+.ss-trip { display: grid; gap: 12px; padding: 14px; border-radius: 14px; background: rgb(var(--c-surf)); }
+.ss-trip-head { display: grid; gap: 2px; }
+.ss-trip-head span { color: rgb(var(--c-blue)); font-size: 13.5px; font-weight: 700; }
+.ss-trip-steps li { position: relative; display: grid; gap: 2px; padding-inline-start: 24px; padding-bottom: 14px; font-size: 13.5px; }
+.ss-trip-steps li:last-child { padding-bottom: 0; }
+.ss-trip-steps li::before { content: ''; position: absolute; inset-inline-start: 2px; top: 5px; width: 12px; height: 12px; border: 2px solid rgb(var(--c-muted)); border-radius: 50%; background: rgb(var(--c-surf)); z-index: 1; }
+.ss-trip-steps li:not(:last-child)::after { content: ''; position: absolute; inset-inline-start: 7px; top: 14px; bottom: -6px; width: 2px; background: var(--d-line-strong); }
+.ss-trip-steps li.is-done::before { border-color: rgb(var(--c-green)); background: rgb(var(--c-green)); }
+.ss-trip-steps li.is-now::before { border-color: rgb(var(--c-blue)); background: rgb(var(--c-blue)); }
+.ss-trip-steps span { color: rgb(var(--c-muted)); font-size: 13px; }
+.ss-trip dl { display: grid; gap: 6px; font-size: 13.5px; }
+.ss-trip dl div { display: flex; justify-content: space-between; gap: 12px; }
+.ss-trip dt { color: rgb(var(--c-muted)); }
+.ss-trip dd { font-weight: 700; text-align: end; }
+.ss-trip .is-late dd { color: rgb(var(--c-orange)); }

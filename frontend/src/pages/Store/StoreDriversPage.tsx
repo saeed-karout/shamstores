@@ -10,12 +10,16 @@ import React, { useEffect, useState, useCallback } from 'react';
 import {
   IoCar, IoAdd, IoTrash, IoPencil, IoSearch, IoRefresh,
   IoCheckmarkCircle, IoCloseCircle, IoCall, IoMail,
-  IoClose, IoSave, IoEye, IoEyeOff
+  IoClose, IoSave, IoEye, IoEyeOff, IoLocation
 } from 'react-icons/io5';
 import api from '../../services/api';
 import toast from 'react-hot-toast';
 import Loader from '../../components/common/Loader';
 import { motion } from 'framer-motion';
+import { useLiveDrivers } from '@/hooks/useLiveDrivers';
+import LiveDriversPanel from '@/components/drivers/LiveDriversPanel';
+import ConnectionBadge from '@/components/drivers/ConnectionBadge';
+import { connectionNote } from '@/components/drivers/connection';
 
 const C = {
   bg: 'rgb(var(--c-bg))', card: 'rgb(var(--c-card))', surf: 'rgb(var(--c-surf))', accent: 'rgb(var(--c-accent))',
@@ -50,6 +54,8 @@ const StoreDriversPage: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const live = useLiveDrivers();
+  const [trackedId, setTrackedId] = useState<string | null>(null);
 
   const fetchDrivers = useCallback(async () => {
     try {
@@ -93,6 +99,7 @@ const StoreDriversPage: React.FC = () => {
   const toggleStatus = async (driver: Driver) => {
     try {
       await api.patch(`/delivery/drivers/${driver.id}/status`, { isActive: !driver.isActive });
+      void live.refresh();
       toast.success(driver.isActive ? 'تم تعطيل السائق' : 'تم تفعيل السائق');
       await fetchDrivers();
     } catch (error) {
@@ -107,6 +114,7 @@ const StoreDriversPage: React.FC = () => {
       await api.delete(`/delivery/drivers/${id}`);
       toast.success('تم حذف السائق');
       setDrivers(prev => prev.filter(d => d.id !== id));
+      void live.refresh();
     } catch (error) {
       toast.error('فشل حذف السائق');
     } finally {
@@ -146,7 +154,7 @@ const StoreDriversPage: React.FC = () => {
         <div style={{ display: 'flex', gap: 8 }}>
           <button
             aria-label="تحديث قائمة السائقين"
-            onClick={fetchDrivers}
+            onClick={() => { void fetchDrivers(); void live.refresh(); }}
             style={{ padding: 8, background: C.surf, border: '1px solid ' + C.border, borderRadius: 12, cursor: 'pointer', color: C.muted }}
           >
             <IoRefresh />
@@ -160,6 +168,8 @@ const StoreDriversPage: React.FC = () => {
           </button>
         </div>
       </div>
+
+      <LiveDriversPanel live={live} selectedId={trackedId} onSelect={setTrackedId} />
 
       {/* Stats */}
       <div className="ss-kpis is-three" style={{ marginBottom: 24 }}>
@@ -224,6 +234,9 @@ const StoreDriversPage: React.FC = () => {
                       {driver.isActive ? <IoCheckmarkCircle /> : <IoCloseCircle />}
                       {driver.isActive ? 'نشط' : 'غير نشط'}
                     </span>
+                    {live.byId.get(driver.id) && (
+                      <span style={{ marginInlineStart: 6 }}><ConnectionBadge state={live.byId.get(driver.id)!.state} /></span>
+                    )}
                   </div>
                 </div>
               </div>
@@ -239,9 +252,23 @@ const StoreDriversPage: React.FC = () => {
                     <span dir="ltr"><bdi>{driver.phone}</bdi></span>
                   </div>
                 )}
+                {live.byId.get(driver.id) && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <IoLocation style={{ color: C.purple, flexShrink: 0 }} />
+                    <span>{connectionNote(live.byId.get(driver.id)!, live.now)}</span>
+                  </div>
+                )}
               </div>
 
               <div style={{ display: 'flex', gap: 8, paddingTop: 12, borderTop: '1px solid ' + C.border }}>
+                {live.byId.has(driver.id) && (
+                  <button
+                    onClick={() => setTrackedId(driver.id)}
+                    style={{ flex: 1, padding: '8px 0', borderRadius: 12, fontSize: 13, fontWeight: 600, cursor: 'pointer', border: 'none', fontFamily: 'Cairo, sans-serif', background: 'rgba(var(--c-blue), 0.1)', color: C.blue }}
+                  >
+                    تتبّع
+                  </button>
+                )}
                 <button
                   onClick={() => toggleStatus(driver)}
                   style={{

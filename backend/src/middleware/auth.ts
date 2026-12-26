@@ -3,6 +3,7 @@ import { Response, NextFunction } from 'express';
 import { AuthRequest, UserPayload } from '../types';
 import { verifyToken } from '../config/auth';
 import prisma from '../services/prisma';
+import { markDriverSeen } from '../services/driverTracking.service';
 import { resolveStaffPermissions, StaffPermissionKey } from '../config/staffPermissions';
 
 // ==================== المصادقة الأساسية ====================
@@ -40,7 +41,8 @@ export const authenticate = async (
         isActive: true,
         permissions: true,
         restaurantId: true,
-        storeId: true
+        storeId: true,
+        isOnline: true
       }
     });
 
@@ -61,8 +63,10 @@ export const authenticate = async (
       role: dbUser.role || decoded.role,
       restaurantId: dbUser.restaurantId ?? undefined,
       storeId: dbUser.storeId ?? undefined,
+      isOnline: dbUser.isOnline,
       permissions: (dbUser.permissions as any) || decoded.permissions
     };
+    if (dbUser.role === 'delivery_driver') markDriverSeen(dbUser.id);
 
     next();
   } catch (error) {

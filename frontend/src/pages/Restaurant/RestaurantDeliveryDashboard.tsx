@@ -23,6 +23,8 @@ import {
   IoCard,
   IoSearch
 } from 'react-icons/io5';
+import ConnectionBadge from '@/components/drivers/ConnectionBadge';
+import type { ConnectionState } from '@/hooks/useLiveDrivers';
 import api from '../../services/api';
 import { useSocket } from '../../hooks/useSocket';
 import { useOrdersRefresh } from '@/hooks/useOrdersRefresh';
@@ -47,6 +49,7 @@ interface Driver {
   email: string;
   phone: string;
   isActive: boolean;
+  connection?: { state: ConnectionState };
 }
 
 interface OrderItem {
@@ -841,6 +844,7 @@ const DriverButton: React.FC<{ driver: Driver; onAssign: () => void }> = ({ driv
   return (
     <button
       onClick={onAssign}
+      disabled={driver.connection?.state === 'offline'}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       style={{
@@ -850,7 +854,7 @@ const DriverButton: React.FC<{ driver: Driver; onAssign: () => void }> = ({ driv
         borderRadius: 12,
         textAlign: 'right',
         background: hovered ? 'rgba(var(--c-accent), 0.06)' : C.surf,
-        cursor: 'pointer',
+        cursor: driver.connection?.state === 'offline' ? 'not-allowed' : 'pointer',
         display: 'flex',
         justifyContent: 'space-between',
         alignItems: 'center',
@@ -859,7 +863,10 @@ const DriverButton: React.FC<{ driver: Driver; onAssign: () => void }> = ({ driv
       }}
     >
       <div>
-        <div style={{ fontWeight: 700, color: C.text }}>{driver.name}</div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, color: C.text }}>
+          {driver.name}
+          {driver.connection && <ConnectionBadge state={driver.connection.state} />}
+        </div>
         <div style={{ fontSize: 13, color: C.muted }}><bdi>{driver.email}</bdi></div>
       </div>
       <div style={{ fontSize: 13, color: C.muted }}><bdi>{driver.phone}</bdi></div>
