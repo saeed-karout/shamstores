@@ -1,12 +1,13 @@
 // components/qr/QRGenerator.tsx
 
 import React, { useState, useEffect } from 'react';
-import QRCode from 'qrcode.react';
 import api from '../../services/api';
-import Button from '../common/Button';
 import Modal from '../common/Modal';
-import { IoDownload, IoPrint, IoQrCode, IoColorPalette, IoImage, IoText, IoRefresh } from 'react-icons/io5';
+import { useTheme } from '@/context/ThemeContext';
+import { IoDownload, IoPrint, IoQrCode, IoColorPalette, IoCopy } from 'react-icons/io5';
 import toast from 'react-hot-toast';
+import { BusyDots } from '../common/Skeleton';
+import { QRDesign, renderQrCanvas, renderQrDataUrl } from '../../utils/qrGenerator';
 import { getImageUrl } from '@/utils/imageHelpers';
 
 interface QRGeneratorProps {
@@ -14,9 +15,11 @@ interface QRGeneratorProps {
   id?: string;
   name?: string;
   slug?: string;
+  subdomain?: string;
+  customDomain?: string;
   buttonText?: string | React.ReactNode;
   className?: string;
-  variant?: 'primary' | 'outline';
+  variant?: 'primary' | 'outline' | 'accent';
   shareToken?: string;
   restaurantLogo?: string;
   restaurantName?: string;
@@ -24,22 +27,13 @@ interface QRGeneratorProps {
   storeName?: string;
 }
 
-interface QRDesign {
-  backgroundColor: string;
-  foregroundColor: string;
-  size: number;
-  includeLogo: boolean;
-  includeText: boolean;
-  frameStyle: 'none' | 'simple' | 'rounded' | 'modern';
-  cornerStyle: 'square' | 'circle' | 'rounded';
-}
-
 const QRGenerator: React.FC<QRGeneratorProps> = ({
   type,
   id,
   name,
   slug,
-  shareToken,
+  subdomain,
+  customDomain,
   buttonText = 'إنشاء QR',
   className = '',
   variant = 'primary',
@@ -50,8 +44,11 @@ const QRGenerator: React.FC<QRGeneratorProps> = ({
 }) => {
   const [showModal, setShowModal] = useState(false);
   const [showDesignModal, setShowDesignModal] = useState(false);
-  const [qrData, setQrData] = useState<{ png?: string; svg?: string; url: string } | null>(null);
+  const [qrData, setQrData] = useState<{ url: string } | null>(null);
+  const [qrPreview, setQrPreview] = useState('');
   const [loading, setLoading] = useState(false);
+  const theme = useTheme();
+  
   const [design, setDesign] = useState<QRDesign>({
     backgroundColor: '#FFFFFF',
     foregroundColor: '#000000',
@@ -59,37 +56,68 @@ const QRGenerator: React.FC<QRGeneratorProps> = ({
     includeLogo: true,
     includeText: true,
     frameStyle: 'modern',
-    cornerStyle: 'rounded'
+    cornerStyle: 'rounded',
+    gradient: false,
+    gradientStart: '#084835',
+    gradientEnd: '#2563EB',
+    shadow: true
   });
 
-  // تعريف أنماط الإطار
-  const frameStyles = {
-    none: '',
-    simple: 'shadow-md rounded-lg',
-    rounded: 'shadow-xl rounded-2xl',
-    modern: 'shadow-2xl rounded-3xl bg-gradient-to-br from-white to-gray-50'
+  // ✅ الدومين الثابت للمنصة
+  const PRODUCTION_DOMAIN = 'https://shamstores.com';
+
+  // ✅ دالة للحصول على الرابط الصحيح
+  const getEntityUrl = (): string => {
+    if (customDomain) {
+      return `https://${customDomain}`;
+    }
+    if (subdomain) {
+      return `https://${subdomain}.shamstores.com`;
+    }
+    return `${PRODUCTION_DOMAIN}/${slug}`;
   };
 
-  // تعريف أنماط الزوايا
-  const cornerStyles = {
-    square: 'rounded-none',
-    circle: 'rounded-full',
-    rounded: 'rounded-xl'
-  };
-
-  // تحميل إعدادات التصميم من localStorage
   useEffect(() => {
     const savedDesign = localStorage.getItem('qr_design_settings');
     if (savedDesign) {
       try {
-        setDesign(JSON.parse(savedDesign));
+        setDesign((current) => ({ ...current, ...JSON.parse(savedDesign) }));
       } catch (e) {
         console.error('Error loading QR design:', e);
       }
     }
   }, []);
 
-  // حفظ إعدادات التصميم
+  const getLogo = () =>
+    type === 'restaurant' || type === 'table' || type === 'item'
+      ? restaurantLogo
+      : storeLogo;
+  const getLogoUrl = () => {
+    const logo = getLogo();
+    return logo ? getImageUrl(logo) : undefined;
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!qrData?.url) {
+      setQrPreview('');
+      return;
+    }
+
+    renderQrDataUrl({ value: qrData.url, design, logoUrl: getLogoUrl() })
+      .then((preview) => {
+        if (!cancelled) setQrPreview(preview);
+      })
+      .catch((error) => {
+        console.error('QR Preview Error:', error);
+        if (!cancelled) setQrPreview('');
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [qrData?.url, design, restaurantLogo, storeLogo]);
+
   const saveDesignSettings = () => {
     localStorage.setItem('qr_design_settings', JSON.stringify(design));
     toast.success('تم حفظ إعدادات التصميم');
@@ -100,22 +128,24 @@ const QRGenerator: React.FC<QRGeneratorProps> = ({
     setLoading(true);
     try {
       let response;
-      const frontendUrl = import.meta.env.VITE_FRONTEND_URL || 'http://localhost:3000';
-      let qrUrl = '';
+      const qrUrl = getEntityUrl();
+      
+      console.log('🔍 Generating QR for URL:', qrUrl);
 
-      // ==================== المطاعم ====================
       if (type === 'restaurant' && slug) {
-        response = await api.post('/qr/restaurant', {
+        const endpoint = id ? `/qr/admin/restaurant/${id}` : '/qr/restaurant';
+        response = await api.post(endpoint, {
           backgroundColor: design.backgroundColor,
           foregroundColor: design.foregroundColor
         });
-        qrUrl = `${frontendUrl}/${slug}`;
-        setQrData({
-          png: response.png,
-          svg: response.svg,
-          url: qrUrl
-        });
       } 
+      else if (type === 'store' && slug) {
+        const endpoint = id ? `/qr/admin/store/${id}` : '/qr/store';
+        response = await api.post(endpoint, {
+          backgroundColor: design.backgroundColor,
+          foregroundColor: design.foregroundColor
+        });
+      }
       else if (type === 'table' && id) {
         if (id === 'all') {
           response = await api.post('/qr/tables/all');
@@ -127,55 +157,12 @@ const QRGenerator: React.FC<QRGeneratorProps> = ({
             backgroundColor: design.backgroundColor,
             foregroundColor: design.foregroundColor
           });
-          qrUrl = `${frontendUrl}/${slug}/table/${id}`;
-          setQrData({
-            png: response.png,
-            svg: response.svg,
-            url: qrUrl
-          });
-        }
-      } 
-      else if (type === 'item' && id && slug) {
-        try {
-          const item = await api.get(`/menu/items/${id}`);
-          const token = item.shareToken;
-          
-          if (!token) {
-            toast.error('رمز المشاركة غير موجود للعنصر');
-            setLoading(false);
-            return;
-          }
-          
-          response = await api.post(`/qr/item/${id}`, {
-            backgroundColor: design.backgroundColor,
-            foregroundColor: design.foregroundColor
-          });
-          qrUrl = `${frontendUrl}/${slug}/item/${token}`;
-          setQrData({
-            png: response.png,
-            svg: response.svg,
-            url: qrUrl
-          });
-        } catch (error) {
-          console.error('Error fetching item:', error);
-          toast.error('فشل في جلب معلومات العنصر');
-          setLoading(false);
-          return;
         }
       }
-      
-      // ==================== المتاجر ====================
-      else if (type === 'store' && slug) {
-        response = await api.post('/qr/store', {
-          storeId: id,
+      else if (type === 'item' && id && slug) {
+        response = await api.post(`/qr/item/${id}`, {
           backgroundColor: design.backgroundColor,
           foregroundColor: design.foregroundColor
-        });
-        qrUrl = `${frontendUrl}/${slug}`;
-        setQrData({
-          png: response.png,
-          svg: response.svg,
-          url: qrUrl
         });
       }
       else if (type === 'store-product' && id && slug) {
@@ -183,14 +170,11 @@ const QRGenerator: React.FC<QRGeneratorProps> = ({
           backgroundColor: design.backgroundColor,
           foregroundColor: design.foregroundColor
         });
-        qrUrl = `${frontendUrl}/${slug}/product/${id}`;
-        setQrData({
-          png: response.png,
-          svg: response.svg,
-          url: qrUrl
-        });
       }
 
+      setQrData({
+        url: response?.data?.data?.url || response?.data?.url || response?.url || qrUrl
+      });
       setShowModal(true);
     } catch (error: any) {
       console.error('QR Generation Error:', error);
@@ -200,7 +184,7 @@ const QRGenerator: React.FC<QRGeneratorProps> = ({
     }
   };
 
-  const downloadQR = (format: 'png' | 'svg') => {
+  const downloadQR = async (format: 'png' | 'svg') => {
     if (!qrData) return;
 
     let fileName = '';
@@ -210,61 +194,61 @@ const QRGenerator: React.FC<QRGeneratorProps> = ({
     else if (type === 'item') fileName = `item-${name || id}-qr.${format}`;
     else if (type === 'store-product') fileName = `product-${name || id}-qr.${format}`;
 
-    if (format === 'png' && qrData.png) {
+    try {
+      const canvas = await renderQrCanvas({
+        value: qrData.url,
+        design,
+        logoUrl: getLogoUrl()
+      });
+      const pngUrl = canvas.toDataURL('image/png');
       const link = document.createElement('a');
-      link.href = `data:image/png;base64,${qrData.png}`;
+      if (format === 'png') {
+        link.href = pngUrl;
+      } else {
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${canvas.width}" height="${canvas.height}" viewBox="0 0 ${canvas.width} ${canvas.height}"><image width="${canvas.width}" height="${canvas.height}" href="${pngUrl}"/></svg>`;
+        const blob = new Blob([svg], { type: 'image/svg+xml' });
+        const url = URL.createObjectURL(blob);
+        link.href = url;
+        link.download = fileName;
+        link.click();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        toast.success(`تم تحميل رمز QR كملف ${format.toUpperCase()}`);
+        return;
+      }
       link.download = fileName;
       link.click();
-    } else if (format === 'svg' && qrData.svg) {
-      const blob = new Blob([qrData.svg], { type: 'image/svg+xml' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = fileName;
-      link.click();
-      URL.revokeObjectURL(url);
+      toast.success(`تم تحميل رمز QR كملف ${format.toUpperCase()}`);
+    } catch (error) {
+      console.error('QR Download Error:', error);
+      toast.error('فشل تحميل رمز QR');
     }
   };
 
-  const printQR = () => {
+  const copyUrl = () => {
+    if (qrData?.url) {
+      navigator.clipboard.writeText(qrData.url);
+      toast.success('تم نسخ الرابط');
+    }
+  };
+
+  const printQR = async () => {
     if (!qrData) return;
 
     const printWindow = window.open('', '_blank');
     if (!printWindow) return;
 
-    let title = '';
-    let subtitle = '';
-    let footerText = '';
-
-    if (type === 'restaurant') {
-      title = `QR Code - ${restaurantName || 'المطعم'}`;
-      subtitle = 'امسح الرمز لفتح القائمة الرقمية';
-      footerText = `${restaurantName || 'المطعم'} | القائمة الرقمية`;
-    } else if (type === 'store') {
-      title = `QR Code - ${storeName || 'المتجر'}`;
-      subtitle = 'امسح الرمز لزيارة المتجر الإلكتروني';
-      footerText = `${storeName || 'المتجر'} | المتجر الإلكتروني`;
-    } else if (type === 'table') {
-      title = `QR Code - ${name || 'طاولة'}`;
-      subtitle = 'امسح الرمز لطلب الطعام';
-      footerText = `${restaurantName || 'المطعم'} | طاولة ${name || ''}`;
-    } else if (type === 'item') {
-      title = `QR Code - ${name || 'عنصر'}`;
-      subtitle = 'امسح الرمز لعرض تفاصيل العنصر';
-      footerText = `${restaurantName || 'المطعم'} | ${name || ''}`;
-    } else if (type === 'store-product') {
-      title = `QR Code - ${name || 'منتج'}`;
-      subtitle = 'امسح الرمز لعرض تفاصيل المنتج';
-      footerText = `${storeName || 'المتجر'} | ${name || ''}`;
-    }
-
-    const logo = type === 'restaurant' || type === 'table' || type === 'item' ? restaurantLogo : storeLogo;
     const entityName = type === 'restaurant' || type === 'table' || type === 'item' ? restaurantName : storeName;
-
-    printWindow.document.write(`
+    try {
+      const image = await renderQrDataUrl({
+        value: qrData.url,
+        design,
+        logoUrl: getLogoUrl()
+      });
+      printWindow.onload = () => printWindow.print();
+      printWindow.document.write(`
       <html>
         <head>
-          <title>${title}</title>
+          <title>QR Code - ${entityName || ''}</title>
           <style>
             @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap');
             * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -273,137 +257,40 @@ const QRGenerator: React.FC<QRGeneratorProps> = ({
               font-family: 'Cairo', Arial, sans-serif; 
               padding: 40px;
               direction: rtl;
-              background: ${design.backgroundColor};
+              background: #ffffff;
             }
-            .qr-card {
-              max-width: ${design.size + 100}px;
-              margin: 0 auto;
-              background: white;
-              border-radius: ${design.frameStyle === 'rounded' ? '24px' : design.frameStyle === 'modern' ? '32px' : '12px'};
-              box-shadow: 0 20px 40px rgba(0,0,0,0.1);
-              overflow: hidden;
-              padding: 30px;
-            }
-            .qr-header { text-align: center; margin-bottom: 20px; }
-            .logo { max-width: 80px; margin-bottom: 15px; }
-            .title { font-size: 24px; font-weight: bold; color: #333; margin-bottom: 10px; }
-            .subtitle { color: #666; font-size: 14px; }
-            .qr-container { margin: 20px auto; display: flex; justify-content: center; padding: 20px; background: white; border-radius: 16px; }
-            .qr-code { width: ${design.size}px; height: ${design.size}px; }
-            .url { color: #666; margin-top: 20px; font-size: 12px; word-break: break-all; background: #f5f5f5; padding: 10px; border-radius: 8px; }
-            .footer { margin-top: 20px; font-size: 12px; color: #999; border-top: 1px solid #eee; padding-top: 20px; }
-            @media print { body { padding: 0; margin: 0; } .qr-card { box-shadow: none; padding: 20px; } }
+            img { max-width: 100%; height: auto; }
+            @media print { body { padding: 0; margin: 0; } }
           </style>
         </head>
         <body>
-          <div class="qr-card">
-            <div class="qr-header">
-              ${design.includeLogo && logo ? `<img src="${getImageUrl(logo)}" class="logo" alt="Logo" />` : ''}
-              <div class="title">${title}</div>
-              <div class="subtitle">${subtitle}</div>
-            </div>
-            <div class="qr-container">
-              ${qrData.svg ? qrData.svg : `<img src="data:image/png;base64,${qrData.png}" class="qr-code" />`}
-            </div>
-            ${design.includeText ? `<div class="url">${qrData.url}</div>` : ''}
-            <div class="footer">${footerText}</div>
-          </div>
+          <img src="${image}" alt="رمز QR" />
         </body>
       </html>
     `);
-    printWindow.document.close();
-    printWindow.print();
+      printWindow.document.close();
+    } catch (error) {
+      console.error('QR Print Error:', error);
+      printWindow.close();
+      toast.error('فشل تجهيز رمز QR للطباعة');
+    }
   };
 
-  const generateStyledQR = () => {
-    if (!qrData) return null;
+  // ✅ تحديث الـ variant styles لاستخدام ألوان ThemeContext
+  const getVariantStyles = () => {
+    const primaryColor = theme.primaryColor || '#3B82F6';
+    const accentColor = theme.accentColor || '#084835';
+    const bgColor = theme.backgroundColor || '#F4F7F4';
     
-    const logo = type === 'restaurant' || type === 'table' || type === 'item' ? restaurantLogo : storeLogo;
-    const entityName = type === 'restaurant' || type === 'table' || type === 'item' ? restaurantName : storeName;
-    
-    return (
-      <div className={`bg-white p-6 ${frameStyles[design.frameStyle]} ${cornerStyles[design.cornerStyle]}`}>
-        {/* الهيدر مع الشعار */}
-        {design.includeLogo && (logo || entityName) && (
-          <div className="text-center mb-4">
-            {logo && (
-              <img 
-                src={getImageUrl(logo)}
-                alt="Logo"
-                className="w-16 h-16 mx-auto mb-2 rounded-full object-cover border-2 border-gray-200 shadow-md"
-              />
-            )}
-            {entityName && design.includeText && (
-              <h3 className="font-bold text-gray-800 text-lg">{entityName}</h3>
-            )}
-          </div>
-        )}
-
-        {/* رمز QR مع الشعار في المنتصف */}
-        <div className="flex justify-center p-4 bg-white rounded-xl">
-          {qrData?.png ? (
-            <div className="relative">
-              <img
-                src={`data:image/png;base64,${qrData.png}`}
-                alt="QR Code"
-                className="shadow-lg rounded-xl"
-                style={{ 
-                  width: design.size,
-                  height: design.size,
-                  backgroundColor: design.backgroundColor
-                }}
-              />
-              {/* إضافة شعار إضافي كتراكب (اختياري) */}
-              {design.includeLogo && logo && (
-                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                  <div className="bg-white rounded-full p-1 shadow-md">
-                    <img 
-                      src={getImageUrl(logo)}
-                      alt="Logo Overlay"
-                      className="w-12 h-12 rounded-full object-cover"
-                    />
-                  </div>
-                </div>
-              )}
-            </div>
-          ) : (
-            <QRCode 
-              value={qrData?.url || ''} 
-              size={design.size}
-              bgColor={design.backgroundColor}
-              fgColor={design.foregroundColor}
-              level="H"
-              includeMargin={true}
-              imageSettings={design.includeLogo && logo ? {
-                src: getImageUrl(logo),
-                height: design.size * 0.25,
-                width: design.size * 0.25,
-                excavate: true
-              } : undefined}
-            />
-          )}
-        </div>
-
-        {/* النص */}
-        {design.includeText && (
-          <div className="text-center mt-4">
-            <p className="text-sm text-gray-500 break-all font-mono">{qrData?.url}</p>
-            <p className="text-xs text-gray-400 mt-2">
-              {type === 'restaurant' ? 'امسح الرمز لفتح القائمة الرقمية' : 
-               type === 'store' ? 'امسح الرمز لزيارة المتجر الإلكتروني' :
-               type === 'table' ? 'امسح الرمز لطلب الطعام' : 
-               type === 'store-product' ? 'امسح الرمز لعرض تفاصيل المنتج' :
-               'امسح الرمز لعرض التفاصيل'}
-            </p>
-          </div>
-        )}
-      </div>
-    );
+    switch (variant) {
+      case 'primary':
+        return `bg-[${primaryColor}] text-[${bgColor}] hover:bg-[${primaryColor}]dd shadow-md`;
+      case 'accent':
+        return `bg-[${accentColor}] text-[${bgColor}] hover:bg-[${accentColor}]dd shadow-md`;
+      default:
+        return `border border-[${theme.mutedColor || '#5F736A'}] text-[${theme.textColor || '#10231B'}] hover:bg-[${theme.surfaceColor || '#F1F5F2'}]`;
+    }
   };
-
-  const buttonClasses = variant === 'primary' 
-    ? 'bg-blue-500 text-white hover:bg-blue-600' 
-    : 'border border-gray-300 text-gray-700 hover:bg-gray-50';
 
   const getModalTitle = () => {
     if (type === 'restaurant') return 'QR Code المطعم';
@@ -419,199 +306,255 @@ const QRGenerator: React.FC<QRGeneratorProps> = ({
       <button
         onClick={generateQR}
         disabled={loading}
-        className={`flex items-center justify-center px-4 py-2 rounded-lg disabled:opacity-50 transition-all ${buttonClasses} ${className}`}
+        className={`flex items-center justify-center px-5 py-2.5 rounded-xl disabled:opacity-50 transition-all duration-200 font-semibold ${getVariantStyles()} ${className}`}
+        style={{
+          backgroundColor: variant === 'primary' ? theme.primaryColor : variant === 'accent' ? theme.accentColor : undefined,
+          color: variant === 'primary' || variant === 'accent' ? theme.backgroundColor : undefined,
+          border: variant === 'outline' ? `1px solid ${theme.primaryColor}` : undefined,
+        }}
       >
         {loading ? (
-          <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+          <BusyDots />
         ) : (
-          <><IoQrCode className="ml-2" /> {buttonText}</>
+          <><IoQrCode className="ml-2" size={18} /> {buttonText}</>
         )}
       </button>
 
-      {/* نافذة معاينة QR */}
-      <Modal
-        isOpen={showModal}
-        onClose={() => setShowModal(false)}
-        title={getModalTitle()}
-        size="md"
-      >
+      <Modal isOpen={showModal} onClose={() => setShowModal(false)} title={getModalTitle()} size="md">
         <div className="text-center">
-          {/* معاينة QR بتصميم */}
-          {generateStyledQR()}
-
-          {/* أزرار التحكم */}
-          <div className="flex justify-center gap-2 mt-6 flex-wrap">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowDesignModal(true)}
-            >
-              <IoColorPalette className="inline ml-1" />
-              تخصيص التصميم
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => downloadQR('png')}
-            >
-              <IoDownload className="inline ml-1" />
-              PNG
-            </Button>
-            {qrData?.svg && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => downloadQR('svg')}
-              >
-                <IoDownload className="inline ml-1" />
-                SVG
-              </Button>
+          <div className={`p-6 bg-white rounded-2xl ${design.shadow ? 'shadow-xl' : ''} ${design.frameStyle === 'rounded' ? 'rounded-2xl' : design.frameStyle === 'modern' ? 'rounded-3xl' : 'rounded-lg'}`}>
+            {qrPreview ? (
+              <img
+                src={qrPreview}
+                alt="QR Code"
+                className="mx-auto max-w-full"
+                style={{ width: 'min(100%, 440px)', height: 'auto' }}
+              />
+            ) : (
+              <div className="flex justify-center p-8"><BusyDots /></div>
             )}
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={printQR}
+          </div>
+
+          {design.includeText && qrData?.url && (
+            <div className="mt-4 p-3 bg-gray-800 rounded-xl">
+              <code className="text-xs text-[#084835] break-all font-mono">{qrData.url}</code>
+            </div>
+          )}
+
+          <div className="flex justify-center gap-2 mt-6 flex-wrap">
+            <button
+              onClick={copyUrl}
+              className="flex items-center gap-2 px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg transition-all"
             >
-              <IoPrint className="inline ml-1" />
-              طباعة
-            </Button>
+              <IoCopy size={16} /> نسخ الرابط
+            </button>
+            <button
+              onClick={() => setShowDesignModal(true)}
+              className="flex items-center gap-2 px-4 py-2 bg-purple-600 hover:bg-purple-500 text-white rounded-lg transition-all"
+            >
+              <IoColorPalette size={16} /> تخصيص
+            </button>
+            <button
+              onClick={() => downloadQR('png')}
+              className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg transition-all"
+            >
+              <IoDownload size={16} /> PNG
+            </button>
+            {qrData && (
+              <button
+                onClick={() => downloadQR('svg')}
+                className="flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-500 text-white rounded-lg transition-all"
+              >
+                <IoDownload size={16} /> SVG
+              </button>
+            )}
+            <button
+              onClick={printQR}
+              className="flex items-center gap-2 px-4 py-2 bg-gray-600 hover:bg-gray-500 text-white rounded-lg transition-all"
+            >
+              <IoPrint size={16} /> طباعة
+            </button>
           </div>
         </div>
       </Modal>
 
-      {/* نافذة تخصيص التصميم */}
-      <Modal
-        isOpen={showDesignModal}
-        onClose={() => setShowDesignModal(false)}
-        title="تخصيص تصميم QR Code"
-        size="md"
-      >
-        <div className="space-y-4">
-          {/* الألوان */}
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium mb-1">لون الخلفية</label>
-              <div className="flex items-center gap-2">
-                <input
-                  type="color"
-                  value={design.backgroundColor}
-                  onChange={(e) => setDesign({ ...design, backgroundColor: e.target.value })}
-                  className="w-12 h-10 rounded border"
-                />
-                <input
-                  type="text"
-                  value={design.backgroundColor}
-                  onChange={(e) => setDesign({ ...design, backgroundColor: e.target.value })}
-                  className="flex-1 p-2 border rounded"
-                />
+      {/* Design Modal */}
+      {showDesignModal && (
+        <Modal isOpen={showDesignModal} onClose={() => setShowDesignModal(false)} title="تخصيص تصميم QR Code" size="lg">
+          <div className="space-y-5">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium mb-2">لون الخلفية</label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="color"
+                    value={design.backgroundColor}
+                    onChange={(e) => setDesign({ ...design, backgroundColor: e.target.value })}
+                    className="w-12 h-10 rounded border cursor-pointer"
+                  />
+                  <input
+                    type="text"
+                    value={design.backgroundColor}
+                    onChange={(e) => setDesign({ ...design, backgroundColor: e.target.value })}
+                    className="flex-1 p-2 border rounded bg-gray-800 text-white"
+                  />
+                </div>
               </div>
-            </div>
-            <div>
-              <label className="block text-sm font-medium mb-1">لون الرمز</label>
-              <div className="flex items-center gap-2">
-                <input
-                  type="color"
-                  value={design.foregroundColor}
-                  onChange={(e) => setDesign({ ...design, foregroundColor: e.target.value })}
-                  className="w-12 h-10 rounded border"
-                />
-                <input
-                  type="text"
-                  value={design.foregroundColor}
-                  onChange={(e) => setDesign({ ...design, foregroundColor: e.target.value })}
-                  className="flex-1 p-2 border rounded"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* الحجم */}
-          <div>
-            <label className="block text-sm font-medium mb-1">حجم QR (بكسل)</label>
-            <input
-              type="range"
-              min="150"
-              max="300"
-              value={design.size}
-              onChange={(e) => setDesign({ ...design, size: parseInt(e.target.value) })}
-              className="w-full"
-            />
-            <div className="text-center text-sm text-gray-500 mt-1">{design.size}px</div>
-          </div>
-
-          {/* إطار وتدوير */}
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium mb-1">شكل الإطار</label>
-              <select
-                value={design.frameStyle}
-                onChange={(e) => setDesign({ ...design, frameStyle: e.target.value as any })}
-                className="w-full p-2 border rounded"
-              >
-                <option value="none">بدون إطار</option>
-                <option value="simple">بسيط</option>
-                <option value="rounded">مدور</option>
-                <option value="modern">حديث</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-sm font-medium mb-1">شكل الزوايا</label>
-              <select
-                value={design.cornerStyle}
-                onChange={(e) => setDesign({ ...design, cornerStyle: e.target.value as any })}
-                className="w-full p-2 border rounded"
-              >
-                <option value="square">مربعة</option>
-                <option value="rounded">مدورة</option>
-                <option value="circle">دائرية</option>
-              </select>
-            </div>
-          </div>
-
-          {/* خيارات إضافية */}
-          <div className="flex gap-4">
-            <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={design.includeLogo}
-                onChange={(e) => setDesign({ ...design, includeLogo: e.target.checked })}
-                className="w-4 h-4"
-              />
-              <span>إظهار الشعار</span>
-            </label>
-            <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={design.includeText}
-                onChange={(e) => setDesign({ ...design, includeText: e.target.checked })}
-                className="w-4 h-4"
-              />
-              <span>إظهار النص</span>
-            </label>
-          </div>
-
-          {/* معاينة التصميم */}
-          <div className="border-t pt-4 mt-4">
-            <h4 className="font-bold mb-2">معاينة التصميم</h4>
-            <div className="bg-gray-100 p-4 rounded-lg flex justify-center">
-              <div className={`p-4 bg-white ${frameStyles[design.frameStyle]}`}>
-                <div className="w-32 h-32 bg-gray-200 flex items-center justify-center rounded-lg">
-                  <IoQrCode size={48} className="text-gray-400" />
+              <div>
+                <label className="block text-sm font-medium mb-2">لون الرمز</label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="color"
+                    value={design.foregroundColor}
+                    onChange={(e) => setDesign({ ...design, foregroundColor: e.target.value })}
+                    className="w-12 h-10 rounded border cursor-pointer"
+                  />
+                  <input
+                    type="text"
+                    value={design.foregroundColor}
+                    onChange={(e) => setDesign({ ...design, foregroundColor: e.target.value })}
+                    className="flex-1 p-2 border rounded bg-gray-800 text-white"
+                  />
                 </div>
               </div>
             </div>
-          </div>
 
-          <div className="flex gap-2">
-            <Button variant="primary" onClick={saveDesignSettings} fullWidth>
-              حفظ الإعدادات
-            </Button>
-            <Button variant="outline" onClick={() => setShowDesignModal(false)} fullWidth>
-              إلغاء
-            </Button>
+            <div>
+              <label className="block text-sm font-medium mb-2">حجم QR (بكسل): {design.size}px</label>
+              <input
+                type="range"
+                min="150"
+                max="400"
+                step="10"
+                value={design.size}
+                onChange={(e) => setDesign({ ...design, size: parseInt(e.target.value) })}
+                className="w-full"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium mb-2">شكل الإطار</label>
+                <select
+                  value={design.frameStyle}
+                  onChange={(e) => setDesign({ ...design, frameStyle: e.target.value as any })}
+                  className="w-full p-2 border rounded bg-gray-800 text-white"
+                >
+                  <option value="none">بدون إطار</option>
+                  <option value="simple">بسيط</option>
+                  <option value="rounded">مدور</option>
+                  <option value="modern">حديث</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-2">شكل الزوايا</label>
+                <select
+                  value={design.cornerStyle}
+                  onChange={(e) => setDesign({ ...design, cornerStyle: e.target.value as any })}
+                  className="w-full p-2 border rounded bg-gray-800 text-white"
+                >
+                  <option value="square">مربعة</option>
+                  <option value="rounded">مدورة</option>
+                  <option value="circle">دائرية</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-4">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={design.includeLogo}
+                  onChange={(e) => setDesign({ ...design, includeLogo: e.target.checked })}
+                  className="w-4 h-4"
+                />
+                <span>إظهار الشعار</span>
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={design.includeText}
+                  onChange={(e) => setDesign({ ...design, includeText: e.target.checked })}
+                  className="w-4 h-4"
+                />
+                <span>إظهار النص</span>
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={design.shadow}
+                  onChange={(e) => setDesign({ ...design, shadow: e.target.checked })}
+                  className="w-4 h-4"
+                />
+                <span>إظهار الظل</span>
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={design.gradient}
+                  onChange={(e) => setDesign({ ...design, gradient: e.target.checked })}
+                  className="w-4 h-4"
+                />
+                <span>تدرج لوني</span>
+              </label>
+            </div>
+
+            {design.gradient && (
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium mb-2">بداية التدرج</label>
+                  <input
+                    type="color"
+                    value={design.gradientStart}
+                    onChange={(e) => setDesign({ ...design, gradientStart: e.target.value })}
+                    className="w-full h-10 rounded border cursor-pointer"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-2">نهاية التدرج</label>
+                  <input
+                    type="color"
+                    value={design.gradientEnd}
+                    onChange={(e) => setDesign({ ...design, gradientEnd: e.target.value })}
+                    className="w-full h-10 rounded border cursor-pointer"
+                  />
+                </div>
+              </div>
+            )}
+
+            <div className="border-t pt-4 mt-2">
+              <h4 className="font-bold mb-3">معاينة التصميم</h4>
+              <div className="bg-gray-100 p-6 rounded-xl flex justify-center">
+                {qrPreview ? (
+                  <img
+                    src={qrPreview}
+                    alt="معاينة تصميم QR"
+                    className="max-w-full h-auto"
+                    style={{ width: 'min(100%, 440px)' }}
+                  />
+                ) : (
+                  <div className="flex h-32 items-center"><BusyDots /></div>
+                )}
+              </div>
+            </div>
+
+            <div className="flex gap-3 pt-2">
+              <button
+                onClick={saveDesignSettings}
+                className="flex-1 bg-[#084835] text-[#F4F7F4] py-2.5 rounded-xl font-semibold hover:bg-[#06382A] transition-all"
+              >
+                حفظ الإعدادات
+              </button>
+              <button
+                onClick={() => setShowDesignModal(false)}
+                className="flex-1 bg-gray-700 text-white py-2.5 rounded-xl font-semibold hover:bg-gray-600 transition-all"
+              >
+                إلغاء
+              </button>
+            </div>
           </div>
-        </div>
-      </Modal>
+        </Modal>
+      )}
     </>
   );
 };

@@ -1,145 +1,157 @@
 // frontend/src/services/api/upload.service.ts
+import { apiClient } from './client';
+import { getOptimizedImageUrl } from '../../utils/imageHelpers';
 
-import apiClient from './client';
-
-export interface UploadResponse {
-  imageUrl: string;
-  publicId?: string;
-  size?: number;
-  format?: string;
+export interface UploadOptions {
+  type?: string;
+  id?: string;
+  subType?: string;
 }
 
-export type UploadType = 
-  | 'restaurant_logo'
-  | 'restaurant_cover'
-  | 'menu_item'
-  | 'store_logo'
-  | 'store_cover'
-  | 'product'
-  | 'category'
-  | 'coupon'
-  | 'marketing'
-  | 'user_avatar'
-  | 'general';
+/**
+ * شكل ما يُرجعه الخادم فعلاً من POST /api/upload.
+ *
+ * كان معلَناً هنا بحقل `url` لا وجود له في الاستجابة — الخادم يُرجع
+ * `imageUrl`. أي مستدعٍ يثق بالنوع ويقرأ `.url` كان يحصل على undefined.
+ */
+export interface UploadedImage {
+  imageUrl: string;
+  imageId: string;
+  fullUrl?: string;
+}
+
+export interface UploadedVideo {
+  url: string;
+  key: string;
+}
+
+/** يجب أن تطابق ALLOWED_VIDEO_TYPES في الخادم */
+export const ALLOWED_VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/quicktime'];
+
+/** الحد الأقصى للفيديو — نفس قيمة R2_MAX_VIDEO_MB في الخادم */
+export const MAX_VIDEO_MB = Number(import.meta.env.VITE_MAX_VIDEO_MB || 100);
+
+/** رفع الملف إلى R2 عبر رابط موقّع، مع تقدّم حقيقي. axios لا يلزمنا هنا: طلب خام بلا اعتماديات. */
+const putToR2 = (uploadUrl: string, file: File, onProgress?: (percent: number) => void): Promise<void> =>
+  new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('PUT', uploadUrl, true);
+    xhr.setRequestHeader('Content-Type', file.type);
+
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && onProgress) {
+        onProgress(Math.round((event.loaded / event.total) * 100));
+      }
+    };
+
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) resolve();
+      else reject(new Error(`فشل الرفع إلى التخزين (${xhr.status})`));
+    };
+    xhr.onerror = () => reject(new Error('تعذّر الاتصال بخدمة التخزين'));
+    xhr.onabort = () => reject(new Error('أُلغي الرفع'));
+
+    xhr.send(file);
+  });
 
 class UploadService {
-  private readonly MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
-  private readonly ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg'];
+  /**
+   * رفع صورة واحدة
+   */
+  async uploadImage(file: File, options: UploadOptions = {}): Promise<UploadedImage> {
+    return apiClient.uploadImage(file, options.type, options.id, options.subType);
+  }
 
-  private validateFile(file: File): void {
-    if (!this.ALLOWED_TYPES.includes(file.type)) {
-      throw new Error('نوع الملف غير مدعوم. يرجى رفع صورة من نوع JPG, PNG, أو WEBP');
+  /**
+   * رفع عدة صور
+   */
+  async uploadMultipleImages(files: File[], options: UploadOptions = {}): Promise<UploadedImage[]> {
+    const result = await apiClient.uploadMultipleImages(files, options.type, options.id, options.subType);
+    return result.images || [];
+  }
+
+  /**
+   * رفع فيديو.
+   * المسار الافتراضي: رابط موقّع → رفع مباشر إلى R2 → تأكيد.
+   * الملف لا يمر بخادم Heroku، فلا تحدّه مهلة الـ 30 ثانية ولا قرص الدينو المؤقت.
+   * إن فشل الرفع المباشر (CORS غير مضبوط على الحاوية مثلاً) نعيد المحاولة عبر الخادم
+   * للمقاطع الصغيرة فقط.
+   */
+  async uploadVideo(
+    file: File,
+    options: UploadOptions = {},
+    onProgress?: (percent: number) => void
+  ): Promise<UploadedVideo> {
+    if (!ALLOWED_VIDEO_TYPES.includes(file.type)) {
+      throw new Error('صيغة الفيديو غير مدعومة. الصيغ المسموحة: MP4 أو WEBM أو MOV.');
     }
-    
-    if (file.size > this.MAX_FILE_SIZE) {
-      throw new Error(`حجم الملف كبير جداً. الحد الأقصى هو ${this.MAX_FILE_SIZE / (1024 * 1024)}MB`);
+    if (file.size > MAX_VIDEO_MB * 1024 * 1024) {
+      throw new Error(`حجم الفيديو كبير جداً. الحد الأقصى ${MAX_VIDEO_MB} ميغابايت.`);
     }
-  }
 
-  async uploadImage(file: File, type: UploadType = 'general'): Promise<UploadResponse> {
-    this.validateFile(file);
-    return apiClient.upload('/upload', file, type);
-  }
-
-  async uploadMultipleImages(files: File[], type: UploadType = 'general'): Promise<UploadResponse[]> {
-    const promises = files.map(file => this.uploadImage(file, type));
-    return Promise.all(promises);
-  }
-
-  async uploadBase64Image(base64: string, type: UploadType = 'general'): Promise<UploadResponse> {
-    // Convert base64 to blob
-    const blob = this.base64ToBlob(base64);
-    const file = new File([blob], `image_${Date.now()}.png`, { type: 'image/png' });
-    return this.uploadImage(file, type);
-  }
-
-  private base64ToBlob(base64: string): Blob {
-    const matches = base64.match(/^data:([A-Za-z-+\/]+);base64,(.+)$/);
-    if (!matches || matches.length !== 3) {
-      throw new Error('Invalid base64 string');
-    }
-    
-    const contentType = matches[1];
-    const base64Data = matches[2];
-    const byteCharacters = atob(base64Data);
-    const byteNumbers = new Array(byteCharacters.length);
-    
-    for (let i = 0; i < byteCharacters.length; i++) {
-      byteNumbers[i] = byteCharacters.charCodeAt(i);
-    }
-    
-    const byteArray = new Uint8Array(byteNumbers);
-    return new Blob([byteArray], { type: contentType });
-  }
-
-  async deleteImage(imageUrl: string): Promise<void> {
-    // Extract public ID from URL if needed
-    const publicId = this.extractPublicIdFromUrl(imageUrl);
-    if (publicId) {
-      return apiClient.delete(`/upload/${publicId}`);
-    }
-  }
-
-  private extractPublicIdFromUrl(url: string): string | null {
-    // Example: https://cloudinary.com/.../upload/v123456/menu/item_123.jpg
-    const matches = url.match(/\/([^\/]+)\.[a-z]{3,4}$/);
-    return matches ? matches[1] : null;
-  }
-
-  // Helper method to compress image before upload
-  async compressAndUpload(file: File, type: UploadType = 'general', maxWidth = 1200): Promise<UploadResponse> {
-    const compressed = await this.compressImage(file, maxWidth);
-    return this.uploadImage(compressed, type);
-  }
-
-  private async compressImage(file: File, maxWidth: number): Promise<File> {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      
-      reader.onload = (e) => {
-        const img = new Image();
-        img.src = e.target?.result as string;
-        
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          let width = img.width;
-          let height = img.height;
-          
-          if (width > maxWidth) {
-            height = (height * maxWidth) / width;
-            width = maxWidth;
-          }
-          
-          canvas.width = width;
-          canvas.height = height;
-          
-          const ctx = canvas.getContext('2d');
-          ctx?.drawImage(img, 0, 0, width, height);
-          
-          canvas.toBlob(
-            (blob) => {
-              if (blob) {
-                const compressedFile = new File([blob], file.name, {
-                  type: 'image/jpeg',
-                  lastModified: Date.now(),
-                });
-                resolve(compressedFile);
-              } else {
-                reject(new Error('Failed to compress image'));
-              }
-            },
-            'image/jpeg',
-            0.8
-          );
-        };
-        
-        img.onerror = () => reject(new Error('Failed to load image'));
-      };
-      
-      reader.onerror = () => reject(new Error('Failed to read file'));
+    const presigned = await apiClient.createVideoUploadUrl({
+      fileName: file.name,
+      contentType: file.type,
+      size: file.size,
+      type: options.type,
+      id: options.id,
+      subType: options.subType || 'video'
     });
+
+    try {
+      await putToR2(presigned.uploadUrl, file, onProgress);
+    } catch (error) {
+      console.warn('⚠️ فشل الرفع المباشر إلى R2، جارٍ المحاولة عبر الخادم:', error);
+      const fallback = await apiClient.uploadVideoViaServer(
+        file,
+        options.type,
+        options.id,
+        options.subType || 'video'
+      );
+      onProgress?.(100);
+      return { url: fallback.videoUrl, key: fallback.key };
+    }
+
+    const completed = await apiClient.completeVideoUpload({
+      key: presigned.key,
+      type: options.type,
+      id: options.id,
+      subType: options.subType || 'video',
+      originalName: file.name
+    });
+
+    onProgress?.(100);
+    return { url: completed.videoUrl, key: completed.key };
+  }
+
+  /**
+   * حذف فيديو (نفس مسار حذف الصور — كلاهما كائن في R2)
+   */
+  async deleteVideo(videoUrl: string, key?: string): Promise<void> {
+    return apiClient.deleteImage(videoUrl, key);
+  }
+
+  /**
+   * حذف صورة
+   */
+  async deleteImage(imageUrl: string, imageId?: string): Promise<void> {
+    return apiClient.deleteImage(imageUrl, imageId);
+  }
+
+  /**
+   * جلب صور النشاط التجاري
+   */
+  async getBusinessImages(): Promise<any[]> {
+    return apiClient.getBusinessImages();
+  }
+
+  /**
+   * الحصول على رابط صورة محسن
+   */
+  getOptimizedUrl(url: string, options?: { width?: number; height?: number; quality?: number; format?: string }): string {
+    return getOptimizedImageUrl(url, options);
   }
 }
 
 export const uploadService = new UploadService();
+export default uploadService;

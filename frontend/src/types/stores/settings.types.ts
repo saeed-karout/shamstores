@@ -2,6 +2,7 @@
 
 export interface DeliverySettings {
   enableDelivery: boolean;
+  deliveryProvider?: 'business' | 'platform';
   baseFee: number;
   feePerKm: number;
   minDistance: number;

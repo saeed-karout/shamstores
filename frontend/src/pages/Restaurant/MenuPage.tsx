@@ -1,31 +1,41 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import '@/styles/orders.css';
+import '@/styles/catalog.css';
+import { formatPrice } from '@/utils/currency';
 import { useMenu } from '../../hooks/useMenu';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useAuth } from '../../hooks/useAuth';
+import { useRestaurant } from '../../hooks/useRestaurant';
 import { Category, MenuItem } from '../../services/types';
 import Loader from '../../components/common/Loader';
 import Modal from '../../components/common/Modal';
 import Button from '../../components/common/Button';
-import { IoAdd, IoPencil, IoTrash, IoEye, IoEyeOff, IoClose } from 'react-icons/io5';
+import { IoAdd, IoPencil, IoTrash, IoEye, IoEyeOff, IoClose, IoSearch, IoLayersOutline, IoImage } from 'react-icons/io5';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
 import { getImageUrl } from '@/utils/imageHelpers';
+import MultiImageUploader from '@/components/settings/MultiImageUploader';
+import useUsdPricing from '@/hooks/useUsdPricing';
+import UsdPriceFields from '@/components/pricing/UsdPriceFields';
+import AiImportTool from '@/components/ai/AiImportTool';
+import AiDescribeButton from '@/components/ai/AiDescribeButton';
+import EnhanceImageButton from '@/components/ai/EnhanceImageButton';
 
 const C = {
-  bg:     '#082E24',
-  card:   '#112E23',
-  prim:   '#0D4A3A',
-  surf:   '#0F3D31',
-  surfL:  '#164D3E',
-  accent: '#C8E235',
-  acDk:   '#A8C220',
-  text:   '#E8F5E9',
-  muted:  '#9DC4AC',
-  border: 'rgba(200,226,53,0.15)',
-  red:    '#FF6B6B',
-  blue:   '#60A5FA',
-  yellow: '#F59E0B',
-  purple: '#A78BFA',
+  bg:     'rgb(var(--c-bg))',
+  card:   'rgb(var(--c-card))',
+  prim:   'rgb(var(--c-prim))',
+  surf:   'rgb(var(--c-surf))',
+  surfL:  'rgb(var(--c-surf-l))',
+  accent: 'rgb(var(--c-accent))',
+  acDk:   'rgb(var(--c-accent-dk))',
+  text:   'rgb(var(--c-text))',
+  muted:  'rgb(var(--c-muted))',
+  border: 'rgba(var(--c-accent), 0.15)',
+  red:    'rgb(var(--c-red))',
+  blue:   'rgb(var(--c-blue))',
+  yellow: 'rgb(var(--c-yellow))',
+  purple: 'rgb(var(--c-purple))',
 };
 
 interface Size {
@@ -58,6 +68,38 @@ const labelStyle: React.CSSProperties = {
 };
 
 const MenuPage: React.FC = () => {
+  const { restaurant, loading: restaurantLoading } = useRestaurant();
+  const [selectedRestaurantId, setSelectedRestaurantId] = useState<string>('');
+
+  const branchOptions = useMemo(() => {
+    if (!restaurant) return [];
+
+    return [
+      {
+        id: restaurant.id,
+        name: restaurant.name,
+        label: restaurant.branchLabel || restaurant.subdomain || restaurant.slug || restaurant.name,
+      },
+      ...(restaurant.linkedBranches || []).map((branch) => ({
+        id: branch.id,
+        name: branch.name,
+        label: branch.linkLabel || branch.name,
+      })),
+    ];
+  }, [restaurant]);
+
+  useEffect(() => {
+    if (restaurant && !selectedRestaurantId) {
+      setSelectedRestaurantId(restaurant.id);
+    }
+  }, [restaurant, selectedRestaurantId]);
+
+  const restaurantIdsForMenu = useMemo(() => {
+    if (!selectedRestaurantId) return [];
+    if (selectedRestaurantId === 'all') return branchOptions.map((branch) => branch.id);
+    return [selectedRestaurantId];
+  }, [selectedRestaurantId, branchOptions]);
+
   const {
     categories,
     menuItems,
@@ -70,7 +112,7 @@ const MenuPage: React.FC = () => {
     deleteMenuItem,
     toggleAvailability,
     refresh
-  } = useMenu();
+  } = useMenu({ restaurantIds: restaurantIdsForMenu });
 
   const permissions = usePermissions();
   const { isSuperAdmin, isOwner, isStaff } = useAuth();
@@ -92,6 +134,7 @@ const MenuPage: React.FC = () => {
   const [newAddonPrice, setNewAddonPrice] = useState('');
 
   const [categoryForm, setCategoryForm] = useState({
+    restaurantId: '',
     name: '',
     nameEn: '',
     description: '',
@@ -99,7 +142,13 @@ const MenuPage: React.FC = () => {
     image: '',
   });
 
+  // التسعير بالدولار — حقلٌ منفصل عن `itemForm` كي لا يمسّ وضع الليرة
+  const usdPricing = useUsdPricing();
+  const [priceUsd, setPriceUsd] = useState('');
+  // عنوان محرّكات البحث — يملؤه مساعد الوصف غالباً، ويعدّله التاجر
+  const [seoTitle, setSeoTitle] = useState('');
   const [itemForm, setItemForm] = useState({
+    restaurantId: '',
     categoryId: '',
     name: '',
     nameEn: '',
@@ -108,6 +157,12 @@ const MenuPage: React.FC = () => {
     price: '',
     discountedPrice: '',
     image: '',
+    /** معرض الصنف — الغلاف `image` هو أوّل صوره دائماً */
+    images: [] as string[],
+    sku: '',
+    trackStock: false,
+    stock: '',
+    minStockLevel: '',
     preparationTime: '',
     calories: '',
     hasSizes: false,
@@ -115,14 +170,18 @@ const MenuPage: React.FC = () => {
   });
 
   const resetCategoryForm = () => {
-    setCategoryForm({ name: '', nameEn: '', description: '', descriptionEn: '', image: '' });
+    setCategoryForm({ restaurantId: selectedRestaurantId === 'all' ? (restaurant?.id || '') : selectedRestaurantId, name: '', nameEn: '', description: '', descriptionEn: '', image: '' });
     setSelectedCategory(null);
   };
 
   const resetItemForm = () => {
+    setPriceUsd('');
+    setSeoTitle('');
     setItemForm({
+      restaurantId: selectedRestaurantId === 'all' ? (restaurant?.id || '') : selectedRestaurantId,
       categoryId: '', name: '', nameEn: '', description: '', descriptionEn: '',
-      price: '', discountedPrice: '', image: '', preparationTime: '', calories: '',
+      price: '', discountedPrice: '', image: '', images: [], sku: '', preparationTime: '', calories: '',
+      trackStock: false, stock: '', minStockLevel: '',
       hasSizes: false, hasAddons: false,
     });
     setSizes([
@@ -165,6 +224,7 @@ const MenuPage: React.FC = () => {
     if (category) {
       setSelectedCategory(category);
       setCategoryForm({
+        restaurantId: category.restaurantId,
         name: category.name, nameEn: category.nameEn || '',
         description: category.description || '', descriptionEn: category.descriptionEn || '',
         image: category.image || '',
@@ -177,11 +237,23 @@ const MenuPage: React.FC = () => {
     if (isStaff) { toast.error('ليس لديك صلاحية لإدارة العناصر'); return; }
     if (item) {
       setSelectedItem(item);
+      setSeoTitle((item as any).seoTitle || '');
+      setPriceUsd((item as any).priceUsd != null ? String((item as any).priceUsd) : '');
       setItemForm({
+        restaurantId: item.restaurantId,
         categoryId: item.categoryId, name: item.name, nameEn: item.nameEn || '',
         description: item.description || '', descriptionEn: item.descriptionEn || '',
         price: item.price.toString(), discountedPrice: item.discountedPrice?.toString() || '',
-        image: item.image || '', preparationTime: item.preparationTime?.toString() || '',
+        image: item.image || '',
+        // صنفٌ قديم بلا معرض: غلافه صورته الوحيدة
+        images: Array.isArray((item as any).images) && (item as any).images.length
+          ? ((item as any).images as string[])
+          : item.image ? [item.image] : [],
+        sku: item.sku || '',
+        trackStock: Boolean((item as any).trackStock),
+        stock: (item as any).stock?.toString() || '',
+        minStockLevel: (item as any).minStockLevel?.toString() || '',
+        preparationTime: item.preparationTime?.toString() || '',
         calories: item.calories?.toString() || '', hasSizes: item.hasSizes, hasAddons: item.hasAddons,
       });
       if (item.sizes) {
@@ -234,11 +306,13 @@ const MenuPage: React.FC = () => {
 
   const handleSaveItem = async () => {
     try {
-      if (!itemForm.name || !itemForm.price || !itemForm.categoryId) {
+      // بالدولار: الليرة معاينةٌ فقط، والخادم يعيد حسابها من `priceUsd`
+      const usdSyp = usdPricing.isUsd ? usdPricing.preview(priceUsd) : null;
+      if (!itemForm.name || !itemForm.categoryId || (usdPricing.isUsd ? !usdSyp : !itemForm.price)) {
         toast.error('يرجى إكمال جميع الحقول المطلوبة');
         return;
       }
-      const basePrice = parseFloat(itemForm.price) || 0;
+      const basePrice = usdSyp ?? (parseFloat(itemForm.price) || 0);
       const sizesObject: { [key: string]: number } = {};
       if (itemForm.hasSizes) {
         sizes.forEach(size => { if (size.name) sizesObject[size.name] = size.price > 0 ? size.price : basePrice; });
@@ -249,12 +323,19 @@ const MenuPage: React.FC = () => {
       }
       const data = {
         ...itemForm,
+        image: itemForm.images[0] || '',
+        seoTitle,
+        restaurantId: itemForm.restaurantId || selectedRestaurantId,
         price: basePrice,
         discountedPrice: itemForm.discountedPrice ? parseFloat(itemForm.discountedPrice) : null,
         preparationTime: itemForm.preparationTime ? parseInt(itemForm.preparationTime) : null,
+        trackStock: itemForm.trackStock,
+        stock: itemForm.trackStock ? parseInt(itemForm.stock || '0') : null,
+        minStockLevel: itemForm.trackStock ? parseInt(itemForm.minStockLevel || '5') : null,
         calories: itemForm.calories ? parseInt(itemForm.calories) : null,
         sizes: itemForm.hasSizes ? sizesObject : null,
         addons: itemForm.hasAddons ? addonsObject : null,
+        ...(usdPricing.isUsd ? { priceUsd: parseFloat(priceUsd) } : {}),
       };
       if (!selectedItem && isOwner && menuItems.length >= permissions.getMaxItems()) {
         toast.error(`لقد تجاوزت الحد المسموح به من العناصر (${permissions.getMaxItems()})`);
@@ -278,7 +359,8 @@ const MenuPage: React.FC = () => {
     if (isStaff) { toast.error('ليس لديك صلاحية لحذف الفئات'); return; }
     if (window.confirm('هل أنت متأكد من حذف هذه الفئة؟')) {
       try {
-        await deleteCategory(id);
+        const category = categories.find((cat) => cat.id === id);
+        await deleteCategory(id, category?.restaurantId);
         toast.success('تم حذف الفئة بنجاح');
       } catch (error: any) {
         toast.error(error.response?.data?.error || 'حدث خطأ');
@@ -290,7 +372,8 @@ const MenuPage: React.FC = () => {
     if (isStaff) { toast.error('ليس لديك صلاحية لحذف العناصر'); return; }
     if (window.confirm('هل أنت متأكد من حذف هذا العنصر؟')) {
       try {
-        await deleteMenuItem(id);
+        const item = menuItems.find((menuItem) => menuItem.id === id);
+        await deleteMenuItem(id, item?.restaurantId);
         toast.success('تم حذف العنصر بنجاح');
       } catch (error: any) {
         toast.error(error.response?.data?.error || 'حدث خطأ');
@@ -314,172 +397,237 @@ const MenuPage: React.FC = () => {
     }
   };
 
-  if (loading) return <Loader fullScreen />;
+  const getBranchLabel = (restaurantId?: string) => {
+    if (!restaurantId || !restaurant) return '';
+    if (restaurantId === restaurant.id) return restaurant.branchLabel || restaurant.subdomain || restaurant.slug || restaurant.name;
+    return restaurant.linkedBranches?.find((branch) => branch.id === restaurantId)?.linkLabel || '';
+  };
+
+  const [query, setQuery] = useState('');
+  const [catFilter, setCatFilter] = useState<string>('all');
+  const [showCats, setShowCats] = useState(false);
+
+  const visibleItems = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return (menuItems || []).filter(
+      (i) =>
+        (catFilter === 'all' || i.categoryId === catFilter) &&
+        (!q || [i.name, i.nameEn].some((f) => (f || '').toLowerCase().includes(q)))
+    );
+  }, [menuItems, catFilter, query]);
+
+  if (loading || restaurantLoading) return <Loader fullScreen variant="grid" />;
 
   return (
-    <div style={{ background: C.bg, minHeight: '100vh', padding: 24, direction: 'rtl', color: C.text }}>
-      {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
-        <h1 style={{ fontSize: 24, fontWeight: 700, color: C.text, margin: 0 }}>إدارة القائمة</h1>
+    <div className="ss-page pc-page">
+      {/* ===== الأدوات ===== */}
+      <div className="pc-toolbar">
+        <label className="ob-search pc-search">
+          <IoSearch size={18} aria-hidden="true" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="ابحث باسم الطبق"
+            aria-label="بحث في القائمة"
+          />
+        </label>
+        {branchOptions.length > 1 && (
+          <select
+            className="pc-select"
+            value={selectedRestaurantId}
+            onChange={(e) => setSelectedRestaurantId(e.target.value)}
+            aria-label="الفرع"
+          >
+            <option value={restaurant?.id || ''}>الفرع الحالي: {restaurant?.name || ''}</option>
+            <option value="all">كل الفروع</option>
+            {restaurant?.linkedBranches?.map((branch) => (
+              <option key={branch.id} value={branch.id}>{branch.name}</option>
+            ))}
+          </select>
+        )}
         {(isSuperAdmin || isOwner) && (
-          <div style={{ display: 'flex', gap: 8 }}>
+          <div className="pc-toolbar-actions">
             <button
-              onClick={() => handleOpenCategoryModal()}
-              style={{ background: C.surf, border: `1px solid ${C.border}`, color: C.text, padding: '8px 16px', borderRadius: 10, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600 }}
+              type="button"
+              className="ss-btn ss-btn-ghost"
+              onClick={() => selectedRestaurantId === 'all' ? toast.error('اختر فرعاً محدداً لإضافة فئة') : handleOpenCategoryModal()}
+              disabled={selectedRestaurantId === 'all'}
             >
-              <IoAdd /> إضافة فئة
+              <IoAdd size={18} /> فئة
             </button>
             <button
-              onClick={() => handleOpenItemModal()}
-              style={{ background: C.accent, color: C.bg, padding: '8px 16px', borderRadius: 10, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, border: 'none' }}
+              type="button"
+              className="ss-btn ss-btn-primary"
+              onClick={() => selectedRestaurantId === 'all' ? toast.error('اختر فرعاً محدداً لإضافة طبق') : handleOpenItemModal()}
+              disabled={selectedRestaurantId === 'all'}
             >
-              <IoAdd /> إضافة عنصر
+              <IoAdd size={18} /> إضافة طبق
             </button>
           </div>
         )}
       </div>
 
-      {/* Categories */}
-      <div style={{ marginBottom: 32 }}>
-        <h2 style={{ fontSize: 18, fontWeight: 600, color: C.text, marginBottom: 16 }}>الفئات</h2>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 16 }}>
-          {categories.map(cat => (
-            <div key={cat.id} style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 16, padding: 20 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                <div>
-                  <h3 style={{ fontWeight: 600, color: C.text, margin: 0 }}>{cat.name}</h3>
-                  {cat.nameEn && <p style={{ fontSize: 13, color: C.muted, margin: '4px 0 0' }}>{cat.nameEn}</p>}
-                </div>
-                {(isSuperAdmin || isOwner) && (
-                  <div style={{ display: 'flex', gap: 8 }}>
-                    <button onClick={() => handleOpenCategoryModal(cat)} style={{ background: 'none', border: 'none', color: C.accent, cursor: 'pointer', padding: 4 }}>
-                      <IoPencil size={18} />
-                    </button>
-                    <button onClick={() => handleDeleteCategory(cat.id)} style={{ background: 'none', border: 'none', color: C.red, cursor: 'pointer', padding: 4 }}>
-                      <IoTrash size={18} />
-                    </button>
-                  </div>
-                )}
-              </div>
-              {cat.image && (
-                <img src={getImageUrl(cat.image)} alt={cat.name} style={{ width: '100%', height: 120, objectFit: 'cover', marginTop: 12, borderRadius: 8 }} />
-              )}
-              <p style={{ fontSize: 13, color: C.muted, marginTop: 8 }}>{cat.description}</p>
-              <p style={{ fontSize: 12, color: C.muted, marginTop: 4, opacity: 0.7 }}>
-                {menuItems.filter(i => i.categoryId === cat.id).length} عنصر
-              </p>
-            </div>
+      {/* ===== الفئات: شريط تصفية، وإدارتها عند الطلب ===== */}
+      <div className="pc-cats">
+        <div className="ob-tabs" role="tablist" aria-label="تصفية حسب الفئة">
+          <button type="button" role="tab" className="ob-tab" aria-selected={catFilter === 'all'} onClick={() => setCatFilter('all')}>
+            الكل <span>{menuItems.length}</span>
+          </button>
+          {categories.map((cat) => (
+            <button key={cat.id} type="button" role="tab" className="ob-tab" aria-selected={catFilter === cat.id} onClick={() => setCatFilter(cat.id)}>
+              {cat.name} <span>{menuItems.filter((i) => i.categoryId === cat.id).length}</span>
+            </button>
           ))}
         </div>
-      </div>
-
-      {/* Menu Items */}
-      <div>
-        <h2 style={{ fontSize: 18, fontWeight: 600, color: C.text, marginBottom: 16 }}>عناصر القائمة</h2>
-        {loading ? (
-          <Loader />
-        ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 16 }}>
-            {menuItems && menuItems.length > 0 ? (
-              menuItems.map((item) => {
-                const basePrice = item.discountedPrice ? Number(item.discountedPrice) : Number(item.price);
-                return (
-                  <div key={item.id} style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 16, padding: 20 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                      <div>
-                        <h3 style={{ fontWeight: 600, color: C.text, margin: 0 }}>{item.name}</h3>
-                        {item.nameEn && <p style={{ fontSize: 13, color: C.muted, margin: '4px 0 0' }}>{item.nameEn}</p>}
-                      </div>
-                      <div style={{ display: 'flex', gap: 6 }}>
-                        <button
-                          onClick={() => toggleAvailability(item.id)}
-                          style={{ background: 'none', border: 'none', color: item.isAvailable ? C.accent : C.muted, cursor: 'pointer', padding: 4 }}
-                          title={item.isAvailable ? 'إخفاء' : 'إظهار'}
-                        >
-                          {item.isAvailable ? <IoEye size={18} /> : <IoEyeOff size={18} />}
-                        </button>
-                        {(isSuperAdmin || isOwner) && (
-                          <>
-                            <button onClick={() => handleOpenItemModal(item)} style={{ background: 'none', border: 'none', color: C.accent, cursor: 'pointer', padding: 4 }}>
-                              <IoPencil size={18} />
-                            </button>
-                            <button onClick={() => handleDeleteItem(item.id)} style={{ background: 'none', border: 'none', color: C.red, cursor: 'pointer', padding: 4 }}>
-                              <IoTrash size={18} />
-                            </button>
-                          </>
-                        )}
-                      </div>
-                    </div>
-
-                    {item.image && (
-                      <img src={getImageUrl(item.image)} alt={item.name} style={{ width: '100%', height: 120, objectFit: 'cover', marginTop: 12, borderRadius: 8 }} />
-                    )}
-
-                    <p style={{ fontSize: 13, color: C.muted, marginTop: 8, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-                      {item.description}
-                    </p>
-
-                    {item.hasSizes && item.sizes && (
-                      <div style={{ marginTop: 8 }}>
-                        <span style={{ fontSize: 12, fontWeight: 500, color: C.muted }}>المقاسات:</span>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
-                          {Object.entries(typeof item.sizes === 'string' ? JSON.parse(item.sizes) : item.sizes).map(([size, price]) => {
-                            const priceNum = Number(price);
-                            const priceColor = priceNum < basePrice ? C.accent : priceNum > basePrice ? C.blue : C.muted;
-                            return (
-                              <span key={size} style={{ background: C.surfL, padding: '2px 8px', borderRadius: 6, fontSize: 12, color: C.text }}>
-                                {size}: <span style={{ fontWeight: 700, color: priceColor }}>{priceNum.toFixed(2)} ل.س</span>
-                              </span>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
-
-                    {item.hasAddons && item.addons && (
-                      <div style={{ marginTop: 8 }}>
-                        <span style={{ fontSize: 12, fontWeight: 500, color: C.muted }}>الإضافات:</span>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
-                          {Object.entries(typeof item.addons === 'string' ? JSON.parse(item.addons) : item.addons).map(([id, addon]: [string, any]) => (
-                            <span key={id} style={{ background: C.prim, padding: '2px 8px', borderRadius: 6, fontSize: 12, color: C.text }}>
-                              {addon.name}: <span style={{ fontWeight: 700 }}>{Number(addon.price).toFixed(2)} ل.س</span>
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 12, paddingTop: 12, borderTop: `1px solid ${C.border}` }}>
-                      <span style={{ fontSize: 13, color: C.muted }}>
-                        {categories.find(c => c.id === item.categoryId)?.name || 'بدون فئة'}
-                      </span>
-                      <div>
-                        {item.discountedPrice && Number(item.discountedPrice) > 0 ? (
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                            <span style={{ fontWeight: 700, color: C.accent }}>{Number(item.discountedPrice).toFixed(2)} ل.س</span>
-                            <span style={{ fontSize: 12, color: C.muted, textDecoration: 'line-through' }}>{Number(item.price).toFixed(2)} ل.س</span>
-                          </div>
-                        ) : (
-                          <span style={{ fontWeight: 700, color: C.text }}>{Number(item.price).toFixed(2)} ل.س</span>
-                        )}
-                      </div>
-                    </div>
-
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: C.muted, marginTop: 6, opacity: 0.7 }}>
-                      <span>مشاهدات: {item.viewsCount || 0}</span>
-                      <span>طلبات: {item.ordersCount || 0}</span>
-                    </div>
-                  </div>
-                );
-              })
-            ) : (
-              <div style={{ gridColumn: '1/-1', textAlign: 'center', padding: '32px 0', color: C.muted }}>
-                لا توجد عناصر في القائمة. أضف عنصراً جديداً!
-              </div>
-            )}
-          </div>
+        {(isSuperAdmin || isOwner) && categories.length > 0 && (
+          <button type="button" className="pc-link" onClick={() => setShowCats((v) => !v)} aria-expanded={showCats}>
+            <IoLayersOutline size={16} /> {showCats ? 'إخفاء إدارة الفئات' : 'إدارة الفئات'}
+          </button>
         )}
       </div>
+
+      {(showCats || categories.length === 0) && (
+        <section className="ss-card pc-panel" aria-labelledby="cats-title">
+          <header className="pc-panel-head">
+            <div>
+              <h2 id="cats-title">الفئات</h2>
+              <p>{categories.length ? `${categories.length} فئة في قائمتك` : 'الفئات أقسام قائمتك: مقبلات، مشاوي، حلويات…'}</p>
+            </div>
+          </header>
+          {categories.length === 0 ? (
+            <div className="ob-empty">
+              <b>لا فئات بعد</b>
+              <p>أنشئ فئتك الأولى ثم أضف أطباقك إليها.</p>
+              {(isSuperAdmin || isOwner) && (
+                <button type="button" onClick={() => handleOpenCategoryModal()}>إضافة فئة</button>
+              )}
+            </div>
+          ) : (
+            <ul className="pc-cat-list">
+              {categories.map((cat) => (
+                <li key={cat.id}>
+                  <span className="pc-cat-thumb">
+                    {cat.image ? <img src={getImageUrl(cat.image)} alt="" loading="lazy" /> : <IoLayersOutline size={18} />}
+                  </span>
+                  <span className="pc-cat-main">
+                    <b>{cat.name}</b>
+                    <small>
+                      {menuItems.filter((i) => i.categoryId === cat.id).length} طبق
+                      {getBranchLabel(cat.restaurantId) ? ` · ${getBranchLabel(cat.restaurantId)}` : ''}
+                    </small>
+                  </span>
+                  {(isSuperAdmin || isOwner) && (
+                    <span className="pc-actions">
+                      <button type="button" className="pc-act" onClick={() => handleOpenCategoryModal(cat)} aria-label={`تعديل ${cat.name}`}>
+                        <IoPencil size={16} />
+                      </button>
+                      <button type="button" className="pc-act is-danger" onClick={() => handleDeleteCategory(cat.id)} aria-label={`حذف ${cat.name}`}>
+                        <IoTrash size={16} />
+                      </button>
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      {/* ===== الأطباق ===== */}
+      <section aria-labelledby="items-title">
+        <div className="pc-section-head">
+          <h2 id="items-title">
+            {catFilter === 'all' ? 'كلّ الأطباق' : categories.find((c) => c.id === catFilter)?.name || 'الأطباق'}
+            <span>{visibleItems.length}</span>
+          </h2>
+          {(isSuperAdmin || isOwner) && (
+            <div className="pc-section-tools">
+              <AiImportTool
+                kind="restaurant"
+                colors={{ text: C.text, muted: C.muted, card: C.card, surface: C.surf, border: C.border, accent: C.accent, bg: C.bg }}
+                onDone={refresh}
+                branchId={selectedRestaurantId && selectedRestaurantId !== 'all' ? selectedRestaurantId : undefined}
+                categories={categories.map((c) => c.name)}
+              />
+            </div>
+          )}
+        </div>
+
+        {visibleItems.length === 0 ? (
+          <div className="ss-card">
+            <div className="ob-empty">
+              <b>{menuItems.length === 0 ? 'قائمتك فارغة' : 'لا أطباق تطابق البحث'}</b>
+              <p>{menuItems.length === 0 ? 'أضف طبقك الأوّل بصورةٍ شهيّة وسعر — ويظهر لزبائنك فوراً.' : 'جرّب كلمةً أخرى أو فئةً أخرى.'}</p>
+              {menuItems.length === 0 && (isSuperAdmin || isOwner) && categories.length > 0 && (
+                <button type="button" onClick={() => handleOpenItemModal()}>إضافة طبق</button>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="pc-grid">
+            {visibleItems.map((item) => {
+              const sale = item.discountedPrice && Number(item.discountedPrice) > 0 ? Number(item.discountedPrice) : null;
+              const sizesCount = item.hasSizes && item.sizes ? Object.keys(typeof item.sizes === 'string' ? JSON.parse(item.sizes) : item.sizes).length : 0;
+              const addonsCount = item.hasAddons && item.addons ? Object.keys(typeof item.addons === 'string' ? JSON.parse(item.addons) : item.addons).length : 0;
+              const extras = [sizesCount ? `${sizesCount} أحجام` : '', addonsCount ? `${addonsCount} إضافات` : ''].filter(Boolean).join(' · ');
+              return (
+                <article key={item.id} className={`pc-card ${item.isAvailable ? '' : 'is-hidden'}`}>
+                  <div className="pc-media">
+                    {item.image ? (
+                      <img src={getImageUrl(item.image)} alt={item.name} loading="lazy" />
+                    ) : (
+                      <span className="pc-noimg"><IoImage size={30} /> بلا صورة</span>
+                    )}
+                    <span className="pc-badges">
+                      {sale !== null && <span className="pc-badge is-sale">عرض</span>}
+                      {!item.isAvailable && <span className="pc-badge is-dark">مخفيّ</span>}
+                    </span>
+                  </div>
+
+                  <div className="pc-body">
+                    <span className="pc-cat">{categories.find((c) => c.id === item.categoryId)?.name || 'بدون فئة'}</span>
+                    <h3>{item.name}</h3>
+                    {getBranchLabel(item.restaurantId) && selectedRestaurantId === 'all' && <small className="pc-branch">{getBranchLabel(item.restaurantId)}</small>}
+                    <div className="pc-price">
+                      <strong>{formatPrice(sale ?? Number(item.price))}</strong>
+                      {sale !== null && <s>{formatPrice(Number(item.price))}</s>}
+                    </div>
+                    {extras && <small className="pc-extras">{extras}</small>}
+                    <small className="pc-meta">
+                      {item.ordersCount || 0} طلب · {item.viewsCount || 0} مشاهدة
+                    </small>
+                  </div>
+
+                  <footer className="pc-foot">
+                    <button
+                      type="button"
+                      className={`pc-toggle ${item.isAvailable ? 'is-on' : ''}`}
+                      role="switch"
+                      aria-checked={item.isAvailable}
+                      onClick={() => toggleAvailability(item.id, item.restaurantId)}
+                      title={item.isAvailable ? 'متوفّر — اضغط لإخفائه' : 'مخفيّ — اضغط لإظهاره'}
+                    >
+                      <span className="pc-toggle-track"><span /></span>
+                      <span className="pc-toggle-text">{item.isAvailable ? 'متوفّر' : 'مخفيّ'}</span>
+                    </button>
+                    {(isSuperAdmin || isOwner) && (
+                      <span className="pc-actions">
+                        <button type="button" className="pc-act" onClick={() => handleOpenItemModal(item)} aria-label={`تعديل ${item.name}`}>
+                          <IoPencil size={16} />
+                        </button>
+                        <button type="button" className="pc-act is-danger" onClick={() => handleDeleteItem(item.id)} aria-label={`حذف ${item.name}`}>
+                          <IoTrash size={16} />
+                        </button>
+                      </span>
+                    )}
+                  </footer>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
 
       {/* Category Modal */}
       <Modal
@@ -532,7 +680,7 @@ const MenuPage: React.FC = () => {
             <label style={labelStyle}>الفئة</label>
             <select value={itemForm.categoryId} onChange={(e) => setItemForm({ ...itemForm, categoryId: e.target.value })} style={{ ...inputStyle, appearance: 'none' }} required>
               <option value="" style={{ background: C.surf }}>اختر الفئة</option>
-              {categories.map(cat => <option key={cat.id} value={cat.id} style={{ background: C.surf }}>{cat.name}</option>)}
+              {categories.map(cat => <option key={cat.id} value={cat.id} style={{ background: C.surf }}>{cat.name}{getBranchLabel(cat.restaurantId) ? ` • ${getBranchLabel(cat.restaurantId)}` : ''}</option>)}
             </select>
           </div>
           <div>
@@ -543,6 +691,22 @@ const MenuPage: React.FC = () => {
             <label style={labelStyle}>اسم العنصر (إنجليزي)</label>
             <input type="text" value={itemForm.nameEn} onChange={(e) => setItemForm({ ...itemForm, nameEn: e.target.value })} style={inputStyle} />
           </div>
+          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <AiDescribeButton
+              name={itemForm.name}
+              price={itemForm.price}
+              category={categories.find((c) => c.id === itemForm.categoryId)?.name || null}
+              notes={itemForm.description}
+              imageUrl={itemForm.image || null}
+              hasExisting={!!(itemForm.description.trim() || itemForm.descriptionEn.trim())}
+              onApply={(copy) => {
+                setItemForm((f) => ({ ...f, description: copy.description, descriptionEn: copy.descriptionEn, nameEn: f.nameEn || copy.nameEn }));
+                if (copy.seoTitle) setSeoTitle(copy.seoTitle);
+              }}
+              plansHref="/plans"
+              colors={C}
+            />
+          </div>
           <div>
             <label style={labelStyle}>الوصف (عربي)</label>
             <textarea value={itemForm.description} onChange={(e) => setItemForm({ ...itemForm, description: e.target.value })} style={{ ...inputStyle, resize: 'vertical' }} rows={3} />
@@ -551,6 +715,22 @@ const MenuPage: React.FC = () => {
             <label style={labelStyle}>الوصف (إنجليزي)</label>
             <textarea value={itemForm.descriptionEn} onChange={(e) => setItemForm({ ...itemForm, descriptionEn: e.target.value })} style={{ ...inputStyle, resize: 'vertical' }} rows={3} />
           </div>
+          <div>
+            <label style={labelStyle}>عنوان الصفحة في محرّكات البحث</label>
+            <input type="text" maxLength={90} value={seoTitle} onChange={(e) => setSeoTitle(e.target.value)} style={inputStyle} placeholder={`${itemForm.name || 'اسم الصنف'} | ${restaurant?.name || 'مطعمك'}`} />
+          </div>
+          {usdPricing.isUsd && usdPricing.config ? (
+            <UsdPriceFields
+              config={usdPricing.config}
+              preview={usdPricing.preview}
+              priceUsd={priceUsd}
+              onChange={(next) => next.priceUsd !== undefined && setPriceUsd(next.priceUsd)}
+              inputStyle={inputStyle}
+              labelStyle={labelStyle}
+              colors={C}
+              showOriginal={false}
+            />
+          ) : (
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             <div>
               <label style={labelStyle}>السعر الأساسي (ل.س)</label>
@@ -561,6 +741,70 @@ const MenuPage: React.FC = () => {
               <input type="number" step="0.01" min="0" value={itemForm.discountedPrice} onChange={(e) => setItemForm({ ...itemForm, discountedPrice: e.target.value })} style={inputStyle} placeholder="0.00" />
             </div>
           </div>
+          )}
+          <div>
+            <label style={labelStyle}>رمز الصنف / الباركود</label>
+            <input
+              type="text"
+              value={itemForm.sku}
+              onChange={(e) => setItemForm({ ...itemForm, sku: e.target.value })}
+              style={{ ...inputStyle, fontFamily: 'monospace' }}
+              placeholder="امسح الباركود أو اكتبه — اتركه فارغاً إن لم يكن للصنف رمز"
+              autoComplete="off"
+            />
+            <p style={{ fontSize: 12, color: C.muted, marginTop: 4, lineHeight: 1.6 }}>
+              هذا ما يبحث عنه الكاشير حين تمسح الباركود. اتركه فارغاً للوجبات
+              المحضَّرة التي لا باركود لها.
+            </p>
+          </div>
+          {/* تتبّع المخزون: **اختياريّ لكل صنف**. الشاورما تُحضَّر عند الطلب
+              فلا مخزون لها، وعلبة البيبسي لها عدد. وتفعيلُه للجميع كان
+              سيُظهر كل الوجبات «نفدت» فور التفعيل. */}
+          <div style={{ borderTop: `1px solid ${C.border}`, paddingTop: 14 }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 9, cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={itemForm.trackStock}
+                onChange={(e) => setItemForm({ ...itemForm, trackStock: e.target.checked })}
+                style={{ accentColor: C.accent, width: 17, height: 17 }}
+              />
+              <span style={{ color: C.text, fontSize: 14, fontWeight: 600 }}>
+                تتبّع المخزون لهذا الصنف
+              </span>
+            </label>
+            <p style={{ color: C.muted, fontSize: 12, margin: '6px 0 0', lineHeight: 1.8 }}>
+              فعّله للمعلّبات والمشروبات الجاهزة. اتركه مطفأً للوجبات التي
+              تُحضَّر عند الطلب — وإلا ظهرت «نفدت» عند أوّل بيعة.
+            </p>
+
+            {itemForm.trackStock && (
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 12 }}>
+                <div>
+                  <label style={labelStyle}>الكمية المتوفّرة</label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={itemForm.stock}
+                    onChange={(e) => setItemForm({ ...itemForm, stock: e.target.value })}
+                    style={inputStyle}
+                    placeholder="0"
+                  />
+                </div>
+                <div>
+                  <label style={labelStyle}>حدّ التنبيه</label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={itemForm.minStockLevel}
+                    onChange={(e) => setItemForm({ ...itemForm, minStockLevel: e.target.value })}
+                    style={inputStyle}
+                    placeholder="5"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             <div>
               <label style={labelStyle}>وقت التحضير (دقيقة)</label>
@@ -572,10 +816,28 @@ const MenuPage: React.FC = () => {
             </div>
           </div>
           <div>
-            <label style={labelStyle}>الصورة</label>
-            <input type="file" accept="image/*" onChange={(e) => handleImageUpload(e, 'item')} style={inputStyle} disabled={uploading} />
-            {uploading && <p style={{ fontSize: 13, color: C.accent, marginTop: 4 }}>جاري رفع الصورة...</p>}
-            {itemForm.image && <img src={getImageUrl(itemForm.image)} alt="معاينة" style={{ width: 128, height: 128, objectFit: 'cover', marginTop: 8, borderRadius: 8 }} />}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 4 }}>
+              <label style={{ ...labelStyle, marginBottom: 0 }}>الصور</label>
+              {/* يحسّن الغلاف — أوّل صورة في المعرض */}
+              <EnhanceImageButton
+                imageUrl={itemForm.images[0] || null}
+                colors={C}
+                onEnhanced={async (file) => {
+                  const result = await api.upload<{ imageUrl: string }>('/upload', file, 'items');
+                  setItemForm((f) => ({ ...f, image: result.imageUrl, images: [result.imageUrl, ...f.images.slice(1)] }));
+                }}
+              />
+            </div>
+            <MultiImageUploader
+              value={itemForm.images}
+              onChange={(images) => setItemForm((f) => ({ ...f, images, image: images[0] || '' }))}
+              entityType="items"
+              entityId={itemForm.restaurantId || selectedRestaurantId}
+              colors={{ card: C.card, surf: C.surf, accent: C.accent, bg: C.bg, text: C.text, muted: C.muted, border: C.border, red: C.red }}
+            />
+            <p style={{ fontSize: 12, color: C.muted, marginTop: 6 }}>
+              الصورة الأولى غلاف الصنف في القائمة، والبقية تظهر في صفحته — رتّبها بالأسهم أو بنجمة الغلاف.
+            </p>
           </div>
 
           {/* Sizes */}
@@ -588,7 +850,7 @@ const MenuPage: React.FC = () => {
               <div style={{ background: C.surf, borderRadius: 12, padding: 16, marginTop: 12 }}>
                 <h4 style={{ fontWeight: 500, color: C.text, marginBottom: 8 }}>تحديد المقاسات والأسعار</h4>
                 <p style={{ fontSize: 12, color: C.accent, marginBottom: 8 }}>
-                  * اترك السعر 0 لاستخدام السعر الأساسي ({Number(itemForm.price || 0).toFixed(2)} ل.س)
+                  * اترك السعر 0 لاستخدام السعر الأساسي ({formatPrice(Number(itemForm.price || 0))})
                 </p>
                 {sizes.map((size, index) => (
                   <div key={index} style={{ display: 'flex', gap: 8, marginBottom: 8 }}>

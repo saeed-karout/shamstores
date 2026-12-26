@@ -16,6 +16,7 @@ export { couponService } from './coupon.service';
 export { marketingService } from './marketing.service';
 export { adminService } from './admin.service';
 export { uploadService } from './upload.service';
+export { platformSettingsApi } from './platformSettings.service';
 
 // Convenience export
 import { authService } from './auth.service';
@@ -29,6 +30,7 @@ import { couponService } from './coupon.service';
 import { marketingService } from './marketing.service';
 import { adminService } from './admin.service';
 import { uploadService } from './upload.service';
+import { platformSettingsApi } from './platformSettings.service';
 
 export const api = {
   auth: authService,
@@ -42,6 +44,7 @@ export const api = {
   marketing: marketingService,
   admin: adminService,
   upload: uploadService,
+  platformSettings: platformSettingsApi,
 };
 
 export default api;

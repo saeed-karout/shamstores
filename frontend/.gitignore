@@ -1,26 +1,56 @@
-# Logs
-logs
-*.log
+# ==================================================
+# frontend/.gitignore
+#
+# ⚠️ كان هذا الملف تالفاً: محتواه كان **نصّ أمر PowerShell** لا ناتجه
+#    (سطر `@"` في أعلاه وسطر `"@ | Out-File -FilePath .gitignore`
+#    في أسفله)، لأن أحدهم لصق السكربت في الملف بدل تشغيله.
+#    كان يعمل «بالصدفة» لأن الأنماط مكتوبة أسطراً حرفية.
+#
+# ⚠️ وأُزيل منه النمط `*.json` — وهو الخطأ الذي ينبّه منه
+#    .gitignore في جذر المستودع: أنماطٌ كهذه تتجاهل ملفات الإعداد
+#    (package.json، tsconfig.json، أي إعداد جديد) بصمت.
+#    ملفات حساب الخدمة مستثناة صراحةً بالاسم أسفله.
+# ==================================================
+
+# Dependencies
+node_modules/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
 
-node_modules
+# Build outputs
+dist/
+build/
+.next/
+out/
 
-dist 
+# Environment files — قد تحمل أسراراً
 .env
-dist-ssr
-*.local
+.env.*
+!.env.example
 
-# Editor directories and files
-.vscode/*
-!.vscode/extensions.json
-.idea
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
 .DS_Store
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
+Thumbs.db
+
+# Logs
+logs/
+*.log
+
+# Secrets and keys
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+serviceAccountKey.json
+**/serviceAccountKey.json
+
+# ⚠️ لا تُضِف `*.json` هنا إطلاقاً — راجع التعليق أعلاه.

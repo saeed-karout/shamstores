@@ -1,27 +1,29 @@
 import React, { useEffect, useState } from 'react';
 import api from '../../services/api';
+import { resolveStaffPermissions } from '../../utils/staffAccess';
 import { User } from '../../services/types';
 import Loader from '../../components/common/Loader';
 import Modal from '../../components/common/Modal';
 import Button from '../../components/common/Button';
-import { IoAdd, IoPencil, IoTrash, IoKey } from 'react-icons/io5';
+import { IoAdd, IoPencil, IoPeople, IoTrash, IoKey } from 'react-icons/io5';
 import toast from 'react-hot-toast';
+import { useCurrentPlan } from '../../hooks/stores/useCurrentPlan';
 
 const C = {
-  bg:     '#082E24',
-  card:   '#112E23',
-  prim:   '#0D4A3A',
-  surf:   '#0F3D31',
-  surfL:  '#164D3E',
-  accent: '#C8E235',
-  acDk:   '#A8C220',
-  text:   '#E8F5E9',
-  muted:  '#9DC4AC',
-  border: 'rgba(200,226,53,0.15)',
-  red:    '#FF6B6B',
-  blue:   '#60A5FA',
-  yellow: '#F59E0B',
-  purple: '#A78BFA',
+  bg:     'rgb(var(--c-bg))',
+  card:   'rgb(var(--c-card))',
+  prim:   'rgb(var(--c-prim))',
+  surf:   'rgb(var(--c-surf))',
+  surfL:  'rgb(var(--c-surf-l))',
+  accent: 'rgb(var(--c-accent))',
+  acDk:   'rgb(var(--c-accent-dk))',
+  text:   'rgb(var(--c-text))',
+  muted:  'rgb(var(--c-muted))',
+  border: 'rgba(var(--c-accent), 0.15)',
+  red:    'rgb(var(--c-red))',
+  blue:   'rgb(var(--c-blue))',
+  yellow: 'rgb(var(--c-yellow))',
+  purple: 'rgb(var(--c-purple))',
 };
 
 const inputStyle: React.CSSProperties = {
@@ -43,7 +45,15 @@ const labelStyle: React.CSSProperties = {
   color: C.muted,
 };
 
+// ما يسري فعلاً على الموظّف — `{}` المحفوظ يعني الافتراضيّ لا «لا شيء»،
+// وكانت المربّعات تظهر كلّها فارغةً فيحفظ المالك ما لم يقصده.
+const effectivePermissions = (raw: unknown) => {
+  const all = resolveStaffPermissions(raw);
+  return { viewOrders: all.viewOrders, updateOrderStatus: all.updateOrderStatus, viewMenu: all.viewMenu, updateMenu: all.updateMenu, viewTables: all.viewTables, updateTables: all.updateTables };
+};
+
 const StaffPage: React.FC = () => {
+  const { isFree, loading: planLoading } = useCurrentPlan();
   const [staff, setStaff] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
@@ -65,8 +75,13 @@ const StaffPage: React.FC = () => {
   });
 
   useEffect(() => {
+    if (planLoading) return;
+    if (isFree) {
+      setLoading(false);
+      return;
+    }
     fetchStaff();
-  }, []);
+  }, [planLoading, isFree]);
 
   const fetchStaff = async () => {
     try {
@@ -104,20 +119,14 @@ const StaffPage: React.FC = () => {
         password: '',
         phone: staffMember.phone || '',
       });
-      if (staffMember.permissions) {
-        setPermissions(staffMember.permissions as any);
-      }
+      setPermissions(effectivePermissions(staffMember.permissions));
     }
     setShowModal(true);
   };
 
   const handleOpenPermissionsModal = (staffMember: User) => {
     setSelectedStaff(staffMember);
-    if (staffMember.permissions) {
-      setPermissions(staffMember.permissions as any);
-    } else {
-      resetPermissions();
-    }
+    setPermissions(effectivePermissions(staffMember.permissions));
     setShowPermissionsModal(true);
   };
 
@@ -189,7 +198,28 @@ const StaffPage: React.FC = () => {
     </label>
   );
 
-  if (loading) return <Loader fullScreen />;
+  if (planLoading || loading) return <Loader fullScreen variant="list" />;
+
+  if (isFree) {
+    return (
+      <div style={{ background: C.bg, minHeight: '100vh', padding: 24, direction: 'rtl', color: C.text }}>
+        <div style={{ maxWidth: 520, margin: '40px auto', background: C.card, border: `1px solid ${C.border}`, borderRadius: 16, padding: 32, textAlign: 'center' }}>
+          <IoKey size={48} color={C.accent} style={{ marginBottom: 12 }} />
+          <h2 style={{ margin: '0 0 8px', fontSize: 20 }}>إدارة الموظفين غير متاحة</h2>
+          <p style={{ color: C.muted, margin: '0 0 20px' }}>
+            هذه الميزة متاحة فقط في الخطط المدفوعة. قم بترقية خطتك للمتابعة.
+          </p>
+          <Button
+            onClick={() => {
+              window.location.href = '/plans';
+            }}
+          >
+            ترقية الخطة
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div style={{ background: C.bg, minHeight: '100vh', padding: 24, direction: 'rtl', color: C.text }}>
@@ -207,6 +237,13 @@ const StaffPage: React.FC = () => {
 
       {/* Staff Table */}
       <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 16, overflow: 'hidden' }}>
+        {staff.length === 0 ? (
+          <div style={{ padding: '44px 20px', textAlign: 'center', color: C.muted, fontSize: 14, lineHeight: 1.8 }}>
+            <IoPeople size={42} aria-hidden="true" style={{ opacity: 0.45 }} />
+            <b style={{ display: 'block', color: C.text, fontSize: 16 }}>لا موظفين بعد</b>
+            أضف موظفاً ليستقبل الطلبات أو يعدّل القائمة بحسابه، دون كلمة مرورك.
+          </div>
+        ) : (
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
             <tr style={{ background: C.surf }}>
@@ -222,17 +259,17 @@ const StaffPage: React.FC = () => {
               <tr
                 key={member.id}
                 style={{ borderTop: `1px solid ${C.border}` }}
-                onMouseEnter={e => (e.currentTarget as HTMLTableRowElement).style.background = 'rgba(200,226,53,0.04)'}
+                onMouseEnter={e => (e.currentTarget as HTMLTableRowElement).style.background = 'rgba(var(--c-accent), 0.04)'}
                 onMouseLeave={e => (e.currentTarget as HTMLTableRowElement).style.background = 'transparent'}
               >
                 <td style={{ padding: '14px 20px', whiteSpace: 'nowrap', color: C.text, fontWeight: 500 }}>
                   {member.name}
                 </td>
                 <td style={{ padding: '14px 20px', whiteSpace: 'nowrap', color: C.muted, fontSize: 13 }}>
-                  {member.email}
+                  <bdi>{member.email}</bdi>
                 </td>
                 <td style={{ padding: '14px 20px', whiteSpace: 'nowrap', color: C.muted, fontSize: 13 }}>
-                  {member.phone || '-'}
+                  <bdi>{member.phone || '-'}</bdi>
                 </td>
                 <td style={{ padding: '14px 20px', whiteSpace: 'nowrap' }}>
                   <button
@@ -244,7 +281,7 @@ const StaffPage: React.FC = () => {
                       fontWeight: 600,
                       border: 'none',
                       cursor: 'pointer',
-                      background: member.isActive ? 'rgba(200,226,53,0.15)' : 'rgba(255,107,107,0.15)',
+                      background: member.isActive ? 'rgba(var(--c-accent), 0.15)' : 'rgba(var(--c-red), 0.15)',
                       color: member.isActive ? C.accent : C.red,
                     }}
                   >
@@ -253,7 +290,7 @@ const StaffPage: React.FC = () => {
                 </td>
                 <td style={{ padding: '14px 20px', whiteSpace: 'nowrap', fontSize: 13, color: C.muted }}>
                   {member.lastLogin
-                    ? new Date(member.lastLogin).toLocaleDateString('ar-SA')
+                    ? new Date(member.lastLogin).toLocaleDateString('ar-SY-u-nu-latn')
                     : '-'}
                 </td>
                 <td style={{ padding: '14px 20px', whiteSpace: 'nowrap' }}>
@@ -285,6 +322,7 @@ const StaffPage: React.FC = () => {
             ))}
           </tbody>
         </table>
+        )}
       </div>
 
       {/* Add/Edit Staff Modal */}

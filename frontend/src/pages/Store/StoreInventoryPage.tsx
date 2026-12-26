@@ -1,5 +1,6 @@
 // pages/Store/StoreInventoryPage.tsx
 
+import { formatPrice } from '@/utils/currency';
 import React, { useEffect, useState, useCallback } from 'react';
 import {
   IoCube, IoWarning, IoCheckmarkCircle, IoRefresh,
@@ -12,19 +13,22 @@ import Loader from '../../components/common/Loader';
 import { motion } from 'framer-motion';
 
 const C = {
-  bg: '#082E24', card: '#112E23', surf: '#0F3D31', accent: '#C8E235',
-  text: '#E8F5E9', muted: '#9DC4AC', border: 'rgba(200,226,53,0.15)',
-  red: '#FF6B6B', blue: '#60A5FA', purple: '#A78BFA',
+  bg: 'rgb(var(--c-bg))', card: 'rgb(var(--c-card))', surf: 'rgb(var(--c-surf))', accent: 'rgb(var(--c-accent))',
+  text: 'rgb(var(--c-text))', muted: 'rgb(var(--c-muted))', border: 'rgba(var(--c-accent), 0.15)',
+  red: 'rgb(var(--c-red))', blue: 'rgb(var(--c-blue))', purple: 'rgb(var(--c-purple))',
 };
 
 interface Product {
   id: string;
   name: string;
+  nameEn?: string;
   price: number;
   stock: number;
-  image?: string;
+  imageUrl?: string;
   isAvailable: boolean;
-  category?: { name: string };
+  categoryId?: string;
+  sku?: string;
+  discountedPrice?: number;
 }
 
 interface InventoryStats {
@@ -51,61 +55,154 @@ const StoreInventoryPage: React.FC = () => {
   const [editState, setEditState] = useState<EditState | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const fetchData = useCallback(async () => {
+  // ✅ دالة مساعدة لاستخراج البيانات من الاستجابة
+  const extractData = (response: any) => {
+    if (!response) return null;
+    if (response.data !== undefined) {
+      if (Array.isArray(response.data)) return response.data;
+      if (response.data.data !== undefined) return response.data.data;
+      if (response.data.products !== undefined) return response.data.products;
+      if (response.data.items !== undefined) return response.data.items;
+      return response.data;
+    }
+    if (Array.isArray(response)) return response;
+    return response;
+  };
+
+  // ✅ جلب المنتجات من الـ API الصحيح
+  const fetchProducts = useCallback(async () => {
     try {
-      const [productsRes, statsRes] = await Promise.allSettled([
-        api.get('/store/products'),
-        api.get('/store/inventory/stats'),
-      ]);
-
-      if (productsRes.status === 'fulfilled') {
-        const raw = productsRes.value;
-        setProducts(raw?.data || raw?.products || []);
+      // ✅ استخدام المسار الصحيح: /store/products (بدون /api لأن api service يضيفه تلقائياً)
+      const productsResponse = await api.get('/store/products');
+      console.log('Products response:', productsResponse);
+      
+      let productsData = extractData(productsResponse);
+      
+      if (!Array.isArray(productsData)) {
+        productsData = [];
       }
+      
+      const processedProducts = productsData.map((p: any) => ({
+        ...p,
+        price: typeof p.price === 'string' ? parseFloat(p.price) : (p.price || 0),
+        discountedPrice: p.discountedPrice ? (typeof p.discountedPrice === 'string' ? parseFloat(p.discountedPrice) : p.discountedPrice) : null,
+        stock: typeof p.stock === 'string' ? parseInt(p.stock) : (p.stock || 0),
+      }));
+      
+      setProducts(processedProducts);
+      return processedProducts;
+    } catch (error) {
+      console.error('Error fetching products:', error);
+      toast.error('حدث خطأ في جلب المنتجات');
+      return [];
+    }
+  }, []);
 
-      if (statsRes.status === 'fulfilled') {
-        const raw = statsRes.value;
-        setStats(raw?.data || null);
+  // ✅ جلب إحصائيات المخزون
+  const fetchStats = useCallback(async (productsList: Product[]) => {
+    try {
+      // ✅ استخدام المسار الصحيح: /store/inventory/stats
+      const statsResponse = await api.get('/store/inventory/stats');
+      console.log('Stats response:', statsResponse);
+      
+      let statsData = extractData(statsResponse);
+      
+      // حساب إحصائيات من المنتجات إذا لم تكن الاستجابة كاملة
+      const threshold = 10;
+      const calculatedStats: InventoryStats = {
+        totalProducts: productsList.length,
+        lowStock: productsList.filter(p => p.stock > 0 && p.stock <= threshold).length,
+        outOfStock: productsList.filter(p => p.stock === 0).length,
+        totalStock: productsList.reduce((sum, p) => sum + (p.stock || 0), 0),
+        totalValue: productsList.reduce((sum, p) => sum + ((p.price || 0) * (p.stock || 0)), 0),
+        lowStockThreshold: threshold,
+      };
+      
+      if (statsData && typeof statsData === 'object') {
+        setStats({
+          totalProducts: statsData.totalProducts || calculatedStats.totalProducts,
+          lowStock: statsData.lowStock || calculatedStats.lowStock,
+          outOfStock: statsData.outOfStock || calculatedStats.outOfStock,
+          totalStock: statsData.totalStock || calculatedStats.totalStock,
+          totalValue: statsData.totalValue || calculatedStats.totalValue,
+          lowStockThreshold: statsData.lowStockThreshold || threshold,
+        });
+      } else {
+        setStats(calculatedStats);
       }
     } catch (error) {
-      console.error('Error fetching inventory:', error);
+      console.error('Error fetching stats:', error);
+      // حساب إحصائيات من المنتجات المتاحة
+      const threshold = 10;
+      setStats({
+        totalProducts: productsList.length,
+        lowStock: productsList.filter(p => p.stock > 0 && p.stock <= threshold).length,
+        outOfStock: productsList.filter(p => p.stock === 0).length,
+        totalStock: productsList.reduce((sum, p) => sum + (p.stock || 0), 0),
+        totalValue: productsList.reduce((sum, p) => sum + ((p.price || 0) * (p.stock || 0)), 0),
+        lowStockThreshold: threshold,
+      });
+    }
+  }, []);
+
+  const fetchData = useCallback(async () => {
+    try {
+      setLoading(true);
+      const productsList = await fetchProducts();
+      await fetchStats(productsList);
+    } catch (error) {
+      console.error('Error fetching inventory data:', error);
+      toast.error('حدث خطأ في جلب بيانات المخزون');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [fetchProducts, fetchStats]);
 
   useEffect(() => {
     fetchData();
   }, [fetchData]);
 
+  // ✅ تحديث المخزون
   const updateInventory = async () => {
     if (!editState) return;
     setSaving(true);
     try {
-      await api.patch(`/store/inventory/${editState.productId}`, {
+      console.log('Updating inventory:', {
+        productId: editState.productId,
+        quantity: editState.quantity,
+        type: editState.type
+      });
+      
+      // ✅ استخدام المسار الصحيح: /store/inventory/:productId
+      const response = await api.patch(`/store/inventory/${editState.productId}`, {
         quantity: editState.quantity,
         type: editState.type,
       });
+      
+      console.log('Update response:', response);
       toast.success('تم تحديث المخزون بنجاح');
       setEditState(null);
-      await fetchData();
-    } catch (error) {
-      toast.error('فشل تحديث المخزون');
+      await fetchData(); // إعادة جلب البيانات بعد التحديث
+    } catch (error: any) {
+      console.error('Error updating inventory:', error);
+      toast.error(error?.response?.data?.error || 'فشل تحديث المخزون');
     } finally {
       setSaving(false);
     }
   };
 
   const getStockStatus = (stock: number, threshold: number) => {
-    if (stock === 0) return { label: 'نفد المخزون', color: C.red, bg: 'rgba(255,107,107,0.12)', icon: IoAlertCircle };
-    if (stock <= threshold) return { label: 'مخزون منخفض', color: '#FBB91F', bg: 'rgba(251,191,36,0.12)', icon: IoWarning };
-    return { label: 'متوفر', color: C.accent, bg: 'rgba(200,226,53,0.12)', icon: IoCheckmarkCircle };
+    if (stock === 0) return { label: 'نفد المخزون', color: C.red, bg: 'rgba(var(--c-red), 0.12)', icon: IoAlertCircle };
+    if (stock <= threshold) return { label: 'مخزون منخفض', color: 'rgb(var(--c-yellow))', bg: 'rgba(var(--c-yellow), 0.12)', icon: IoWarning };
+    return { label: 'متوفر', color: C.accent, bg: 'rgba(var(--c-accent), 0.12)', icon: IoCheckmarkCircle };
   };
 
   const threshold = stats?.lowStockThreshold || 10;
 
   const filtered = products.filter(p => {
-    const matchSearch = !searchTerm || p.name.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchSearch = !searchTerm || p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (p.nameEn && p.nameEn.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      (p.sku && p.sku.toLowerCase().includes(searchTerm.toLowerCase()));
     const matchFilter =
       filterMode === 'all' ||
       (filterMode === 'low' && p.stock > 0 && p.stock <= threshold) ||
@@ -113,15 +210,15 @@ const StoreInventoryPage: React.FC = () => {
     return matchSearch && matchFilter;
   });
 
-  if (loading) return <Loader fullScreen />;
+  if (loading) return <Loader fullScreen variant="list" />;
 
   return (
     <div style={{ background: C.bg, minHeight: '100vh', padding: 24, fontFamily: 'Cairo, sans-serif' }} dir="rtl">
       {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24, flexWrap: 'wrap', gap: 12 }}>
         <div>
           <h1 style={{ color: C.text, fontSize: 22, fontWeight: 800, display: 'flex', alignItems: 'center', gap: 8 }}>
-            <IoCube style={{ color: C.accent, display: 'inline' }} />
+            <IoCube style={{ color: C.accent }} />
             إدارة المخزون
           </h1>
           <p style={{ color: C.muted, fontSize: 13, marginTop: 4 }}>تتبع وإدارة مخزون منتجات متجرك</p>
@@ -137,18 +234,18 @@ const StoreInventoryPage: React.FC = () => {
 
       {/* Stats Cards */}
       {stats && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: 16, marginBottom: 24 }}>
+        <div className="ss-kpis" style={{ marginBottom: 24 }}>
           <div style={{ background: C.card, border: '1px solid ' + C.border, borderRadius: 16, padding: 16 }}>
             <p style={{ color: C.muted, fontSize: 12, marginBottom: 4 }}>إجمالي المنتجات</p>
             <p style={{ color: C.blue, fontSize: 24, fontWeight: 700 }}>{stats.totalProducts}</p>
           </div>
           <div style={{ background: C.card, border: '1px solid ' + C.border, borderRadius: 16, padding: 16 }}>
             <p style={{ color: C.muted, fontSize: 12, marginBottom: 4 }}>إجمالي الوحدات</p>
-            <p style={{ color: C.accent, fontSize: 24, fontWeight: 700 }}>{stats.totalStock.toLocaleString()}</p>
+            <p style={{ color: C.accent, fontSize: 24, fontWeight: 700 }}>{stats.totalStock.toLocaleString('en-US')}</p>
           </div>
           <div style={{ background: C.card, border: '1px solid ' + C.border, borderRadius: 16, padding: 16 }}>
             <p style={{ color: C.muted, fontSize: 12, marginBottom: 4 }}>مخزون منخفض</p>
-            <p style={{ color: '#FBB91F', fontSize: 24, fontWeight: 700 }}>{stats.lowStock}</p>
+            <p style={{ color: 'rgb(var(--c-yellow))', fontSize: 24, fontWeight: 700 }}>{stats.lowStock}</p>
           </div>
           <div style={{ background: C.card, border: '1px solid ' + C.border, borderRadius: 16, padding: 16 }}>
             <p style={{ color: C.muted, fontSize: 12, marginBottom: 4 }}>نفد المخزون</p>
@@ -156,14 +253,14 @@ const StoreInventoryPage: React.FC = () => {
           </div>
           <div style={{ background: C.card, border: '1px solid ' + C.border, borderRadius: 16, padding: 16 }}>
             <p style={{ color: C.muted, fontSize: 12, marginBottom: 4 }}>قيمة المخزون</p>
-            <p style={{ color: C.accent, fontSize: 17, fontWeight: 700 }}>{stats.totalValue.toLocaleString()} ل.س</p>
+            <p style={{ color: C.accent, fontSize: 17, fontWeight: 700 }}>{formatPrice(stats.totalValue)}</p>
           </div>
         </div>
       )}
 
       {/* Alerts */}
       {stats && stats.outOfStock > 0 && (
-        <div style={{ background: 'rgba(255,107,107,0.08)', border: '1px solid rgba(255,107,107,0.2)', borderRadius: 16, padding: 16, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div style={{ background: 'rgba(var(--c-red), 0.08)', border: '1px solid rgba(var(--c-red), 0.2)', borderRadius: 16, padding: 16, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 12 }}>
           <IoAlertCircle style={{ color: C.red, fontSize: 20, flexShrink: 0 }} />
           <span style={{ color: C.red, fontSize: 13 }}>
             تحذير: {stats.outOfStock} منتج{stats.outOfStock > 1 ? 'ات' : ''} نفد مخزونها. يرجى إعادة التخزين.
@@ -171,9 +268,9 @@ const StoreInventoryPage: React.FC = () => {
         </div>
       )}
       {stats && stats.lowStock > 0 && (
-        <div style={{ background: 'rgba(251,191,36,0.08)', border: '1px solid rgba(251,191,36,0.2)', borderRadius: 16, padding: 16, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 12 }}>
-          <IoWarning style={{ color: '#FBB91F', fontSize: 20, flexShrink: 0 }} />
-          <span style={{ color: '#FBB91F', fontSize: 13 }}>
+        <div style={{ background: 'rgba(var(--c-yellow), 0.08)', border: '1px solid rgba(var(--c-yellow), 0.2)', borderRadius: 16, padding: 16, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 12 }}>
+          <IoWarning style={{ color: 'rgb(var(--c-yellow))', fontSize: 20, flexShrink: 0 }} />
+          <span style={{ color: 'rgb(var(--c-yellow))', fontSize: 13 }}>
             تنبيه: {stats.lowStock} منتج{stats.lowStock > 1 ? 'ات' : ''} بمخزون منخفض (أقل من {threshold} وحدات).
           </span>
         </div>
@@ -242,17 +339,18 @@ const StoreInventoryPage: React.FC = () => {
                     <motion.tr
                       key={product.id}
                       layout
-                      onMouseEnter={e => (e.currentTarget.style.background = 'rgba(200,226,53,0.04)')}
+                      onMouseEnter={e => (e.currentTarget.style.background = 'rgba(var(--c-accent), 0.04)')}
                       onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
                       style={{ borderBottom: '1px solid ' + C.border }}
                     >
                       <td style={{ padding: '12px 16px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                          {product.image ? (
+                          {product.imageUrl ? (
                             <img
-                              src={product.image}
+                              src={product.imageUrl.startsWith('/') ? product.imageUrl : `/${product.imageUrl}`}
                               alt={product.name}
                               style={{ width: 40, height: 40, borderRadius: 8, objectFit: 'cover' }}
+                              onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
                             />
                           ) : (
                             <div style={{ width: 40, height: 40, borderRadius: 8, background: C.surf, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -261,14 +359,23 @@ const StoreInventoryPage: React.FC = () => {
                           )}
                           <div>
                             <p style={{ color: C.text, fontWeight: 500 }}>{product.name}</p>
-                            {product.category && (
-                              <p style={{ color: C.muted, fontSize: 12 }}>{product.category.name}</p>
+                            {product.sku && (
+                              <p style={{ color: C.muted, fontSize: 11 }}>SKU: {product.sku}</p>
                             )}
                           </div>
                         </div>
                       </td>
-                      <td style={{ padding: '12px 16px', color: C.muted, fontSize: 13 }}>
-                        {product.price.toLocaleString()} ل.س
+                      <td style={{ padding: '12px 16px' }}>
+                        <div>
+                          <span style={{ color: C.accent, fontWeight: 600 }}>
+                            {formatPrice(product.price)}
+                          </span>
+                          {product.discountedPrice && product.discountedPrice < product.price && (
+                            <span style={{ color: C.muted, fontSize: 11, display: 'block', textDecoration: 'line-through' }}>
+                              {formatPrice(product.discountedPrice)}
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td style={{ padding: '12px 16px' }}>
                         {isEditing ? (
@@ -291,12 +398,12 @@ const StoreInventoryPage: React.FC = () => {
                             />
                           </div>
                         ) : (
-                          <span style={{ color: C.text, fontWeight: 700 }}>{product.stock}</span>
+                          <span style={{ color: C.text, fontWeight: 700, fontSize: 16 }}><bdi>{product.stock}</bdi></span>
                         )}
                       </td>
                       <td style={{ padding: '12px 16px' }}>
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '4px 10px', borderRadius: 20, fontSize: 12, fontWeight: 600, background: status.bg, color: status.color }}>
-                          <StatusIcon />
+                          <StatusIcon size={14} />
                           {status.label}
                         </span>
                       </td>
@@ -304,6 +411,7 @@ const StoreInventoryPage: React.FC = () => {
                         {isEditing ? (
                           <div style={{ display: 'flex', gap: 8 }}>
                             <button
+                              aria-label="حفظ الكمية"
                               disabled={saving}
                               onClick={updateInventory}
                               style={{ padding: 8, background: C.accent, color: C.bg, border: 'none', borderRadius: 8, cursor: 'pointer', opacity: saving ? 0.6 : 1 }}
@@ -320,7 +428,7 @@ const StoreInventoryPage: React.FC = () => {
                         ) : (
                           <button
                             onClick={() => setEditState({ productId: product.id, quantity: product.stock, type: 'set' })}
-                            style={{ padding: 8, background: 'rgba(96,165,250,0.1)', color: C.blue, border: 'none', borderRadius: 8, cursor: 'pointer' }}
+                            style={{ padding: 8, background: 'rgba(var(--c-blue), 0.1)', color: C.blue, border: 'none', borderRadius: 8, cursor: 'pointer' }}
                           >
                             <IoPencil />
                           </button>

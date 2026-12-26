@@ -2,21 +2,25 @@
 
 import { Router } from 'express';
 import { authenticate, authorize } from '../middleware/auth';
+import { checkPlanFeature } from '../middleware/checkPlan';
 import {
   createMarketingSection,
   deleteMarketingSection,
   getMarketingSettings,
   updateMarketingSection,
-  updateMarketingSectionOrder
+  updateMarketingSectionOrder,
+  getPublicMarketingData  // ✅ تأكد من وجود هذا الاستيراد
 } from '../controllers/marketingController';
 
 const router = Router();
 
-// ✅ جميع المسارات تحتاج مصادقة
-router.use(authenticate);
+// ==================== مسار عام (بدون مصادقة) ====================
+router.get('/public', getPublicMarketingData as any);
 
-// ✅ السماح لكل من super_admin و owner بالوصول
-// مع فلترة في الـ controller حسب الدور
+// ==================== المسارات المحمية ====================
+router.use(authenticate);
+router.use(checkPlanFeature('promotions'));
+
 router.get('/', authorize(['super_admin', 'owner']), getMarketingSettings);
 router.put('/section-order', authorize(['super_admin', 'owner']), updateMarketingSectionOrder);
 router.post('/sections', authorize(['super_admin', 'owner']), createMarketingSection);

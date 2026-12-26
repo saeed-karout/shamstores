@@ -1,48 +1,62 @@
+// frontend/src/pages/auth/UserRegister.tsx — حساب زبونٍ جديد (اختياريّ)
+
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '@/hooks/useAuth';
-import { IoMail, IoLockClosed, IoPerson, IoCall, IoWarning, IoPersonAdd } from 'react-icons/io5';
+import { IoMailOutline, IoLockClosedOutline, IoPersonOutline, IoCallOutline, IoPersonAddOutline } from 'react-icons/io5';
 import toast from 'react-hot-toast';
-import { useSettingsContext } from '@/contexts/SettingsContext';
-
-const C = {
-  bg:     '#082E24',
-  card:   '#112E23',
-  prim:   '#0D4A3A',
-  surf:   '#0F3D31',
-  accent: '#C8E235',
-  acDk:   '#A8C220',
-  text:   '#E8F5E9',
-  muted:  '#9DC4AC',
-  border: 'rgba(200,226,53,0.15)',
-  red:    '#FF6B6B',
-};
+import { useAuth } from '@/hooks/useAuth';
+import { useSettingsContext } from '@/hooks/SettingsContext';
+import useHostBrand from '@/hooks/useHostBrand';
+import AuthShell from '@/components/auth/AuthShell';
+import { AuthAlert, AuthField, PasswordField, SubmitButton, isPasswordValid } from '@/components/auth/AuthKit';
+import { APP_DOMAIN, isStorefrontHost } from '@/utils/subdomain';
 
 const UserRegister: React.FC = () => {
   const [formData, setFormData] = useState({ name: '', email: '', password: '', confirmPassword: '', phone: '' });
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
   const { register } = useAuth();
   const navigate = useNavigate();
   const { isMaintenanceMode } = useSettingsContext();
+  const { brand } = useHostBrand();
+  const platformOrigin = isStorefrontHost() ? `https://${APP_DOMAIN}` : '';
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+  const set = (key: keyof typeof formData) => (e: React.ChangeEvent<HTMLInputElement>) => {
+    setFormData((prev) => ({ ...prev, [key]: e.target.value }));
+    setError('');
   };
+
+  const mismatch = formData.confirmPassword.length > 0 && formData.password !== formData.confirmPassword;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isPasswordValid(formData.password)) {
+      setError('كلمة المرور يجب أن تكون 8 أحرف على الأقل وتحتوي حرفاً ورقماً');
+      return;
+    }
     if (formData.password !== formData.confirmPassword) {
-      toast.error('كلمة المرور غير متطابقة');
+      setError('كلمتا المرور غير متطابقتين');
       return;
     }
     setLoading(true);
     try {
-      await register({ name: formData.name, email: formData.email, password: formData.password, phone: formData.phone, restaurantName: '' });
+      const response = await register({
+        name: formData.name.trim(),
+        email: formData.email.trim(),
+        password: formData.password,
+        phone: formData.phone.trim(),
+        restaurantName: ''
+      });
+      if (response?.requiresEmailVerification) {
+        toast.success('أدخل الرمز المرسل إلى بريدك');
+        navigate('/auth/email-verification', { state: { email: formData.email.trim(), accountType: 'user' } });
+        return;
+      }
       const redirectTo = localStorage.getItem('redirectAfterLogin') || '/';
       localStorage.removeItem('redirectAfterLogin');
       navigate(redirectTo);
-    } catch (error) {
-      // error handled in hook
+    } catch {
+      // الخطّاف يعرض رسالة الخادم
     } finally {
       setLoading(false);
     }
@@ -50,108 +64,102 @@ const UserRegister: React.FC = () => {
 
   if (isMaintenanceMode) {
     return (
-      <div style={{ minHeight: '100vh', background: C.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }} dir="rtl">
-        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 20, padding: 40, textAlign: 'center', maxWidth: 400 }}>
-          <div style={{ width: 64, height: 64, background: 'rgba(255,107,107,0.15)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
-            <IoWarning size={28} style={{ color: C.red }} />
-          </div>
-          <h1 style={{ color: C.text, fontSize: 20, fontWeight: 700, marginBottom: 8 }}>المنصة تحت الصيانة</h1>
-          <p style={{ color: C.muted, fontSize: 14 }}>يرجى المحاولة لاحقاً.</p>
-        </div>
-      </div>
+      <AuthShell brand={brand} title="نعود بعد قليل" subtitle="المنصّة تحت الصيانة حالياً. يرجى المحاولة لاحقاً.">
+        <span />
+      </AuthShell>
     );
   }
 
-  const inputStyle: React.CSSProperties = {
-    width: '100%', paddingRight: 38, paddingLeft: 14, paddingTop: 11, paddingBottom: 11,
-    background: C.surf, border: `1px solid ${C.border}`, borderRadius: 10,
-    color: C.text, fontFamily: 'Cairo, sans-serif', fontSize: 14, outline: 'none',
-    boxSizing: 'border-box',
-  };
-
-  const fields = [
-    { id: 'name', label: 'الاسم الكامل', type: 'text', placeholder: 'محمد أحمد', icon: <IoPerson size={16} style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', color: C.muted, pointerEvents: 'none' }} /> },
-    { id: 'email', label: 'البريد الإلكتروني', type: 'email', placeholder: 'your@email.com', dir: 'ltr' as const, icon: <IoMail size={16} style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', color: C.muted, pointerEvents: 'none' }} /> },
-    { id: 'phone', label: 'رقم الهاتف', type: 'tel', placeholder: '05xxxxxxxx', dir: 'ltr' as const, icon: <IoCall size={16} style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', color: C.muted, pointerEvents: 'none' }} /> },
-    { id: 'password', label: 'كلمة المرور', type: 'password', placeholder: '••••••••', icon: <IoLockClosed size={16} style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', color: C.muted, pointerEvents: 'none' }} /> },
-    { id: 'confirmPassword', label: 'تأكيد كلمة المرور', type: 'password', placeholder: '••••••••', icon: <IoLockClosed size={16} style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', color: C.muted, pointerEvents: 'none' }} /> },
-  ];
-
   return (
-    <div style={{ minHeight: '100vh', background: C.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, fontFamily: 'Cairo, sans-serif' }} dir="rtl">
-      {/* Background decoration */}
-      <div style={{ position: 'fixed', inset: 0, overflow: 'hidden', pointerEvents: 'none' }}>
-        <div style={{ position: 'absolute', top: -120, right: -120, width: 400, height: 400, background: 'rgba(200,226,53,0.04)', borderRadius: '50%' }} />
-        <div style={{ position: 'absolute', bottom: -100, left: -100, width: 300, height: 300, background: 'rgba(200,226,53,0.03)', borderRadius: '50%' }} />
+    <AuthShell
+      brand={brand}
+      title="حساب جديد"
+      subtitle="الحساب اختياريّ — يحفظ طلباتك لتتابعها وتقيّمها."
+      backLabel={brand ? 'العودة للمتجر' : 'الرئيسية'}
+    >
+      <div className="ss-seg" role="tablist" aria-label="الحساب" style={{ marginTop: 24 }}>
+        <Link to="/user/login" role="tab" aria-selected="false">
+          تسجيل الدخول
+        </Link>
+        <Link to="/user/register" role="tab" aria-selected="true">
+          حساب جديد
+        </Link>
       </div>
 
-      <div style={{ width: '100%', maxWidth: 440, position: 'relative' }}>
-        {/* Logo */}
-        <div style={{ textAlign: 'center', marginBottom: 28 }}>
-          <div style={{ width: 56, height: 56, background: C.accent, borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
-            <span style={{ fontSize: 24, fontWeight: 900, color: C.bg }}>S</span>
-          </div>
-          <div style={{ color: C.accent, fontWeight: 800, fontSize: 20, letterSpacing: 1 }}>SHAM STORES</div>
-          <p style={{ color: C.muted, fontSize: 13, marginTop: 4 }}>إنشاء حساب عميل جديد</p>
-        </div>
-
-        {/* Card */}
-        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 20, padding: 28 }}>
-          <form onSubmit={handleSubmit}>
-            {fields.map(f => (
-              <div key={f.id} style={{ marginBottom: 14 }}>
-                <label style={{ display: 'block', color: C.muted, fontSize: 13, marginBottom: 6 }}>{f.label}</label>
-                <div style={{ position: 'relative' }}>
-                  {f.icon}
-                  <input
-                    id={f.id}
-                    name={f.id}
-                    type={f.type}
-                    required
-                    value={(formData as any)[f.id]}
-                    onChange={handleChange}
-                    placeholder={f.placeholder}
-                    dir={f.dir}
-                    style={inputStyle}
-                  />
-                </div>
-              </div>
-            ))}
-
-            <div style={{ marginTop: 20 }}>
-              <button
-                type="submit"
-                disabled={loading}
-                style={{ width: '100%', padding: '13px', borderRadius: 10, border: 'none', background: loading ? C.acDk : C.accent, color: C.bg, fontFamily: 'Cairo, sans-serif', fontWeight: 700, fontSize: 15, cursor: loading ? 'not-allowed' : 'pointer', transition: 'all 0.2s', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
-              >
-                {loading ? (
-                  <><div style={{ width: 18, height: 18, border: `2px solid ${C.bg}`, borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} /> جاري التسجيل...</>
-                ) : (
-                  <><IoPersonAdd size={16} /> إنشاء حساب</>
-                )}
-              </button>
-            </div>
-          </form>
-
-          <div style={{ marginTop: 20, textAlign: 'center' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
-              <div style={{ flex: 1, height: 1, background: C.border }} />
-              <span style={{ color: C.muted, fontSize: 12 }}>لديك حساب بالفعل؟</span>
-              <div style={{ flex: 1, height: 1, background: C.border }} />
-            </div>
-            <Link to="/user/login" style={{ display: 'block', width: '100%', padding: '11px 0', background: C.surf, border: `1px solid ${C.border}`, borderRadius: 10, color: C.text, fontFamily: 'Cairo, sans-serif', fontWeight: 600, fontSize: 14, textDecoration: 'none', textAlign: 'center' }}>
-              تسجيل الدخول
-            </Link>
-          </div>
-        </div>
-
-        <div style={{ textAlign: 'center', marginTop: 20 }}>
-          <Link to="/" style={{ color: C.muted, fontSize: 13, textDecoration: 'none' }}>← العودة للرئيسية</Link>
-        </div>
-      </div>
-
-      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
-    </div>
+      <form className="ss-auth-form" onSubmit={handleSubmit}>
+        {error && <AuthAlert>{error}</AuthAlert>}
+        <AuthField
+          label="الاسم الكامل"
+          required
+          autoComplete="name"
+          value={formData.name}
+          onChange={set('name')}
+          placeholder="محمد أحمد"
+          icon={<IoPersonOutline size={19} />}
+        />
+        <AuthField
+          label="رقم الهاتف"
+          type="tel"
+          required
+          autoComplete="tel"
+          inputMode="tel"
+          ltr
+          value={formData.phone}
+          onChange={set('phone')}
+          placeholder="09xxxxxxxx"
+          icon={<IoCallOutline size={19} />}
+          hint="ليتواصل معك المتجر بشأن طلبك."
+        />
+        <AuthField
+          label="البريد الإلكتروني"
+          type="email"
+          required
+          autoComplete="email"
+          inputMode="email"
+          ltr
+          value={formData.email}
+          onChange={set('email')}
+          placeholder="name@example.com"
+          icon={<IoMailOutline size={19} />}
+        />
+        <PasswordField
+          label="كلمة المرور"
+          required
+          autoComplete="new-password"
+          value={formData.password}
+          onChange={set('password')}
+          placeholder="••••••••"
+          icon={<IoLockClosedOutline size={19} />}
+          showRules
+        />
+        <PasswordField
+          label="تأكيد كلمة المرور"
+          required
+          autoComplete="new-password"
+          value={formData.confirmPassword}
+          onChange={set('confirmPassword')}
+          placeholder="••••••••"
+          icon={<IoLockClosedOutline size={19} />}
+          aria-invalid={mismatch}
+          hint={mismatch ? <span style={{ color: '#c9383d', fontWeight: 600 }}>كلمتا المرور غير متطابقتين</span> : undefined}
+        />
+        <SubmitButton loading={loading} loadingText="جارٍ إنشاء الحساب…" style={{ marginTop: 6 }}>
+          <IoPersonAddOutline size={20} /> إنشاء الحساب
+        </SubmitButton>
+        <p className="ss-field-hint" style={{ textAlign: 'center', margin: 0 }}>
+          {/* على نطاق التاجر يعيد `/terms` إلى واجهة المتجر — فالرابط لنطاق المنصّة */}
+          بإنشاء الحساب توافق على{' '}
+          <a href={`${platformOrigin}/terms`} className="ss-auth-link" target={brand ? '_blank' : undefined} rel="noreferrer">
+            الشروط
+          </a>{' '}
+          و
+          <a href={`${platformOrigin}/privacy`} className="ss-auth-link" target={brand ? '_blank' : undefined} rel="noreferrer">
+            سياسة الخصوصية
+          </a>
+          .
+        </p>
+      </form>
+    </AuthShell>
   );
 };
 

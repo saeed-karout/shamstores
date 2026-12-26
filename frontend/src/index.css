@@ -1,11 +1,5 @@
-@import 'tailwindcss/base';
-@import 'tailwindcss/components';
-@import 'tailwindcss/utilities';
-
-@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap');
-
-/* ===== CSS DESIGN TOKENS ===== */
 :root {
+  /* Default colors - will be overridden by theme provider */
   --sham-bg:           #082E24;
   --sham-primary:      #0D4A3A;
   --sham-secondary:    #1A6B55;
@@ -18,233 +12,492 @@
   --sham-muted:        #9DC4AC;
   --sham-border:       rgba(200,226,53,0.15);
   --sham-border-hover: rgba(200,226,53,0.35);
-  --sham-red:          #FF6B6B;
-  --sham-blue:         #60A5FA;
-  --sham-yellow:       #F59E0B;
-  --sham-purple:       #A78BFA;
+  
+  /* Font family */
+  --font-primary: 'Al-Jazeera-Arabic';
 }
 
-/* ===== GLOBAL RESET ===== */
-*, *::before, *::after { box-sizing: border-box; }
+
+
+/* Tailwind */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ===== GLOBAL STYLES ===== */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
 
 body {
-  margin: 0;
-  font-family: 'Cairo', sans-serif;
-  background: var(--sham-bg);
+  font-family: var(--font-primary);
+  background-color: var(--sham-bg);
   color: var(--sham-text);
   direction: rtl;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* ===== SCROLLBAR ===== */
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track  { background: var(--sham-primary); }
-::-webkit-scrollbar-thumb  { background: var(--sham-accent); border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: var(--sham-accent-dark); }
-
-/* ===== OVERRIDE TAILWIND LIGHT DEFAULTS → DARK THEME ===== */
-/* Backgrounds */
-.bg-white        { background-color: var(--sham-card) !important; }
-.bg-gray-50      { background-color: #0A2B1E !important; }
-.bg-gray-100     { background-color: var(--sham-surface) !important; }
-.bg-gray-200     { background-color: var(--sham-surface-light) !important; }
-.bg-gray-300     { background-color: #1F5E47 !important; }
-
-/* Text */
-.text-gray-900   { color: var(--sham-text) !important; }
-.text-gray-800   { color: var(--sham-text) !important; }
-.text-gray-700   { color: #C5E3CC !important; }
-.text-gray-600   { color: var(--sham-muted) !important; }
-.text-gray-500   { color: var(--sham-muted) !important; }
-.text-gray-400   { color: #7BA68A !important; }
-.text-gray-300   { color: #5E8A70 !important; }
-
-/* Borders */
-.border-gray-100 { border-color: var(--sham-border) !important; }
-.border-gray-200 { border-color: var(--sham-border) !important; }
-.border-gray-300 { border-color: rgba(200,226,53,0.2) !important; }
-
-/* Divide */
-.divide-gray-100 > * + * { border-color: var(--sham-border) !important; }
-.divide-gray-200 > * + * { border-color: var(--sham-border) !important; }
-
-/* Min-height overrides */
-.min-h-screen { background-color: var(--sham-bg); }
-
-/* ===== FORM INPUTS ===== */
-input, textarea, select {
-  background-color: var(--sham-surface) !important;
-  border-color: var(--sham-border) !important;
-  color: var(--sham-text) !important;
-  font-family: 'Cairo', sans-serif;
-}
-input::placeholder, textarea::placeholder {
-  color: var(--sham-muted) !important;
-}
-input:focus, textarea:focus, select:focus {
-  outline: none;
-  border-color: var(--sham-accent) !important;
-  box-shadow: 0 0 0 3px rgba(200,226,53,0.15) !important;
-}
-select option {
-  background-color: var(--sham-surface) !important;
-  color: var(--sham-text) !important;
+/* ===== TYPOGRAPHY ===== */
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-primary);
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
-/* ===== SHAM COMPONENT UTILITIES ===== */
-/* Cards */
-.sham-card {
-  background: var(--sham-card);
-  border: 1px solid var(--sham-border);
-  border-radius: 1rem;
-  padding: 1.25rem;
-  transition: border-color 0.2s;
+p, span, a, button, input, textarea, select {
+  font-family: var(--font-primary);
 }
-.sham-card:hover { border-color: var(--sham-border-hover); }
 
-/* Accent Button */
-.btn-sham {
+/* ===== CUSTOM SCROLLBAR ===== */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--sham-surface);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--sham-accent);
+  border-radius: 4px;
+  transition: background 0.2s;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--sham-accent-dark);
+}
+
+/* ===== SELECTION ===== */
+::selection {
   background: var(--sham-accent);
   color: var(--sham-bg);
+}
+
+::-moz-selection {
+  background: var(--sham-accent);
+  color: var(--sham-bg);
+}
+
+/* ===== FORM ELEMENTS ===== */
+input, textarea, select {
+  font-family: var(--font-primary);
+  background-color: var(--sham-surface);
+  border: 1px solid var(--sham-border);
+  color: var(--sham-text);
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  transition: all 0.2s;
+}
+
+input:focus, textarea:focus, select:focus {
+  outline: none;
+  border-color: var(--sham-accent);
+  box-shadow: 0 0 0 3px rgba(200,226,53,0.15);
+}
+
+input::placeholder, textarea::placeholder {
+  color: var(--sham-muted);
+}
+
+/* ===== BUTTONS ===== */
+.btn-primary {
+  background: var(--sham-accent);
+  color: var(--sham-bg);
+  font-family: var(--font-primary);
   font-weight: 700;
   border: none;
   border-radius: 0.625rem;
   padding: 0.625rem 1.25rem;
   cursor: pointer;
-  font-family: 'Cairo', sans-serif;
-  font-size: 0.875rem;
   transition: all 0.2s;
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
 }
-.btn-sham:hover {
+
+.btn-primary:hover {
   background: var(--sham-accent-dark);
   transform: translateY(-1px);
   box-shadow: 0 4px 15px rgba(200,226,53,0.3);
 }
-.btn-sham:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-  transform: none;
-}
 
-/* Outline Button */
-.btn-sham-outline {
+.btn-outline {
   background: transparent;
   color: var(--sham-accent);
   border: 1.5px solid var(--sham-accent);
+  font-family: var(--font-primary);
+  font-weight: 700;
   border-radius: 0.625rem;
   padding: 0.563rem 1.25rem;
   cursor: pointer;
-  font-family: 'Cairo', sans-serif;
-  font-size: 0.875rem;
   transition: all 0.2s;
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
 }
-.btn-sham-outline:hover { background: rgba(200,226,53,0.1); }
 
-/* Status Badges */
-.badge-sham {
+.btn-outline:hover {
+  background: rgba(200,226,53,0.1);
+  transform: translateY(-1px);
+}
+
+/* ===== CARDS ===== */
+.card {
+  background: var(--sham-card);
+  border: 1px solid var(--sham-border);
+  border-radius: 1rem;
+  padding: 1.25rem;
+  transition: all 0.3s;
+}
+
+.card:hover {
+  border-color: var(--sham-border-hover);
+  transform: translateY(-2px);
+}
+
+/* ===== BADGES ===== */
+.badge {
   background: rgba(200,226,53,0.15);
   color: var(--sham-accent);
   font-size: 0.6875rem;
   font-weight: 700;
   padding: 0.125rem 0.5rem;
   border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
 }
-.badge-new {
-  background: var(--sham-accent);
-  color: var(--sham-bg);
-  font-size: 0.625rem;
-  font-weight: 700;
-  padding: 0.125rem 0.5rem;
-  border-radius: 9999px;
-  animation: pulse 2s infinite;
-}
-.badge-pro {
-  background: linear-gradient(135deg, var(--sham-accent), var(--sham-accent-dark));
-  color: var(--sham-bg);
-  font-size: 0.625rem;
-  font-weight: 700;
-  padding: 0.125rem 0.5rem;
-  border-radius: 9999px;
-}
-
-/* ===== SIDEBAR OVERRIDE (light theme classes used inside sidebar) ===== */
-.sham-sidebar {
-  background: var(--sham-primary);
-  border-left: 1px solid var(--sham-border);
-}
-
-/* ===== TABLE OVERRIDES ===== */
-table thead { background: var(--sham-surface) !important; }
-table thead th { color: var(--sham-muted) !important; border-color: var(--sham-border) !important; }
-table tbody tr { border-color: rgba(200,226,53,0.08) !important; }
-table tbody tr:hover { background: rgba(200,226,53,0.04) !important; }
-
-/* ===== SHADOWS ===== */
-.shadow     { box-shadow: 0 2px 12px rgba(0,0,0,0.3) !important; }
-.shadow-md  { box-shadow: 0 4px 20px rgba(0,0,0,0.35) !important; }
-.shadow-lg  { box-shadow: 0 8px 32px rgba(0,0,0,0.4) !important; }
-.shadow-xl  { box-shadow: 0 12px 48px rgba(0,0,0,0.5) !important; }
 
 /* ===== ANIMATIONS ===== */
-@keyframes fadeIn  { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
-@keyframes slideIn { from { transform:translateX(100%); }            to { transform:translateX(0); } }
-@keyframes float   { 0%,100% { transform:translateY(0); }            50% { transform:translateY(-8px); } }
-@keyframes shimmer { 0% { background-position:-200% 0; } 100% { background-position:200% 0; } }
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 
-.animate-fade-in  { animation: fadeIn 0.4s ease forwards; }
+@keyframes slideIn {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+.animate-fade-in { animation: fadeIn 0.4s ease forwards; }
 .animate-slide-in { animation: slideIn 0.3s ease forwards; }
-.animate-float    { animation: float 3s ease-in-out infinite; }
+.animate-float { animation: float 3s ease-in-out infinite; }
 
-/* ===== MODAL BACKDROP ===== */
-.modal-backdrop {
+/* ===== RESPONSIVE ===== */
+@media (max-width: 768px) {
+  .hide-mobile { display: none !important; }
+  .show-mobile { display: flex !important; }
+}
+
+@media (min-width: 769px) {
+  .show-mobile { display: none !important; }
+}
+
+/* ===== إمكانية الوصول — أساس عام يسري على كل الصفحات ===== */
+
+/* حلقة التركيز: لم تكن موجودة إطلاقاً، فكان مستخدم لوحة المفاتيح يتنقّل
+   في التطبيق أعمى بلا أي مؤشر لموضعه. :focus-visible يُظهرها لمن يتنقّل
+   بالمفاتيح فقط، ولا يُظهرها عند النقر بالفأرة — فلا أثر بصري على غالبية
+   المستخدمين. */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible,
+[role="button"]:focus-visible {
+  outline: 3px solid var(--sham-accent);
+  outline-offset: 2px;
+  border-radius: 0.375rem;
+}
+
+/* المتصفحات التي لا تدعم :focus-visible تُبقي السلوك الافتراضي */
+@supports not selector(:focus-visible) {
+  a:focus, button:focus { outline: 3px solid var(--sham-accent); outline-offset: 2px; }
+}
+
+/* نص للقارئات الشاشية فقط */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
+/* رابط التخطّي: يظهر عند أول ضغطة Tab ليقفز فوق التنقّل إلى المحتوى */
+.skip-link {
   position: fixed;
-  inset: 0;
-  background: rgba(0,0,0,0.65);
-  backdrop-filter: blur(4px);
-  z-index: 50;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1rem;
+  top: -100px;
+  inset-inline-start: 1rem;
+  z-index: 9999;
+  background: var(--sham-accent);
+  color: var(--sham-bg);
+  font-weight: 700;
+  padding: 0.75rem 1.25rem;
+  border-radius: 0 0 0.5rem 0.5rem;
+  transition: top 0.15s ease;
 }
 
-/* ===== LOADING SPINNER ===== */
-.sham-spinner {
-  width: 3rem;
-  height: 3rem;
-  border: 3px solid rgba(200,226,53,0.2);
-  border-top-color: var(--sham-accent);
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
+.skip-link:focus {
+  top: 0;
 }
-@keyframes spin { to { transform: rotate(360deg); } }
 
-/* ===== BLUE ACCENT OVERRIDES (buttons etc.) ===== */
-.bg-blue-500, .bg-blue-600 { background-color: var(--sham-accent) !important; }
-.text-blue-500, .text-blue-600 { color: var(--sham-accent) !important; }
-.border-blue-500, .border-blue-600 { border-color: var(--sham-accent) !important; }
-.hover\:bg-blue-600:hover { background-color: var(--sham-accent-dark) !important; }
-.focus\:ring-blue-500:focus { --tw-ring-color: rgba(200,226,53,0.4) !important; }
-
-/* ===== GREEN ACCENT ===== */
-.bg-green-500, .bg-green-600 { background-color: var(--sham-secondary) !important; }
-.text-green-500, .text-green-600 { color: #4CAF7D !important; }
-.text-green-700 { color: #5BBF85 !important; }
-.bg-green-100 { background-color: rgba(28,107,85,0.2) !important; }
-.bg-green-50  { background-color: rgba(28,107,85,0.1) !important; }
-
-/* ===== GRADIENT FIXES ===== */
-.from-blue-500.to-blue-600,
-.bg-gradient-to-r.from-blue-500.to-blue-600 {
-  background: linear-gradient(135deg, var(--sham-primary), var(--sham-secondary)) !important;
+/* أهداف اللمس: 44×44 هي أصغر مساحة يصيبها الإصبع بثقة. تُطبَّق على
+   الأجهزة اللمسية وحدها حتى لا تتضخّم أزرار لوحات التحكم على سطح المكتب. */
+@media (pointer: coarse) {
+  button:not(.btn-inline),
+  a[role="button"],
+  [role="button"]:not(.btn-inline) {
+    min-height: 44px;
+    min-width: 44px;
+  }
 }
-.from-green-500.to-green-600 {
-  background: linear-gradient(135deg, var(--sham-secondary), #238a67) !important;
+
+/* احترام تفضيل تقليل الحركة: التطبيق مليء بحركات framer-motion، وهي تسبّب
+   دواراً حقيقياً لمن لديه حساسية دهليزية. النظام يعلن التفضيل ونحن نلتزم. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .animate-float { animation: none !important; }
+}
+
+/* منع تكبير iOS التلقائي عند التركيز على حقل: يقع حين يقلّ حجم الخط عن 16px،
+   ويترك المستخدم في صفحة مكبّرة لا يعرف كيف يعيدها. */
+@media (max-width: 768px) {
+  input, textarea, select { font-size: max(16px, 1rem); }
+}
+
+/* شريط تمرير مخفيّ — للكاروسيل وأشرطة الفئات الأفقية */
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* مسار الكاروسيل: التمرير الأصلي يعطي سحباً بإصبع أنعم من أي محاكاة */
+[aria-roledescription="carousel"] > div::-webkit-scrollbar { display: none; }
+
+/* ===== الداشبورد على الشاشات الضيقة ===== */
+
+/* الواجهة مبنية بأنماط سطرية (آلاف منها)، والنمط السطري لا يحتمل استعلام
+   وسائط. فالتجاوب هنا يحتاج تجاوزاً على مستوى الورقة — ولهذا !important:
+   ليست كسلاً بل الوسيلة الوحيدة لتجاوز نمط سطري.
+
+   والانتقاء بالسمة `[style*=...]` يستهدف ما قِسناه فعلاً لا كل شيء:
+   الحشوة 24 (128 موضعاً) والشبكات الثابتة (6). أما شبكات auto-fill
+   (84 موضعاً) فمتجاوبة أصلاً ولا تُمَسّ. */
+
+/* `:not(.ss *)`: نظام الهوية (`styles/brand.css`) متجاوبٌ بفئاته، وشاشاتُ
+   الأجهزة التوضيحية فيه تُرسم بمقاسٍ ثابت ثم تُصغَّر — فرضُ عمودٍ واحد
+   عليها كان يكدّس مؤشّرات لوحة التاجر فوق بعضها داخل الحاسوب المرسوم. */
+@media (max-width: 768px) {
+  /* الحشوة الكبيرة تلتهم ثُمن شاشة الهاتف */
+  [style*="padding: 24px"]:not(.ss *) { padding: 14px !important; }
+  [style*="padding: 20px"]:not(.ss *) { padding: 13px !important; }
+
+  /* شبكات بأعمدة ثابتة تنهار: عمودان بدل أربعة، لا عمود واحد — البطاقات
+     الصغيرة (إحصاءات مثلاً) تبدو ضائعة وحدها في سطر كامل. */
+  [style*="repeat(3,"]:not(.ss *),
+  [style*="repeat(4,"]:not(.ss *),
+  [style*="repeat(5,"]:not(.ss *),
+  [style*="repeat(6,"]:not(.ss *) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  /* الجداول تمرّر داخل نفسها بدل دفع الصفحة كلها أفقياً */
+  table {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+  }
+
+  /* أي عرض ثابت أكبر من الشاشة يُقصّ */
+  main img,
+  main video,
+  main canvas,
+  main iframe { max-width: 100% !important; height: auto; }
+}
+
+@media (max-width: 480px) {
+  /* على الشاشات الأضيق: عمود واحد. عمودان بعرض 160 بكسل لا يتّسعان لرقم
+     وعنوانه معاً. */
+  [style*="repeat(2,"]:not(.ss *),
+  [style*="repeat(3,"]:not(.ss *),
+  [style*="repeat(4,"]:not(.ss *),
+  [style*="repeat(5,"]:not(.ss *),
+  [style*="repeat(6,"]:not(.ss *) {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  [style*="padding: 24px"]:not(.ss *) { padding: 11px !important; }
+}
+
+/* ============================================================
+   واجهة المتجر — التجاوب بالفئات لا بالسمات.
+   ============================================================
+   قواعد `[style*=...]` أعلاه تفرض عموداً واحداً تحت 480 بكسل على أي
+   شبكة `repeat(N,...)`. شبكة المنتجات لا يصلح لها ذلك: عمود واحد يُخفي
+   المقارنة بين منتجين، وهي فعل التسوّق نفسه. فالفئات هنا تتجنّب ذلك
+   الانتقاء وتتحكم بنقاط التوقّف صراحةً.
+
+   والمقاسات تصاعدية من الجوال: عمودان ثم ثلاثة… حتى ستة على الشاشات
+   العريضة. شبكة بعمودين على لابتوب تترك ثلثي الشاشة فارغاً. */
+
+.shop-shell {
+  width: 100%;
+  max-width: 1320px;
+  margin-inline: auto;
+  padding-inline: 14px;
+  box-sizing: border-box;
+}
+
+.shop-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 560px) { .shop-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 820px) { .shop-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; } }
+@media (min-width: 1100px) { .shop-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (min-width: 1440px) { .shop-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 18px; } }
+
+@media (min-width: 820px) {
+  .shop-shell { padding-inline: 24px; }
+}
+
+/* البانر: ملء العرض على الجوال، ومحتوًى مستدير على الشاشات الأكبر */
+.shop-banner {
+  position: relative;
+  overflow: hidden;
+  /* ⚠️ العرض الصريح ضروري: مع `aspect-ratio` وحده يحكم `max-height`
+     العرضَ أيضاً، فيضيق البانر عن الشبكة تحته ويبدو الاثنان غير محاذيين.
+     بعرض صريح يُحسب الارتفاع منه ثم يُقصّ، ويبقى العرض كاملاً. */
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 260px;
+}
+
+@media (min-width: 820px) {
+  .shop-banner {
+    aspect-ratio: 32 / 9;
+    max-height: 340px;
+    border-radius: 28px;
+  }
+}
+
+/* التنقّل بين الأقسام: بلاطات بصور على الجوال، شريط نصّي على اللابتوب */
+.shop-tiles { display: flex; }
+.shop-navbar { display: none; }
+
+@media (min-width: 1024px) {
+  .shop-tiles { display: none; }
+  .shop-navbar { display: flex; }
+}
+
+/* حقل البحث الكامل يظهر على اللابتوب، وزرّه المختصر على الجوال */
+.shop-search-full { display: none; }
+.shop-search-compact { display: flex; }
+
+@media (min-width: 1024px) {
+  .shop-search-full { display: flex; }
+  .shop-search-compact { display: none; }
+}
+
+.shop-only-wide { display: none; }
+@media (min-width: 1024px) { .shop-only-wide { display: inline-flex; } }
+
+/* ما يظهر على الجوال وحده — نقيض `shop-only-wide` */
+.shop-only-narrow { display: block; }
+@media (min-width: 1024px) { .shop-only-narrow { display: none; } }
+
+/* الصفّ الثاني في رأس المتجر: البحث ومبدّلا العملة واللغة.
+   يختفي على اللابتوب حيث يتّسع الصفّ الأوّل للجميع. */
+.shop-header-row2 { display: flex; }
+@media (min-width: 1024px) { .shop-header-row2 { display: none; } }
+
+/* غلاف البانر: بلا حشوة على الجوال ليملأ العرض، وبحشوة الحاوية على
+   اللابتوب حيث يبدو الالتصاق بالحافتين خاماً لا جريئاً. */
+.shop-banner-wrap { padding-inline: 0; padding-top: 0; }
+@media (min-width: 820px) { .shop-banner-wrap { padding-inline: 24px; padding-top: 16px; } }
+
+.shop-brand-name { max-width: 84px; }
+@media (min-width: 560px) { .shop-brand-name { max-width: 150px; } }
+@media (min-width: 1024px) { .shop-brand-name { max-width: 200px; } }
+
+/* ============================================================
+   شاشات الطلبات — قائمة وتفاصيل
+   ============================================================
+   كان التخطيط `1fr 2fr` ثابتاً: على شاشة 375 بكسل تنال القائمة نحو 110
+   بكسل، فيصير رقم الطلب وحده سطرين. والتفاصيل تُزاحمها في الوقت نفسه.
+
+   على الجوال: القائمة وحدها بعرض الشاشة، والتفاصيل تفتح فوقها ملء الشاشة
+   بزرّ رجوع — نمط الهاتف المعتاد. ومن 1024 بكسل يعود العمودان معاً، وهو
+   ما يصلح لشاشة يراقب عليها التاجر الطلبات طوال اليوم. */
+
+.orders-split {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+.orders-detail-back { display: flex; }
+
+@media (max-width: 1023px) {
+  /* التفاصيل مخفيّة حتى يُختار طلب، ثم تملأ الشاشة */
+  .orders-detail { display: none; }
+
+  .orders-detail.is-open {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    background: rgb(var(--c-bg));
+    padding: 14px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .orders-split { grid-template-columns: minmax(340px, 1fr) minmax(0, 1.6fr); gap: 20px; align-items: start; }
+  .orders-detail { display: block; }
+  /* زرّ الرجوع لا معنى له والعمودان ظاهران معاً */
+  .orders-detail-back { display: none; }
+}
+
+/* ===== واجهة المتجر: ارتفاعٌ ناعم للبطاقات عند المرور ===== */
+/* بمؤشّرٍ فقط — على اللمس يبقى «المرور» عالقاً بعد النقر */
+.sf-lift {
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sf-lift:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--sf-shadow-pop) !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sf-lift { transition: none; }
 }

@@ -7,14 +7,20 @@ import {
   updatePaymentStatus,
   getTodayOrders,
   getOrderStats,
+  getTopItems,
   getMyOrders,
   getDeliveryOrdersForRestaurant,
   getDeliveryOrdersForDriver,
   assignDeliveryDriver,
   updateDeliveryOrderStatus
 } from '../controllers/orderController';
-import { authenticate, authorizeOwner, authorizeStaff, authorize } from '../middleware/auth';
+import { authenticate, authorizeOwner, authorize, requireStaffPermission } from '../middleware/auth';
+import { checkPlanFeature } from '../middleware/checkPlan';
 import { rateOrder } from '../controllers/deliveryController';
+import { getReviewableItems, submitReview, getReviewableByLink, submitReviewByLink } from '../controllers/productReviewController';
+import rateLimit from 'express-rate-limit';
+import { exportOrders } from '../controllers/orderCsvController';
+import { getPublicOrderTracking } from '../controllers/checkoutController';
 
 const router = Router();
 
@@ -26,6 +32,25 @@ const router = Router();
  * @access  Public
  */
 router.post('/', createOrder);
+
+/**
+ * @route   GET /api/orders/:orderId/track
+ * @desc    صفحة تتبّع الطلب العامّة (`/track/:orderId`) — كانت تنادي هذا المسار
+ *          ولم يكن موجوداً. المعرّف الطويل هو المفتاح؛ راجع checkoutController
+ * @access  Public
+ */
+router.get('/:orderId/track', getPublicOrderTracking);
+
+// تقييم الضيف من صفحة التتبّع — حامل الرابط هو المشتري (productReviewController)
+const linkReviewLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 40,
+  standardHeaders: false,
+  legacyHeaders: false,
+  message: { success: false, error: 'محاولات كثيرة — انتظر قليلاً' }
+});
+router.get('/:orderId/track/reviewable', getReviewableByLink);
+router.post('/:orderId/track/reviewable/:productId', linkReviewLimiter, submitReviewByLink);
 
 // ==================== المسارات الخاصة ====================
 
@@ -41,42 +66,63 @@ router.get('/my-orders', authenticate, getMyOrders);
  * @desc    الحصول على جميع الطلبات
  * @access  Private (Owner/Staff)
  */
-router.get('/', authenticate, authorizeStaff, getOrders);
+router.get('/', authenticate, checkPlanFeature('online_orders'), requireStaffPermission('viewOrders'), getOrders);
 
 /**
  * @route   GET /api/orders/today
  * @desc    الحصول على طلبات اليوم
  * @access  Private (Owner/Staff)
  */
-router.get('/today', authenticate, authorizeStaff, getTodayOrders);
+/**
+ * تصدير الطلبات.
+ *
+ * **قبل `/:id`** لأن إكسبريس يطابق بترتيب التعريف — ولولا ذلك لالتُقطت
+ * كلمة «export» معرّفَ طلب.
+ *
+ * **وبنفس حرّاس `GET /`:** هذا الملفّ يحرس كل مسارٍ على حدة لا بـ
+ * `router.use`، فسطرٌ بلا `authenticate` يصير مساراً عامّاً. رُصد فعلاً:
+ * ردّ ٤٠٠ بلا رمزٍ إطلاقاً — أي أنه بلغ المعالج، ولم يسرّب شيئاً لأن شرط
+ * «لا معرّف نشاط» أوقفه، وهو حظٌّ لا تصميم.
+ */
+router.get(
+  '/export',
+  authenticate,
+  checkPlanFeature('online_orders'),
+  requireStaffPermission('viewOrders'),
+  exportOrders
+);
+router.get('/today', authenticate, checkPlanFeature('online_orders'), requireStaffPermission('viewOrders'), getTodayOrders);
 
 /**
  * @route   GET /api/orders/stats
  * @desc    الحصول على إحصائيات الطلبات
  * @access  Private (Owner)
  */
-router.get('/stats', authenticate, authorizeOwner, getOrderStats);
+router.get('/stats', authenticate, checkPlanFeature('online_orders'), authorizeOwner, getOrderStats);
+
+// قبل `/:id` وإلا عُومل «top-items» معرّفَ طلب
+router.get('/top-items', authenticate, checkPlanFeature('online_orders'), authorizeOwner, getTopItems);
 
 /**
  * @route   GET /api/orders/:id
  * @desc    الحصول على طلب محدد
  * @access  Private (Owner/Staff)
  */
-router.get('/:id', authenticate, authorizeStaff, getOrder);
+router.get('/:id', authenticate, checkPlanFeature('online_orders'), requireStaffPermission('viewOrders'), getOrder);
 
 /**
  * @route   PATCH /api/orders/:id/status
  * @desc    تحديث حالة الطلب
  * @access  Private (Owner/Staff)
  */
-router.patch('/:id/status', authenticate, authorizeStaff, updateOrderStatus);
+router.patch('/:id/status', authenticate, checkPlanFeature('online_orders'), requireStaffPermission('updateOrderStatus'), updateOrderStatus);
 
 /**
  * @route   PATCH /api/orders/:id/payment
  * @desc    تحديث حالة الدفع
  * @access  Private (Owner/Staff)
  */
-router.patch('/:id/payment', authenticate, authorizeStaff, updatePaymentStatus);
+router.patch('/:id/payment', authenticate, checkPlanFeature('online_orders'), requireStaffPermission('updateOrderStatus'), updatePaymentStatus);
 
 // ==================== مسارات التوصيل الجديدة ====================
 
@@ -88,7 +134,8 @@ router.patch('/:id/payment', authenticate, authorizeStaff, updatePaymentStatus);
 router.get(
   '/restaurant/delivery',
   authenticate,
-  authorize(['owner', 'super_admin', 'staff']),
+  checkPlanFeature('online_orders'),
+  requireStaffPermission('viewOrders'),
   getDeliveryOrdersForRestaurant
 );
 
@@ -112,6 +159,7 @@ router.get(
 router.post(
   '/:orderId/assign-driver',
   authenticate,
+  checkPlanFeature('online_orders'),
   authorize(['owner', 'super_admin']),
   assignDeliveryDriver
 );
@@ -130,5 +178,15 @@ router.patch(
 
 
 router.post('/:orderId/rate', authenticate, rateOrder);
+
+// ==================== تقييم المنتجات ====================
+//
+// منفصلٌ عن تقييم الطلب عمداً: ذاك يقول «كانت التجربة جيدة»، وهذا يقول أي
+// صنفٍ استحقّها — وهو ما يقرؤه من يفكّر بالشراء.
+
+/** ما اشتراه الزبون في هذا الطلب ولم يقيّمه بعد */
+router.get('/:orderId/reviewable', authenticate, getReviewableItems);
+
+router.post('/:orderId/reviewable/:productId', authenticate, submitReview);
 
 export default router;

@@ -1,61 +1,91 @@
 import { useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
-import { CartItem } from '../services/types';
+import { CartItem, getCartVariantKey } from '../services/types';
 
-export const useCart = () => {
+const LEGACY_KEY = 'cart';
+const keyFor = (scope: string) => `cart:${scope}`;
+
+/**
+ * سلّة لكلّ نشاط.
+ *
+ * كانت مفتاحاً واحداً `cart` للمنصّة كلّها: زبونٌ أضاف ساعةً من متجرٍ ثم
+ * فتح مطعماً يجد الساعة في سلّة المطعم، ويُرسلها معه فيرفضها الخادم (ليست
+ * من أصنافه) أو يضيع الطلب. `scope` معرّف النشاط؛ قبل معرفته السلّة فارغة
+ * ولا تُحفظ، كي لا تُكتب سلّةٌ فارغة فوق سلّة النشاط قبل تحميلها.
+ */
+export const useCart = (scope?: string | null) => {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [isInitialized, setIsInitialized] = useState(false);
 
   useEffect(() => {
-    const loadCart = () => {
-      try {
-        const savedCart = localStorage.getItem('cart');
-        console.log('Loading cart from localStorage:', savedCart);
-        
-        if (savedCart) {
-          const parsedCart = JSON.parse(savedCart);
-          const validatedCart = parsedCart.map((item: any) => ({
-            ...item,
-            originalPrice: Number(item.price) || 0,
-            price: Number(item.price) || 0,
-            quantity: Number(item.quantity) || 1
-          }));
-          console.log('Validated cart:', validatedCart);
-          setCart(validatedCart);
+    setIsInitialized(false);
+    setCart([]);
+    if (!scope) return;
+    try {
+      // السلّة المشتركة القديمة لا يُعرف لأيّ نشاطٍ أصنافها — تُترك
+      localStorage.removeItem(LEGACY_KEY);
+      const savedCart = localStorage.getItem(keyFor(scope));
+      if (savedCart) {
+        const parsedCart = JSON.parse(savedCart);
+        if (Array.isArray(parsedCart)) {
+          setCart(
+            parsedCart.map((item: any) => {
+              const normalizedItem: CartItem = {
+                ...item,
+                // كان يُستبدل بالسعر النهائي عند كلّ تحميل، فيضيع السعر قبل الخصم
+                originalPrice: Number(item.originalPrice ?? item.price) || 0,
+                price: Number(item.price) || 0,
+                quantity: Number(item.quantity) || 1
+              };
+              return {
+                ...normalizedItem,
+                variantKey: normalizedItem.variantKey || getCartVariantKey(normalizedItem)
+              };
+            })
+          );
         }
-      } catch (error) {
-        console.error('Error loading cart:', error);
-      } finally {
-        setIsInitialized(true);
       }
-    };
-
-    loadCart();
-  }, []);
+    } catch (error) {
+      console.error('Error loading cart:', error);
+    } finally {
+      setIsInitialized(true);
+    }
+  }, [scope]);
 
   useEffect(() => {
-    if (isInitialized) {
-      console.log('Saving cart to localStorage:', cart);
-      localStorage.setItem('cart', JSON.stringify(cart));
+    if (!isInitialized || !scope) return;
+    try {
+      if (cart.length === 0) localStorage.removeItem(keyFor(scope));
+      else localStorage.setItem(keyFor(scope), JSON.stringify(cart));
+    } catch {
+      // التخزين ممنوع (تصفّح خاصّ) — السلّة تعمل في الذاكرة
     }
-  }, [cart, isInitialized]);
+  }, [cart, isInitialized, scope]);
+
+  /**
+   * هوية سطر السلة.
+   *
+   * كان التمييز بـ (id, size) وحدهما، فقميصان بنفس المقاس ولونين مختلفين
+   * يندمجان في سطر واحد — ويصل التاجر طلبٌ بلون واحد.
+   */
+  const lineKey = (item: CartItem) => item.variantKey || getCartVariantKey(item);
 
   const addToCart = (item: CartItem) => {
     const validItem = {
       ...item,
       originalPrice: Number(item.originalPrice) || 0,
       price: Number(item.price) || 0,
-      quantity: Number(item.quantity) || 1
+      quantity: Number(item.quantity) || 1,
+      variantKey: item.variantKey || getCartVariantKey(item)
     };
 
     setCart(prev => {
-      const existing = prev.find(i => 
-        i.id === item.id && i.size === item.size
-      );
-      
+      const key = lineKey(validItem);
+      const existing = prev.find(i => lineKey(i) === key);
+
       if (existing) {
-        return prev.map(i => 
-          i.id === item.id && i.size === item.size
+        return prev.map(i =>
+          lineKey(i) === key
             ? { ...i, quantity: i.quantity + validItem.quantity }
             : i
         );
@@ -63,27 +93,35 @@ export const useCart = () => {
       return [...prev, validItem];
     });
     
-    toast.success('✅ تمت الإضافة إلى السلة');
+    toast.success('تمت الإضافة إلى السلة');
   };
 
-  const removeFromCart = (itemId: string, size?: string) => {
-    setCart(prev => prev.filter(i => !(i.id === itemId && i.size === size)));
+  // `addons` اختياري في التوقيع كي لا تتغيّر النداءات القائمة: بلا تمريره
+  // يُطابَق السطر بالمعرّف والمقاس كما كان.
+  const removeFromCart = (itemId: string, size?: string, addons?: string[], variantKey?: string) => {
+    const key = variantKey || lineKey({ id: itemId, name: '', price: 0, originalPrice: 0, quantity: 1, size, addons });
+    setCart(prev =>
+      prev.filter(i => variantKey ? lineKey(i) !== key : addons === undefined ? !(i.id === itemId && i.size === size) : lineKey(i) !== key)
+    );
     toast.success('تمت الإزالة من السلة');
   };
 
-  const updateQuantity = (itemId: string, quantity: number, size?: string) => {
+  const updateQuantity = (itemId: string, quantity: number, size?: string, addons?: string[], variantKey?: string) => {
     if (quantity < 1) {
-      removeFromCart(itemId, size);
+      removeFromCart(itemId, size, addons, variantKey);
       return;
     }
-    setCart(prev => prev.map(i => 
-      i.id === itemId && i.size === size ? { ...i, quantity } : i
-    ));
+    const key = variantKey || lineKey({ id: itemId, name: '', price: 0, originalPrice: 0, quantity: 1, size, addons });
+    setCart(prev =>
+      prev.map(i => {
+        const match = variantKey ? lineKey(i) === key : addons === undefined ? i.id === itemId && i.size === size : lineKey(i) === key;
+        return match ? { ...i, quantity } : i;
+      })
+    );
   };
 
   const clearCart = () => {
     setCart([]);
-    localStorage.removeItem('cart');
     toast.success('تم إفراغ السلة');
   };
 
@@ -111,7 +149,7 @@ export const useCart = () => {
 
   const formatPrice = (price: number) => {
     if (isNaN(price) || price === null || price === undefined) return '0';
-    return price.toLocaleString('ar-SY');
+    return price.toLocaleString('ar-SY-u-nu-latn');
   };
 
   return {

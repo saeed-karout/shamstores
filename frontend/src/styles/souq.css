@@ -1,0 +1,1235 @@
+/* frontend/src/styles/souq.css
+ *
+ * «سوق شام ستورز» — على رموز brand.css نفسها (الأخضر والليموني والورق)
+ * كي يبدو السوق جزءاً من المنصّة لا موقعاً آخر. كل شيءٍ تحت `.sq` فلا
+ * يتسرّب إلى صفحةٍ أخرى.
+ */
+
+.sq {
+  min-height: 100vh;
+  background: var(--ss-paper);
+}
+
+/* ===== الشريط العلوي ===== */
+.sq-top {
+  background: var(--ss-forest-900);
+  color: var(--ss-on-dark);
+  border-bottom: 1px solid var(--ss-glass-line);
+}
+.sq-top-inner {
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.sq-top a {
+  text-decoration: none;
+  color: inherit;
+}
+.sq-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ===== البطل والبحث ===== */
+.sq-hero {
+  background: radial-gradient(120% 140% at 85% 0%, var(--ss-forest-700) 0%, var(--ss-forest-900) 55%, var(--ss-forest-950) 100%);
+  color: var(--ss-on-dark);
+  padding: 36px 0 40px;
+}
+.sq-hero h1 {
+  font-size: clamp(24px, 4.6vw, 40px);
+  font-weight: 900;
+  line-height: 1.3;
+  margin: 8px 0 8px;
+}
+.sq-hero p {
+  color: var(--ss-on-dark-muted);
+  margin: 0 0 22px;
+  line-height: 1.9;
+  max-width: 620px;
+}
+.sq-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ss-lime);
+  background: var(--ss-lime-soft);
+  border-radius: 999px;
+  padding: 5px 12px;
+}
+.sq-search {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  background: var(--ss-white);
+  border-radius: 18px;
+  padding: 8px;
+  box-shadow: var(--ss-shadow-lg);
+  max-width: 860px;
+}
+@media (min-width: 720px) {
+  .sq-search {
+    grid-template-columns: 1fr 190px auto;
+    border-radius: 999px;
+  }
+}
+.sq-search-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 12px;
+  color: var(--ss-muted);
+  min-width: 0;
+}
+.sq-search input,
+.sq-search select {
+  width: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 15.5px;
+  color: var(--ss-ink);
+  min-height: 46px;
+  font-family: inherit;
+}
+.sq-search select {
+  cursor: pointer;
+}
+@media (min-width: 720px) {
+  .sq-search-gov {
+    border-inline-start: 1px solid var(--ss-line);
+  }
+}
+.sq-search .ss-btn {
+  min-height: 46px;
+}
+
+/* ===== شرائح التصنيف ===== */
+.sq-chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 18px 0 6px;
+  scrollbar-width: none;
+}
+.sq-chips::-webkit-scrollbar {
+  display: none;
+}
+.sq-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--ss-line);
+  background: var(--ss-white);
+  color: var(--ss-ink-2);
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+}
+.sq-chip:hover {
+  border-color: var(--ss-forest-400);
+}
+.sq-chip[aria-pressed='true'] {
+  background: var(--ss-forest-700);
+  border-color: var(--ss-forest-700);
+  color: #fff;
+}
+.sq-chip small {
+  opacity: 0.7;
+  font-weight: 600;
+}
+.sq-chip:focus-visible,
+.sq-tab:focus-visible,
+.sq-card:focus-visible {
+  outline: 3px solid var(--ss-purple);
+  outline-offset: 2px;
+}
+
+/* ===== التبويبات ===== */
+.sq-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 14px 0 16px;
+}
+.sq-tabs {
+  display: inline-flex;
+  background: var(--ss-paper-2);
+  border-radius: 999px;
+  padding: 4px;
+}
+.sq-tab {
+  border: none;
+  background: none;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 14px;
+  color: var(--ss-muted);
+  cursor: pointer;
+  font-family: inherit;
+}
+.sq-tab[aria-selected='true'] {
+  background: var(--ss-white);
+  color: var(--ss-forest-700);
+  box-shadow: var(--ss-shadow-sm);
+}
+.sq-note {
+  color: var(--ss-muted);
+  font-size: 13px;
+}
+
+/* ===== الشبكة والبطاقات ===== */
+.sq-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (min-width: 720px) {
+  .sq-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+@media (min-width: 1024px) {
+  .sq-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.sq-grid.is-stores {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 640px) {
+  .sq-grid.is-stores {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1024px) {
+  .sq-grid.is-stores {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.sq-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--ss-white);
+  border: 1px solid var(--ss-line);
+  border-radius: var(--ss-r-md);
+  overflow: hidden;
+  text-decoration: none;
+  color: inherit;
+  transition: transform 0.3s var(--ss-ease), box-shadow 0.3s var(--ss-ease);
+  min-width: 0;
+}
+.sq-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--ss-shadow-md);
+}
+
+.sq-media {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  background: var(--ss-paper-2);
+  display: grid;
+  place-items: center;
+  color: var(--ss-forest-400);
+}
+.sq-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.sq-media.is-dim img {
+  filter: grayscale(0.6);
+  opacity: 0.75;
+}
+.sq-badge {
+  position: absolute;
+  top: 8px;
+  inset-inline-start: 8px;
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--ss-forest-900);
+  color: #fff;
+}
+.sq-badge.is-sale {
+  background: var(--ss-lime);
+  color: var(--ss-forest-900);
+}
+.sq-badge.is-soon {
+  background: var(--ss-purple);
+}
+
+.sq-body {
+  padding: 10px 12px 12px;
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.sq-name {
+  font-weight: 800;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--ss-ink);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 2.9em;
+}
+.sq-price {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.sq-price strong {
+  color: var(--ss-forest-700);
+  font-size: 15px;
+}
+.sq-price s {
+  color: var(--ss-muted);
+  font-size: 12.5px;
+}
+.sq-seller {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--ss-muted);
+  min-width: 0;
+  border-top: 1px dashed var(--ss-line);
+  padding-top: 8px;
+}
+.sq-seller span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sq-logo {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--ss-paper-2);
+  flex: 0 0 auto;
+}
+.sq-verified {
+  color: var(--ss-forest-500);
+  flex: 0 0 auto;
+}
+
+/* بطاقة متجر */
+.sq-cover {
+  height: 96px;
+  background: linear-gradient(135deg, var(--ss-forest-700), var(--ss-forest-500));
+  position: relative;
+}
+.sq-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* مسبوقٌ بـ .sq-cover كي يغلب قاعدة `.sq-cover img` التي تملأ الغلاف */
+.sq-cover .sq-store-logo {
+  position: absolute;
+  bottom: -26px;
+  inset-inline-start: 14px;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  border: 3px solid var(--ss-white);
+  background: var(--ss-white);
+  object-fit: cover;
+  display: grid;
+  place-items: center;
+  font-weight: 900;
+  font-size: 22px;
+  color: var(--ss-forest-700);
+  box-shadow: var(--ss-shadow-sm);
+}
+.sq-store-body {
+  padding: 34px 14px 14px;
+  display: grid;
+  gap: 6px;
+}
+.sq-store-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 900;
+  font-size: 16px;
+  color: var(--ss-ink);
+}
+.sq-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  font-size: 12.5px;
+  color: var(--ss-muted);
+}
+.sq-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.sq-desc {
+  font-size: 13px;
+  color: var(--ss-ink-2);
+  line-height: 1.8;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin: 0;
+}
+.sq-visit {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ss-forest-700);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ===== الحالات ===== */
+.sq-empty {
+  text-align: center;
+  padding: 48px 16px;
+  color: var(--ss-muted);
+  background: var(--ss-white);
+  border: 1px dashed var(--ss-line);
+  border-radius: var(--ss-r-md);
+  line-height: 1.9;
+}
+.sq-skel {
+  background: linear-gradient(90deg, var(--ss-paper-2), #f7faf6, var(--ss-paper-2));
+  background-size: 200% 100%;
+  animation: sq-shimmer 1.2s infinite linear;
+  border-radius: var(--ss-r-md);
+  min-height: 240px;
+}
+@keyframes sq-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sq-skel {
+    animation: none;
+  }
+  .sq-card,
+  .sq-card:hover {
+    transition: none;
+    transform: none;
+  }
+}
+.sq-more {
+  display: flex;
+  justify-content: center;
+  margin: 22px 0 8px;
+}
+
+/* ===== شرح الترتيب ودعوة التجّار ===== */
+.sq-explain {
+  margin: 36px 0 0;
+  background: var(--ss-white);
+  border: 1px solid var(--ss-line);
+  border-radius: var(--ss-r-md);
+  padding: 4px 16px;
+}
+.sq-explain summary {
+  cursor: pointer;
+  font-weight: 800;
+  padding: 12px 0;
+  color: var(--ss-forest-700);
+}
+.sq-explain ul {
+  margin: 0 0 14px;
+  padding-inline-start: 18px;
+  color: var(--ss-ink-2);
+  line-height: 2;
+  font-size: 14px;
+}
+.sq-cta {
+  margin: 20px 0 48px;
+  border-radius: var(--ss-r-lg);
+  padding: 24px;
+  background: var(--ss-forest-900);
+  color: var(--ss-on-dark);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.sq-cta h2 {
+  margin: 0 0 4px;
+  font-size: 19px;
+}
+.sq-cta p {
+  margin: 0;
+  color: var(--ss-on-dark-muted);
+  font-size: 14px;
+}
+
+/* ===== أدوات النتائج وزرّ «للسلّة» ===== */
+.sq-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sq-sort {
+  font: inherit;
+  font-size: 13px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--ss-line);
+  background: var(--ss-white);
+  color: inherit;
+}
+.sq-tile {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+.sq-tile > .sq-card {
+  flex: 1;
+}
+/* زرّ إضافةٍ دائري في أسفل البطاقة بجانب السعر — نمط تطبيقات التسوّق */
+.sq-add {
+  position: absolute;
+  bottom: 10px;
+  inset-inline-end: 10px;
+  z-index: 2;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  text-decoration: none;
+  background: var(--ss-forest-700);
+  color: #fff;
+  box-shadow: var(--ss-shadow-md);
+  transition: transform 0.15s var(--ss-ease);
+}
+.sq-add:active {
+  transform: scale(0.92);
+}
+/* مكانٌ للزرّ الدائري كي لا يغطّي السعر */
+.sq-tile .sq-price {
+  padding-inline-end: 42px;
+  min-height: 36px;
+  align-items: center;
+}
+.sq-chip-ico {
+  display: inline-flex;
+  font-size: 15px;
+}
+
+/* شريط التنقّل السفلي: للموبايل وحده */
+.sq-nav {
+  display: none;
+}
+.sq-add:hover,
+.sq-add:focus-visible {
+  background: var(--ss-lime);
+  color: var(--ss-forest-900);
+}
+
+/* ===== الموبايل: واجهة تطبيق تسوّق =====
+ *
+ * شريطٌ علويّ ثابت وبحثٌ مدمج بدل بطل الصفحة التسويقي، وأقسامٌ بأيقونات
+ * دائرية، وشريط فلترةٍ يلتصق أعلى الشاشة، وبطاقاتٌ بلا حدود، والمتاجر صفوف
+ * قائمة، وتنقّلٌ سفليّ ثابت. سطح المكتب لا يتغيّر.
+ */
+@media (max-width: 719px) {
+  .sq {
+    padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  }
+  .sq .ss-container {
+    padding-inline: 14px;
+  }
+
+  /* الشريط العلوي يبقى ظاهراً عند التمرير */
+  .sq-top {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    border-bottom: none;
+  }
+  .sq-top-inner {
+    height: 54px;
+  }
+  .sq-top .ss-btn-sm {
+    font-size: 12px;
+    padding: 6px 12px;
+    min-height: 32px;
+  }
+
+  /* البطل يصير ترحيباً قصيراً وحقل بحث */
+  .sq-hero {
+    background: var(--ss-forest-900);
+    padding: 4px 0 16px;
+    border-radius: 0 0 22px 22px;
+  }
+  .sq-hero .sq-eyebrow,
+  .sq-hero p {
+    display: none;
+  }
+  .sq-hero h1 {
+    font-size: 18px;
+    font-weight: 800;
+    margin: 0 0 12px;
+  }
+  .sq.is-searching .sq-hero h1 {
+    display: none;
+  }
+  .sq-search {
+    grid-template-columns: minmax(0, 1fr) 108px auto;
+    gap: 0;
+    border-radius: 14px;
+    padding: 4px;
+    box-shadow: none;
+  }
+  .sq-search-field {
+    padding-inline: 8px;
+  }
+  .sq-search input {
+    font-size: 15px;
+    min-height: 42px;
+  }
+  .sq-search-gov {
+    border-inline-start: 1px solid var(--ss-line);
+    padding-inline: 6px;
+  }
+  .sq-search-gov svg {
+    display: none;
+  }
+  .sq-search select {
+    font-size: 12.5px;
+    min-height: 42px;
+  }
+  .sq-search .ss-btn {
+    min-height: 42px;
+    padding: 0 14px;
+    border-radius: 10px;
+    font-size: 14px;
+  }
+
+  /* الأقسام: دوائر بأيقونات تُمرَّر أفقياً */
+  .sq-chips {
+    gap: 2px;
+    padding: 14px 0 2px;
+    margin-inline: -14px;
+    padding-inline: 14px;
+  }
+  .sq-chips .sq-chip {
+    flex-direction: column;
+    gap: 6px;
+    width: 70px;
+    padding: 0;
+    border: none;
+    background: none;
+    border-radius: 0;
+    font-size: 11.5px;
+    font-weight: 700;
+    line-height: 1.35;
+    text-align: center;
+    white-space: normal;
+    color: var(--ss-ink-2);
+  }
+  .sq-chips .sq-chip-ico {
+    width: 52px;
+    height: 52px;
+    border-radius: 18px;
+    display: grid;
+    place-items: center;
+    font-size: 23px;
+    background: var(--ss-white);
+    color: var(--ss-forest-700);
+    box-shadow: 0 1px 3px rgba(4, 42, 30, 0.08);
+    transition: background 0.2s, color 0.2s;
+  }
+  .sq-chips .sq-chip[aria-pressed='true'] {
+    background: none;
+    color: var(--ss-forest-700);
+    font-weight: 900;
+  }
+  .sq-chips .sq-chip[aria-pressed='true'] .sq-chip-ico {
+    background: var(--ss-forest-700);
+    color: #fff;
+  }
+  .sq-chips .sq-chip small {
+    display: none;
+  }
+
+  /* التبويبات والفلاتر تلتصق تحت الشريط العلوي */
+  .sq-bar {
+    position: sticky;
+    top: 54px;
+    z-index: 20;
+    background: var(--ss-paper);
+    margin: 6px -14px 10px;
+    padding: 8px 14px;
+    gap: 8px;
+  }
+  .sq-bar > .sq-tabs:first-child {
+    width: 100%;
+  }
+  .sq-bar > .sq-tabs:first-child .sq-tab {
+    flex: 1;
+  }
+  .sq-tab {
+    padding: 8px 10px;
+    font-size: 13.5px;
+  }
+  .sq-tools {
+    width: 100%;
+    flex-wrap: nowrap;
+  }
+  .sq-note {
+    flex: 1;
+    min-width: 0;
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .sq-tools .sq-chip {
+    padding: 6px 11px;
+    font-size: 12.5px;
+  }
+
+  /* بطاقات المنتجات: بلا حدود، صورةٌ مدوّرة داخل البطاقة */
+  .sq-grid {
+    gap: 10px;
+  }
+  .sq-card {
+    border: none;
+    border-radius: 16px;
+    box-shadow: 0 1px 3px rgba(4, 42, 30, 0.07);
+  }
+  .sq-card:hover {
+    transform: none;
+  }
+  .sq-media {
+    margin: 6px 6px 0;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .sq-body {
+    padding: 8px 10px 10px;
+    gap: 4px;
+  }
+  .sq-name {
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .sq-seller {
+    border-top: none;
+    padding-top: 0;
+    font-size: 11.5px;
+  }
+  .sq-logo {
+    width: 18px;
+    height: 18px;
+  }
+  .sq-price strong {
+    font-size: 14.5px;
+    font-weight: 900;
+  }
+  .sq-price s {
+    font-size: 11.5px;
+  }
+  .sq-tile .sq-price {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+  .sq-add {
+    width: 34px;
+    height: 34px;
+  }
+  .sq-skel {
+    min-height: 220px;
+    border-radius: 16px;
+  }
+
+  /* المتاجر صفوف قائمة: شعارٌ بجانب الاسم والتفاصيل */
+  .sq-grid.is-stores {
+    gap: 8px;
+  }
+  .sq-grid.is-stores .sq-card {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+  }
+  .sq-grid.is-stores .sq-cover {
+    flex: 0 0 60px;
+    height: 60px;
+    background: none;
+  }
+  .sq-grid.is-stores .sq-cover > img:not(.sq-store-logo) {
+    display: none;
+  }
+  .sq-grid.is-stores .sq-cover .sq-store-logo {
+    position: static;
+    width: 60px;
+    height: 60px;
+    border: 1px solid var(--ss-line);
+    box-shadow: none;
+  }
+  .sq-grid.is-stores .sq-store-body {
+    padding: 0;
+    gap: 4px;
+    flex: 1;
+    min-width: 0;
+  }
+  .sq-grid.is-stores .sq-store-name {
+    font-size: 15px;
+  }
+  .sq-grid.is-stores .sq-store-name > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .sq-grid.is-stores .sq-meta {
+    font-size: 12px;
+    gap: 2px 10px;
+  }
+  .sq-grid.is-stores .sq-desc,
+  .sq-grid.is-stores .sq-visit {
+    display: none;
+  }
+
+  .sq-explain {
+    margin-top: 24px;
+  }
+  .sq-cta {
+    margin-bottom: 24px;
+    padding: 18px;
+  }
+
+  /* التنقّل السفلي */
+  .sq-nav {
+    position: fixed;
+    bottom: 0;
+    inset-inline: 0;
+    z-index: 40;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(10px);
+    border-top: 1px solid var(--ss-line);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .sq-nav button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 8px 0 9px;
+    border: none;
+    background: none;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ss-muted);
+    cursor: pointer;
+  }
+  .sq-nav button svg {
+    font-size: 22px;
+  }
+  .sq-nav button[aria-current='page'] {
+    color: var(--ss-forest-700);
+    font-weight: 900;
+  }
+}
+
+/* داخل التطبيق المثبَّت: المتسوّق لا يحتاج دعوة التجّار في الأعلى */
+@media (display-mode: standalone) {
+  .sq-top-actions {
+    display: none;
+  }
+}
+
+/* ===== صفحة الأقسام =====
+ *
+ * رأسٌ داكن بتوهّجٍ ليمونيّ ونقوشٍ خفيفة، ثم شبكة «بينتو»: كل قسمٍ بلاطةٌ
+ * بلونه، فيها أيقونته ظلّاً كبيراً وصورٌ حقيقية من منتجاته مروحيّة الشكل.
+ */
+.sc-head {
+  position: relative;
+  overflow: hidden;
+  color: var(--ss-on-dark);
+  padding: 18px 0 26px;
+  background:
+    radial-gradient(60% 90% at 10% 0%, rgba(200, 226, 53, 0.22), transparent 70%),
+    radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.07) 1px, transparent 0) 0 0 / 16px 16px,
+    var(--ss-forest-900);
+  border-radius: 0 0 28px 28px;
+}
+.sc-head h1 {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 900;
+  letter-spacing: -0.5px;
+}
+.sc-head p {
+  margin: 4px 0 16px;
+  color: var(--ss-on-dark-muted);
+  font-size: 13.5px;
+}
+.sc-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 16px;
+  padding: 0 14px;
+  max-width: 560px;
+  color: var(--ss-lime);
+  backdrop-filter: blur(6px);
+}
+.sc-search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  border: none;
+  outline: none;
+  background: none;
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+}
+.sc-search input::placeholder {
+  color: rgba(232, 245, 233, 0.6);
+}
+
+.sc-body {
+  padding-top: 16px;
+  padding-bottom: 28px;
+}
+.sc-govs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0 0 14px;
+}
+.sc-govs::-webkit-scrollbar {
+  display: none;
+}
+.sc-gov {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--ss-line);
+  background: var(--ss-white);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ss-ink-2);
+  cursor: pointer;
+}
+.sc-gov small {
+  opacity: 0.6;
+}
+.sc-gov[aria-pressed='true'] {
+  background: var(--ss-lime);
+  border-color: var(--ss-lime);
+  color: var(--ss-forest-900);
+}
+
+.sc-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  grid-auto-flow: dense;
+}
+@media (min-width: 720px) {
+  .sc-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+
+.sc-tile {
+  --tint: #ecf1ee;
+  --ink: #3f5550;
+  position: relative;
+  overflow: hidden;
+  min-height: 168px;
+  padding: 14px;
+  border: none;
+  border-radius: 24px;
+  background: linear-gradient(155deg, var(--tint) 0%, color-mix(in srgb, var(--tint) 55%, #fff) 100%);
+  color: var(--ss-ink);
+  font: inherit;
+  text-align: start;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  cursor: pointer;
+  isolation: isolate;
+  animation: sc-rise 0.5s var(--ss-ease) both;
+  animation-delay: calc(var(--n, 0) * 55ms);
+  transition: transform 0.2s var(--ss-ease), box-shadow 0.2s var(--ss-ease);
+}
+.sc-tile:hover {
+  box-shadow: 0 10px 28px -12px color-mix(in srgb, var(--ink) 55%, transparent);
+  transform: translateY(-2px);
+}
+.sc-tile:active {
+  transform: scale(0.97);
+}
+.sc-tile:focus-visible {
+  outline: 3px solid var(--ss-purple);
+  outline-offset: 2px;
+}
+.sc-tile.is-wide,
+.sc-tile.is-lead {
+  grid-column: span 2;
+}
+.sc-tile.is-lead {
+  min-height: 196px;
+  padding: 18px;
+}
+@media (min-width: 720px) {
+  .sc-tile.is-lead {
+    grid-row: span 2;
+    min-height: 352px;
+  }
+}
+
+/* الأيقونة ظلّاً ضخماً في الركن — هوية القسم قبل قراءة اسمه */
+.sc-water {
+  position: absolute;
+  z-index: -1;
+  inset-inline-end: -18px;
+  top: -14px;
+  font-size: 118px;
+  color: var(--ink);
+  opacity: 0.09;
+  transform: rotate(-12deg);
+}
+.sc-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 2px 8px -2px color-mix(in srgb, var(--ink) 35%, transparent);
+  margin-bottom: 8px;
+}
+.sc-kicker {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--ink);
+  background: #fff;
+  border-radius: 999px;
+  padding: 3px 10px;
+  margin-bottom: 8px;
+}
+.sc-name {
+  font-size: 16px;
+  font-weight: 900;
+  line-height: 1.35;
+  max-width: 70%;
+}
+.sc-tile.is-lead .sc-name {
+  font-size: 24px;
+  max-width: 55%;
+}
+.sc-count {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.sc-go {
+  margin-top: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+/* المروحة: صورٌ مستديرة الحواف بإطارٍ أبيض، تميل حول مركزٍ واحد */
+.sc-fan {
+  position: absolute;
+  inset-inline-end: 12px;
+  bottom: 12px;
+  width: 104px;
+  height: 78px;
+}
+.sc-fan img {
+  position: absolute;
+  bottom: 0;
+  inset-inline-end: calc(var(--i) * 22px);
+  width: 58px;
+  height: 58px;
+  object-fit: cover;
+  border-radius: 14px;
+  border: 3px solid #fff;
+  background: #fff;
+  box-shadow: 0 6px 14px -6px rgba(4, 42, 30, 0.45);
+  transform: rotate(calc((var(--i) - 1) * -9deg)) translateY(calc(var(--i) * -5px));
+  z-index: calc(3 - var(--i));
+  transition: transform 0.3s var(--ss-ease);
+}
+.sc-tile:hover .sc-fan img {
+  transform: rotate(calc((var(--i) - 1) * -14deg)) translateY(calc(var(--i) * -9px));
+}
+.sc-fan.is-big {
+  width: 170px;
+  height: 140px;
+  bottom: 18px;
+  inset-inline-end: 16px;
+}
+.sc-fan.is-big img {
+  width: 96px;
+  height: 96px;
+  border-radius: 20px;
+  inset-inline-end: calc(var(--i) * 36px);
+}
+/* بلاطة ضيّقة: الاسم أعلى والمروحة أسفل، لا تتراكب */
+.sc-tile:not(.is-wide):not(.is-lead) {
+  padding-bottom: 92px;
+}
+
+/* بلاطة المطاعم داكنة: تبرز بين البلاطات الفاتحة */
+.sc-tile.is-dark {
+  --ink: var(--ss-lime);
+  background:
+    radial-gradient(90% 80% at 100% 100%, rgba(200, 226, 53, 0.25), transparent 70%),
+    linear-gradient(160deg, var(--ss-forest-700), var(--ss-forest-900));
+  color: #fff;
+  padding-bottom: 14px;
+}
+.sc-tile.is-dark .sc-water {
+  opacity: 0.16;
+  inset-inline-end: auto;
+  inset-inline-start: auto;
+  left: -10px;
+  top: auto;
+  bottom: -18px;
+}
+.sc-tile.is-dark .sc-badge {
+  background: var(--ss-lime);
+  color: var(--ss-forest-900);
+}
+.sc-tile.is-dark .sc-count {
+  color: var(--ss-lime);
+  margin-top: auto;
+}
+
+.sc-skel {
+  min-height: 168px;
+  border-radius: 24px;
+  background: linear-gradient(90deg, var(--ss-paper-2), #f7faf6, var(--ss-paper-2));
+  background-size: 200% 100%;
+  animation: sq-shimmer 1.2s infinite linear;
+}
+.sc-skel.is-lead {
+  grid-column: span 2;
+  min-height: 196px;
+}
+
+.sc-kinds {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+}
+@media (min-width: 720px) {
+  .sc-kinds {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.sc-kind {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  border: 1px solid var(--ss-line);
+  background: var(--ss-white);
+  font: inherit;
+  text-align: start;
+  color: var(--ss-ink);
+  cursor: pointer;
+}
+.sc-kind > svg:first-child {
+  font-size: 24px;
+  color: var(--ss-forest-700);
+}
+.sc-kind > span {
+  flex: 1;
+  display: grid;
+}
+.sc-kind small {
+  color: var(--ss-muted);
+  font-size: 12px;
+}
+.sc-kind > svg:last-child {
+  color: var(--ss-muted);
+}
+.sc-kind.is-lime {
+  background: var(--ss-lime);
+  border-color: var(--ss-lime);
+  color: var(--ss-forest-900);
+}
+.sc-kind.is-lime > svg,
+.sc-kind.is-lime small {
+  color: var(--ss-forest-900);
+}
+
+@keyframes sc-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sc-tile,
+  .sc-fan img {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* الشريط السفلي بخمسة عناصر بعد إضافة «الأقسام» */
+@media (max-width: 719px) {
+  .sq-nav {
+    grid-template-columns: repeat(5, 1fr);
+  }
+}

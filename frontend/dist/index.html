@@ -1,14 +1,133 @@
+<!-- frontend/index.html -->
 <!doctype html>
-<html lang="en">
+<html lang="ar" dir="rtl">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="https://shamstores.com/vite.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Digital Menu SaaS</title>
-    <script type="module" crossorigin src="https://shamstores.com/assets/index-jlE2Td5u.js"></script>
-    <link rel="stylesheet" crossorigin href="https://shamstores.com/assets/index-BLXnvels.css">
+    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#082E24" />
+
+    <!-- ⚠️ لا `canonical` ولا `og:url` ثابتان هنا عمداً.
+         كانا يشيران إلى `https://shamstores.com/` في **كل** صفحة — أي
+         إخبارٌ صريح لجوجل بأن صفحة كل متجر نسخةٌ من صفحتنا الرئيسية.
+         والأسوأ على النطاقات المخصّصة: التاجر يشتري نطاقاً فيخرج من
+         الفهرس وتُنسَب صفحته إلينا.
+         صفحات المتاجر تحصل على وسمها الصحيح من وظيفة الحافّة
+         (`functions/[slug].js`)، وما عداها يكتفي جوجل بعنوانه نفسه —
+         وهو التصرّف الصحيح حين لا نعرف البديل. -->
+
+    <!-- ⚠️ بيان التطبيق ووسوم آبل: هذه هي ما يجعل «إضافة إلى الشاشة
+         الرئيسية» تفتح تطبيقاً مستقلّاً لا صفحةً في المتصفّح.
+         وعلى iPhone هذا **شرطٌ لوجود الإشعارات أصلاً**: نظام iOS لا يمنح
+         Push API إلا لموقعٍ يعمل في وضع standalone، فبلا هذه الوسوم يبقى
+         كل مستخدمي الآيفون بلا إشعارات مهما فعلنا في الشيفرة. -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/icon-180.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="شام ستورز" />
+
+    <!-- ⚠️ هذه الوسوم ثابتة في الـ HTML عمداً.
+         التطبيق يُصيَّر في المتصفح، وكثير من الزواحف — ومنها زواحف نماذج
+         الذكاء الاصطناعي — لا تنفّذ جافاسكربت. ما يكتبه react-helmet لا
+         تراه، فما يبقى هو هذه الوسوم وحدها. لذلك تصف المنصة وصفاً كاملاً
+         قائماً بذاته، لا عنواناً مؤقتاً يستبدله التطبيق. -->
+    <title>شام ستورز — منصة المتاجر الإلكترونية والمنيو الرقمي في سوريا</title>
+    <meta
+      name="description"
+      content="منصة سورية للمطاعم والمتاجر: أنشئ منيو إلكترونياً ورمز QR أو متجراً إلكترونياً، واستقبل الطلبات أونلاين بالليرة السورية. إدارة سهلة تناسب السوق السوري، وابدأ مجاناً."
+    />
+    <meta
+      name="keywords"
+      content="شام ستورز, متجر إلكتروني سوريا, إنشاء متجر إلكتروني, منيو إلكتروني سوريا, منيو رقمي, منيو QR, طلبات أونلاين سوريا, نظام إدارة مطاعم, مطاعم سورية, متاجر سورية, تجارة إلكترونية سورية, شام كاش"
+    />
+    <meta name="author" content="Sham Stores" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="شام ستورز" />
+    <meta property="og:locale" content="ar_SY" />
+    <meta property="og:title" content="شام ستورز — منصة المتاجر الإلكترونية والمنيو الرقمي في سوريا" />
+    <meta
+      property="og:description"
+      content="منصة سورية للمطاعم والمتاجر: منيو إلكتروني ورمز QR ومتجر إلكتروني وطلبات أونلاين بالليرة السورية. ابدأ مجاناً."
+    />
+    <!-- رابط مطلق: الروابط النسبية لا تُحلّ عند مشاركة الصفحة خارج الموقع -->
+    <meta property="og:image" content="https://shamstores.com/images/logo-width1.png" />
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="شام ستورز — منصة المتاجر الإلكترونية والمنيو الرقمي في سوريا" />
+    <meta
+      name="twitter:description"
+      content="منصة سورية للمطاعم والمتاجر: منيو إلكتروني ورمز QR ومتجر إلكتروني وطلبات أونلاين بالليرة السورية. ابدأ مجاناً."
+    />
+    <meta name="twitter:image" content="https://shamstores.com/images/logo-width1.png" />
+
+    <!-- بيانات منظَّمة: ما تقرأه محرّكات البحث والنماذج بلا تخمين من النص.
+         الأرقام هنا حقيقية — الخطة المجانية موجودة فعلاً. لا تُضَف تقييمات
+         ولا أعداد مستخدمين مُختلقة: البيانات المنظَّمة الكاذبة تُسقط الموقع
+         من نتائج البحث المنسّقة، ولا تُصلَح بسهولة بعد ذلك. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://shamstores.com/#organization",
+            "name": "شام ستورز",
+            "alternateName": "Sham Stores",
+            "url": "https://shamstores.com/",
+            "logo": "https://shamstores.com/images/logo-width1.png",
+            "description": "منصة تقنية سورية تساعد المطاعم والمتاجر على إنشاء منيو رقمي ومتجر إلكتروني واستقبال الطلبات.",
+            "areaServed": {
+              "@type": "Country",
+              "name": "سوريا",
+              "alternateName": "الجمهورية العربية السورية"
+            }
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://shamstores.com/#website",
+            "url": "https://shamstores.com/",
+            "name": "شام ستورز",
+            "inLanguage": "ar",
+            "publisher": { "@id": "https://shamstores.com/#organization" }
+          },
+          {
+            "@type": "SoftwareApplication",
+            "name": "شام ستورز",
+            "applicationCategory": "BusinessApplication",
+            "operatingSystem": "Web",
+            "inLanguage": "ar",
+            "url": "https://shamstores.com/",
+            "description": "منصة لإدارة المتاجر الإلكترونية والمنيو الرقمي وطلبات المطاعم والمتاجر في سوريا، مع دعم الأسعار بالليرة السورية ووسائل الدفع المحلية المتاحة.",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "SYP",
+              "description": "خطة مجانية: قائمة رقمية ورمز QR حتى ١٠ أصناف."
+            }
+          }
+        ]
+      }
+    </script>
+
+    <!-- Preconnect for performance -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- هوية شام ستورز: Cairo للعربية وInter للاتينية -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <script type="module" crossorigin src="/assets/index-E7cxOm7S.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/vendor-react-CQeEatwH.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-query-CztY_UAu.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-motion-CK_yiAjT.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-socket-BcxXcwBL.js">
+    <link rel="stylesheet" crossorigin href="/assets/index-BT9KAwCt.css">
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"></div>
   </body>
 </html>

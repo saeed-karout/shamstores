@@ -14,18 +14,18 @@ import Button from '../../components/common/Button';
 import toast from 'react-hot-toast';
 
 const C = {
-  bg:     '#082E24',
-  card:   '#112E23',
-  prim:   '#0D4A3A',
-  surf:   '#0F3D31',
-  surfL:  '#164D3E',
-  accent: '#C8E235',
-  acDk:   '#A8C220',
-  text:   '#E8F5E9',
-  muted:  '#9DC4AC',
-  border: 'rgba(200,226,53,0.15)',
-  red:    '#FF6B6B',
-  blue:   '#60A5FA',
+  bg:     'rgb(var(--c-bg))',
+  card:   'rgb(var(--c-card))',
+  prim:   'rgb(var(--c-prim))',
+  surf:   'rgb(var(--c-surf))',
+  surfL:  'rgb(var(--c-surf-l))',
+  accent: 'rgb(var(--c-accent))',
+  acDk:   'rgb(var(--c-accent-dk))',
+  text:   'rgb(var(--c-text))',
+  muted:  'rgb(var(--c-muted))',
+  border: 'rgba(var(--c-accent), 0.15)',
+  red:    'rgb(var(--c-red))',
+  blue:   'rgb(var(--c-blue))',
 };
 
 interface UserDetails {
@@ -35,6 +35,7 @@ interface UserDetails {
   phone: string;
   role: 'super_admin' | 'owner' | 'staff' | 'user' | 'delivery_driver';
   isActive: boolean;
+  isEmailVerified?: boolean;
   lastLogin: string;
   createdAt: string;
   updatedAt: string;
@@ -80,6 +81,9 @@ const AdminUserDetails: React.FC = () => {
   const [newPassword, setNewPassword] = useState('');
   const [updatingPassword, setUpdatingPassword] = useState(false);
   const [changingRole, setChangingRole] = useState(false);
+  const [newBusinessType, setNewBusinessType] = useState<'store' | 'restaurant'>('store');
+  const [newBusinessName, setNewBusinessName] = useState('');
+  const [creatingBusiness, setCreatingBusiness] = useState(false);
 
   useEffect(() => {
     fetchUserDetails();
@@ -133,6 +137,47 @@ const AdminUserDetails: React.FC = () => {
     }
   };
 
+  const handleCreateBusiness = async () => {
+    const name = newBusinessName.trim();
+    if (name.length < 2) {
+      toast.error('أدخل اسم النشاط');
+      return;
+    }
+    setCreatingBusiness(true);
+    try {
+      await api.post(`/admin/users/${id}/business`, { type: newBusinessType, name });
+      toast.success(newBusinessType === 'store' ? 'أُنشئ المتجر ورُبط بالحساب' : 'أُنشئ المطعم ورُبط بالحساب');
+      setNewBusinessName('');
+      fetchUserDetails();
+    } catch (error: any) {
+      toast.error(error?.response?.data?.error || 'فشل إنشاء النشاط');
+    } finally {
+      setCreatingBusiness(false);
+    }
+  };
+
+  const handleToggleEmailVerified = async () => {
+    if (!user) return;
+    const next = !user.isEmailVerified;
+    if (
+      !window.confirm(
+        next
+          ? `تفعيل بريد ${user.email} بدون رسالة تحقّق؟ سيتمكّن من تسجيل الدخول فوراً.`
+          : `إلغاء تفعيل بريد ${user.email}؟ سيُمنع من تسجيل الدخول.`
+      )
+    ) {
+      return;
+    }
+
+    try {
+      await api.patch(`/admin/users/${id}/email-verified`, { isEmailVerified: next });
+      toast.success(next ? 'تم تفعيل البريد' : 'تم إلغاء تفعيل البريد');
+      fetchUserDetails();
+    } catch {
+      /* الرسالة تظهر عبر interceptor */
+    }
+  };
+
   const handleToggleStatus = async () => {
     if (!user) return;
     try {
@@ -163,11 +208,11 @@ const AdminUserDetails: React.FC = () => {
 
   const getRoleBadge = (role: string) => {
     const styles: Record<string, React.CSSProperties> = {
-      super_admin: { background: 'rgba(167,139,250,0.15)', color: '#a78bfa' },
-      owner:       { background: 'rgba(96,165,250,0.15)',  color: C.blue },
-      staff:       { background: 'rgba(200,226,53,0.15)',  color: C.accent },
-      delivery_driver: { background: 'rgba(251,146,60,0.15)', color: '#fb923c' },
-      user:        { background: 'rgba(157,196,172,0.15)', color: C.muted },
+      super_admin: { background: 'rgba(var(--c-purple), 0.15)', color: 'rgb(var(--c-purple))' },
+      owner:       { background: 'rgba(var(--c-blue), 0.15)',  color: C.blue },
+      staff:       { background: 'rgba(var(--c-accent), 0.15)',  color: C.accent },
+      delivery_driver: { background: 'rgba(var(--c-orange), 0.15)', color: 'rgb(var(--c-orange))' },
+      user:        { background: 'rgba(var(--c-muted), 0.15)', color: C.muted },
     };
     const labels: Record<string, string> = {
       super_admin: 'مدير المنصة',
@@ -185,11 +230,11 @@ const AdminUserDetails: React.FC = () => {
 
   const getStatusBadge = (isActive: boolean) => {
     return isActive ? (
-      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '4px 10px', borderRadius: 20, fontSize: 12, background: 'rgba(200,226,53,0.15)', color: C.accent }}>
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '4px 10px', borderRadius: 20, fontSize: 12, background: 'rgba(var(--c-accent), 0.15)', color: C.accent }}>
         <IoCheckmarkCircle size={14} /> نشط
       </span>
     ) : (
-      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '4px 10px', borderRadius: 20, fontSize: 12, background: 'rgba(255,107,107,0.15)', color: C.red }}>
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '4px 10px', borderRadius: 20, fontSize: 12, background: 'rgba(var(--c-red), 0.15)', color: C.red }}>
         <IoCloseCircle size={14} /> غير نشط
       </span>
     );
@@ -197,12 +242,12 @@ const AdminUserDetails: React.FC = () => {
 
   const getOrderStatusBadge = (status: string) => {
     const styles: Record<string, React.CSSProperties> = {
-      pending:   { background: 'rgba(251,191,36,0.15)',  color: '#fbbf24' },
-      preparing: { background: 'rgba(96,165,250,0.15)',  color: C.blue },
-      ready:     { background: 'rgba(200,226,53,0.15)',  color: C.accent },
-      delivering:{ background: 'rgba(167,139,250,0.15)', color: '#a78bfa' },
-      delivered: { background: 'rgba(157,196,172,0.15)', color: C.muted },
-      cancelled: { background: 'rgba(255,107,107,0.15)', color: C.red },
+      pending:   { background: 'rgba(var(--c-yellow), 0.15)',  color: 'rgb(var(--c-yellow))' },
+      preparing: { background: 'rgba(var(--c-blue), 0.15)',  color: C.blue },
+      ready:     { background: 'rgba(var(--c-accent), 0.15)',  color: C.accent },
+      delivering:{ background: 'rgba(var(--c-purple), 0.15)', color: 'rgb(var(--c-purple))' },
+      delivered: { background: 'rgba(var(--c-muted), 0.15)', color: C.muted },
+      cancelled: { background: 'rgba(var(--c-red), 0.15)', color: C.red },
     };
     const labels: Record<string, string> = {
       pending: 'قيد الانتظار', preparing: 'قيد التحضير', ready: 'جاهز',
@@ -215,7 +260,7 @@ const AdminUserDetails: React.FC = () => {
     );
   };
 
-  if (loading) return <Loader fullScreen />;
+  if (loading) return <Loader fullScreen variant="detail" />;
   if (!user) return (
     <div style={{ background: C.bg, minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: C.muted, fontFamily: 'Cairo, sans-serif' }}>
       المستخدم غير موجود
@@ -260,7 +305,7 @@ const AdminUserDetails: React.FC = () => {
           </div>
           <div>
             <h1 style={{ color: C.text, fontSize: 20, fontWeight: 700, margin: 0 }}>{user.name}</h1>
-            <p style={{ color: C.muted, fontSize: 13, margin: 0 }}>{user.email}</p>
+            <p style={{ color: C.muted, fontSize: 13, margin: 0 }}><bdi>{user.email}</bdi></p>
           </div>
         </div>
         {getRoleBadge(user.role)}
@@ -282,23 +327,23 @@ const AdminUserDetails: React.FC = () => {
               </div>
               <div>
                 <label style={labelStyle}>البريد الإلكتروني</label>
-                <p style={valueStyle}><IoMail size={14} style={{ color: C.muted }} />{user.email}</p>
+                <p style={valueStyle}><IoMail size={14} style={{ color: C.muted }} /><bdi>{user.email}</bdi></p>
               </div>
               <div>
                 <label style={labelStyle}>رقم الهاتف</label>
-                <p style={valueStyle}><IoCall size={14} style={{ color: C.muted }} />{user.phone || '-'}</p>
+                <p style={valueStyle}><IoCall size={14} style={{ color: C.muted }} /><bdi>{user.phone || '-'}</bdi></p>
               </div>
               <div>
                 <label style={labelStyle}>آخر تسجيل دخول</label>
-                <p style={valueStyle}><IoCalendar size={14} style={{ color: C.muted }} />{user.lastLogin ? new Date(user.lastLogin).toLocaleString('ar-SA') : '-'}</p>
+                <p style={valueStyle}><IoCalendar size={14} style={{ color: C.muted }} />{user.lastLogin ? new Date(user.lastLogin).toLocaleString('ar-SY-u-nu-latn') : '-'}</p>
               </div>
               <div>
                 <label style={labelStyle}>تاريخ التسجيل</label>
-                <p style={valueStyle}><IoCalendar size={14} style={{ color: C.muted }} />{new Date(user.createdAt).toLocaleDateString('ar-SA')}</p>
+                <p style={valueStyle}><IoCalendar size={14} style={{ color: C.muted }} />{new Date(user.createdAt).toLocaleDateString('ar-SY-u-nu-latn')}</p>
               </div>
               <div>
                 <label style={labelStyle}>آخر تحديث</label>
-                <p style={valueStyle}><IoRefresh size={14} style={{ color: C.muted }} />{new Date(user.updatedAt).toLocaleDateString('ar-SA')}</p>
+                <p style={valueStyle}><IoRefresh size={14} style={{ color: C.muted }} />{new Date(user.updatedAt).toLocaleDateString('ar-SY-u-nu-latn')}</p>
               </div>
             </div>
           </div>
@@ -314,7 +359,7 @@ const AdminUserDetails: React.FC = () => {
                   { val: user.stats.totalOrders, label: 'إجمالي الطلبات', color: C.blue },
                   { val: user.stats.completedOrders, label: 'مكتملة', color: C.accent },
                   { val: user.stats.cancelledOrders, label: 'ملغية', color: C.red },
-                  { val: `${user.stats.totalSpent} ل.س`, label: 'إجمالي المشتريات', color: '#a78bfa' },
+                  { val: `${user.stats.totalSpent} ل.س`, label: 'إجمالي المشتريات', color: 'rgb(var(--c-purple))' },
                 ].map((stat, i) => (
                   <div key={i} style={{ textAlign: 'center', padding: 16, background: C.surf, borderRadius: 12, border: '1px solid ' + C.border }}>
                     <div style={{ fontSize: 22, fontWeight: 700, color: stat.color }}>{stat.val}</div>
@@ -346,13 +391,13 @@ const AdminUserDetails: React.FC = () => {
                         key={order.id}
                         onClick={() => navigate(`/admin/orders/${order.id}`)}
                         style={{ cursor: 'pointer', borderBottom: '1px solid ' + C.border }}
-                        onMouseEnter={e => (e.currentTarget.style.background = 'rgba(200,226,53,0.04)')}
+                        onMouseEnter={e => (e.currentTarget.style.background = 'rgba(var(--c-accent), 0.04)')}
                         onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
                       >
                         <td style={{ padding: '12px 16px', color: C.text, fontFamily: 'monospace', fontSize: 13 }}>{order.orderNumber}</td>
                         <td style={{ padding: '12px 16px', color: C.accent, fontWeight: 700 }}>{order.total} ل.س</td>
                         <td style={{ padding: '12px 16px' }}>{getOrderStatusBadge(order.status)}</td>
-                        <td style={{ padding: '12px 16px', color: C.muted, fontSize: 13 }}>{new Date(order.createdAt).toLocaleDateString('ar-SA')}</td>
+                        <td style={{ padding: '12px 16px', color: C.muted, fontSize: 13 }}>{new Date(order.createdAt).toLocaleDateString('ar-SY-u-nu-latn')}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -447,11 +492,68 @@ const AdminUserDetails: React.FC = () => {
                 style={{ ...inputStyle }}
               >
                 <option value="user">مستخدم عادي</option>
-                <option value="owner">مالك مطعم</option>
+                <option value="owner">صاحب مطعم أو متجر</option>
                 <option value="staff">موظف</option>
                 <option value="delivery_driver">مندوب توصيل</option>
               </select>
               {changingRole && <p style={{ color: C.muted, fontSize: 12, marginTop: 6 }}>جاري التحديث...</p>}
+            </div>
+          )}
+
+          {/* إنشاء نشاط — الدور وحده لا يصنع تاجراً */}
+          {user.role !== 'super_admin' && !user.restaurant && !user.store && (
+            <div style={cardStyle}>
+              <h2 style={{ color: C.text, fontSize: 16, fontWeight: 700, margin: '0 0 8px', display: 'flex', alignItems: 'center', gap: 8 }}>
+                <IoStorefront style={{ color: C.accent }} /> إنشاء نشاط لهذا الحساب
+              </h2>
+              <p style={{ color: C.muted, fontSize: 12.5, margin: '0 0 14px', lineHeight: 1.9 }}>
+                دور «صاحب مطعم أو متجر» وحده لا يكفي: من يحمله بلا نشاط مرتبط
+                تردّه لوحة التحكم إلى الصفحة الرئيسية. الإنشاء هنا يربط النشاط
+                ويرفع الدور معاً.
+              </p>
+
+              <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
+                {([
+                  { key: 'store' as const, label: 'متجر' },
+                  { key: 'restaurant' as const, label: 'مطعم' }
+                ]).map(({ key, label }) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setNewBusinessType(key)}
+                    aria-pressed={newBusinessType === key}
+                    style={{
+                      flex: 1, padding: '10px 0', borderRadius: 10, cursor: 'pointer',
+                      border: `2px solid ${newBusinessType === key ? C.accent : C.border}`,
+                      background: newBusinessType === key ? 'rgba(var(--c-accent), 0.1)' : C.surf,
+                      color: newBusinessType === key ? C.accent : C.muted,
+                      fontFamily: 'Cairo, sans-serif', fontWeight: 700, fontSize: 14
+                    }}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              <label style={labelStyle} htmlFor="new-business-name">
+                {newBusinessType === 'store' ? 'اسم المتجر' : 'اسم المطعم'}
+              </label>
+              <input
+                id="new-business-name"
+                value={newBusinessName}
+                onChange={(e) => setNewBusinessName(e.target.value)}
+                maxLength={80}
+                placeholder={newBusinessType === 'store' ? 'متجري الإلكتروني' : 'مطعمي المفضل'}
+                style={{ ...inputStyle, marginBottom: 10 }}
+              />
+              <Button
+                variant="primary"
+                onClick={handleCreateBusiness}
+                loading={creatingBusiness}
+                fullWidth
+              >
+                إنشاء وربط
+              </Button>
             </div>
           )}
 
@@ -499,18 +601,57 @@ const AdminUserDetails: React.FC = () => {
                   width: '100%', padding: '10px 0', borderRadius: 10, border: 'none', cursor: 'pointer',
                   fontFamily: 'Cairo, sans-serif', fontWeight: 700, fontSize: 14,
                   ...(user.isActive
-                    ? { background: 'rgba(255,107,107,0.15)', color: C.red, border: '1px solid rgba(255,107,107,0.3)' }
+                    ? { background: 'rgba(var(--c-red), 0.15)', color: C.red, border: '1px solid rgba(var(--c-red), 0.3)' }
                     : { background: C.accent, color: C.bg })
                 }}
               >
                 {user.isActive ? 'تعطيل الحساب' : 'تفعيل الحساب'}
               </button>
+
+              {/* تفعيل البريد قرارٌ مستقلّ عن تفعيل الحساب.
+                  الدخول محجوب على من لم يُفعّل بريده، وهناك حسابات لا يمرّ
+                  بريدها بالتحقّق أصلاً: سائقٌ يُنشئه التاجر بعنوان صوريّ، أو
+                  حسابُ اختبار، أو من انقطع عنه SMTP يوم تسجيله. */}
+              <div style={{ borderTop: `1px solid ${C.border}`, paddingTop: 10, marginTop: 4 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                  <span style={{ color: C.muted, fontSize: 14 }}>البريد الإلكتروني:</span>
+                  <span
+                    style={{
+                      background: user.isEmailVerified ? 'rgba(var(--c-accent), 0.15)' : 'rgba(var(--c-yellow), 0.15)',
+                      color: user.isEmailVerified ? C.accent : 'rgb(var(--c-yellow))',
+                      borderRadius: 999,
+                      padding: '3px 10px',
+                      fontSize: 12,
+                      fontWeight: 700
+                    }}
+                  >
+                    {user.isEmailVerified ? 'مُفعَّل' : 'غير مُفعَّل'}
+                  </span>
+                </div>
+                <button
+                  onClick={handleToggleEmailVerified}
+                  style={{
+                    width: '100%', padding: '10px 0', borderRadius: 10, cursor: 'pointer',
+                    fontFamily: 'Cairo, sans-serif', fontWeight: 700, fontSize: 14,
+                    ...(user.isEmailVerified
+                      ? { background: 'transparent', color: C.muted, border: `1px solid ${C.border}` }
+                      : { background: 'rgba(var(--c-accent), 0.15)', color: C.accent, border: '1px solid rgba(var(--c-accent), 0.35)' })
+                  }}
+                >
+                  {user.isEmailVerified ? 'إلغاء تفعيل البريد' : 'تفعيل البريد بدون رسالة'}
+                </button>
+                {!user.isEmailVerified && (
+                  <p style={{ color: C.muted, fontSize: 11, lineHeight: 1.8, margin: '8px 0 0' }}>
+                    لن يستطيع تسجيل الدخول قبل تفعيل بريده.
+                  </p>
+                )}
+              </div>
             </div>
           </div>
 
           {/* حذف الحساب */}
           {user.role !== 'super_admin' && (
-            <div style={{ ...cardStyle, borderColor: 'rgba(255,107,107,0.3)' }}>
+            <div style={{ ...cardStyle, borderColor: 'rgba(var(--c-red), 0.3)' }}>
               <h2 style={{ color: C.red, fontSize: 16, fontWeight: 700, margin: '0 0 12px', display: 'flex', alignItems: 'center', gap: 8 }}>
                 <IoTrash style={{ color: C.red }} /> منطقة الخطر
               </h2>
@@ -519,7 +660,7 @@ const AdminUserDetails: React.FC = () => {
               </p>
               <button
                 onClick={handleDeleteUser}
-                style={{ width: '100%', padding: '10px 0', borderRadius: 10, background: 'rgba(255,107,107,0.15)', color: C.red, border: '1px solid rgba(255,107,107,0.3)', cursor: 'pointer', fontFamily: 'Cairo, sans-serif', fontWeight: 700, fontSize: 14 }}
+                style={{ width: '100%', padding: '10px 0', borderRadius: 10, background: 'rgba(var(--c-red), 0.15)', color: C.red, border: '1px solid rgba(var(--c-red), 0.3)', cursor: 'pointer', fontFamily: 'Cairo, sans-serif', fontWeight: 700, fontSize: 14 }}
               >
                 حذف الحساب
               </button>

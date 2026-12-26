@@ -17,7 +17,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 
 const C = {
   bg: '#082E24', card: '#112E23', surf: '#0F3D31', accent: '#C8E235',
-  text: '#E8F5E9', muted: '#9DC4AC', border: 'rgba(200,226,53,0.15)',
+  text: '#E8F5E9', muted: '#9DC4AC', border: 'rgba(var(--c-accent), 0.15)',
   red: '#FF6B6B', blue: '#60A5FA', purple: '#A78BFA', orange: '#FB923C',
 };
 
@@ -36,6 +36,9 @@ interface DeliveryOrder {
   couponCode?: string;
   isPaid: boolean;
   paymentMethod: string;
+  paymentCollectedAt?: string | null;
+  depositAmount?: number | string | null;
+  depositPaidAt?: string | null;
   createdAt: string;
   notes?: string;
   restaurantName: string;
@@ -44,6 +47,20 @@ interface DeliveryOrder {
   restaurantLng?: number;
   estimatedDeliveryTime?: string;
 }
+
+/** النقد وشام كاش يُقبضان عند الباب، والخادم يرفض الإكمال قبل تسجيلهما */
+const needsCollection = (o: DeliveryOrder): boolean =>
+  !o.isPaid && !o.paymentCollectedAt && (o.paymentMethod === 'cash' || o.paymentMethod === 'sham_cash');
+
+/** ما يقبضه السائق: الإجمالي ناقصاً عربوناً دُفع مسبقاً */
+const amountDue = (o: DeliveryOrder): number =>
+  Math.max(0, Number(o.total) - (o.depositPaidAt ? Number(o.depositAmount) || 0 : 0));
+
+/** المعرّف نفسه الذي يستعمله عميل الواجهة: الرسالة الواحدة لا تظهر مرّتين */
+const showError = (error: any, fallback: string): void => {
+  const text = error?.response?.data?.error || fallback;
+  toast.error(text, { id: text });
+};
 
 interface Rating {
   stars: number;
@@ -62,6 +79,7 @@ const DriverDashboard: React.FC = () => {
   const [rating, setRating] = useState<Rating>({ stars: 0, comment: '' });
   const [selectedOrderForRating, setSelectedOrderForRating] = useState<DeliveryOrder | null>(null);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [collecting, setCollecting] = useState(false);
   const [selectedPaymentOrder, setSelectedPaymentOrder] = useState<DeliveryOrder | null>(null);
 
   const locationInterval = useRef<NodeJS.Timeout>();
@@ -81,7 +99,7 @@ const DriverDashboard: React.FC = () => {
 
   const fetchOrders = async () => {
     try {
-      const response = await api.get('/delivery/driver/orders');
+      const response = await api.get<DeliveryOrder[]>('/delivery/driver/orders');
       setOrders(response);
     } catch (error) {
       console.error('Error fetching orders:', error);
@@ -126,6 +144,17 @@ const DriverDashboard: React.FC = () => {
   };
 
   const updateOrderStatus = async (orderId: string, status: string) => {
+    const target = orders.find(o => o.id === orderId);
+    if (status === 'delivered' && target && needsCollection(target)) {
+      setSelectedOrder(null);
+      setSelectedPaymentOrder(target);
+      setShowPaymentModal(true);
+      return;
+    }
+    await sendStatus(orderId, status);
+  };
+
+  const sendStatus = async (orderId: string, status: string) => {
     try {
       await api.patch(`/delivery/orders/${orderId}/status`, { status });
 
@@ -141,18 +170,26 @@ const DriverDashboard: React.FC = () => {
       toast.success(getStatusMessage(status));
       fetchOrders();
     } catch (error) {
-      toast.error('فشل تحديث الحالة');
+      showError(error, 'فشل تحديث الحالة');
     }
   };
 
-  const updatePaymentStatus = async (orderId: string, isPaid: boolean) => {
+  /** القبض ثم الإكمال: الأول يدخل تسوية التحصيل عند المحلّ، والثاني يشترطه */
+  const collectAndComplete = async (order: DeliveryOrder) => {
+    if (collecting) return;
+    setCollecting(true);
     try {
-      await api.patch(`/orders/${orderId}/payment`, { isPaid });
-      toast.success(isPaid ? 'تم تأكيد الدفع' : 'تم تحديث حالة الدفع');
+      await api.post(`/delivery/orders/${order.id}/confirm-payment`, {
+        paymentMethod: order.paymentMethod,
+        amountCollected: amountDue(order)
+      });
+      setOrders(prev => prev.map(o => (o.id === order.id ? { ...o, isPaid: true } : o)));
       setShowPaymentModal(false);
-      fetchOrders();
+      await sendStatus(order.id, 'delivered');
     } catch (error) {
-      toast.error('فشل تحديث حالة الدفع');
+      showError(error, 'فشل تسجيل المبلغ');
+    } finally {
+      setCollecting(false);
     }
   };
 
@@ -179,7 +216,8 @@ const DriverDashboard: React.FC = () => {
       toast.success('تم قبول الطلب');
       fetchOrders();
     } catch (error) {
-      toast.error('فشل قبول الطلب');
+      showError(error, 'فشل قبول الطلب');
+      fetchOrders();
     }
   };
 
@@ -231,7 +269,7 @@ const DriverDashboard: React.FC = () => {
   };
 
   const formatTime = (dateString: string) => {
-    return new Date(dateString).toLocaleTimeString('ar-SA', {
+    return new Date(dateString).toLocaleTimeString('ar-SY-u-nu-latn', {
       hour: '2-digit',
       minute: '2-digit'
     });
@@ -266,7 +304,7 @@ const DriverDashboard: React.FC = () => {
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <button
                 onClick={() => setShowMenu(!showMenu)}
-                style={{ padding: 8, borderRadius: 8, background: 'rgba(200,226,53,0.1)', border: 'none', cursor: 'pointer', color: C.text }}
+                style={{ padding: 8, borderRadius: 8, background: 'rgba(var(--c-accent), 0.1)', border: 'none', cursor: 'pointer', color: C.text }}
               >
                 <IoMenu size={24} />
               </button>
@@ -280,7 +318,7 @@ const DriverDashboard: React.FC = () => {
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               {currentLocation && (
-                <div style={{ background: 'rgba(200,226,53,0.1)', borderRadius: 8, padding: '4px 12px', fontSize: 13, display: 'flex', alignItems: 'center', gap: 4 }}>
+                <div style={{ background: 'rgba(var(--c-accent), 0.1)', borderRadius: 8, padding: '4px 12px', fontSize: 13, display: 'flex', alignItems: 'center', gap: 4 }}>
                   <div style={{ width: 8, height: 8, background: C.accent, borderRadius: '50%', animation: 'pulse 1.5s infinite' }}></div>
                   <span>متصل</span>
                 </div>
@@ -288,11 +326,12 @@ const DriverDashboard: React.FC = () => {
               <button
                 onClick={() => { setRefreshing(true); fetchOrders(); }}
                 disabled={refreshing}
-                style={{ background: 'rgba(200,226,53,0.1)', border: 'none', padding: 8, borderRadius: 8, cursor: 'pointer', color: C.text }}
+                style={{ background: 'rgba(var(--c-accent), 0.1)', border: 'none', padding: 8, borderRadius: 8, cursor: 'pointer', color: C.text }}
               >
                 <IoRefresh size={20} style={refreshing ? { animation: 'spin 1s linear infinite' } : {}} />
               </button>
               <button
+                aria-label="تسجيل الخروج"
                 onClick={logout}
                 style={{ background: 'rgba(255,107,107,0.15)', border: 'none', padding: 8, borderRadius: 8, cursor: 'pointer', color: C.red }}
               >
@@ -303,15 +342,15 @@ const DriverDashboard: React.FC = () => {
 
           {/* إحصائيات سريعة */}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12, marginTop: 24 }}>
-            <div style={{ background: 'rgba(200,226,53,0.08)', borderRadius: 12, padding: 8, textAlign: 'center' }}>
+            <div style={{ background: 'rgba(var(--c-accent), 0.08)', borderRadius: 12, padding: 8, textAlign: 'center' }}>
               <div style={{ fontSize: 24, fontWeight: 700, color: C.accent }}>{activeOrders.length}</div>
               <div style={{ fontSize: 11, color: C.muted }}>طلبات نشطة</div>
             </div>
-            <div style={{ background: 'rgba(200,226,53,0.08)', borderRadius: 12, padding: 8, textAlign: 'center' }}>
+            <div style={{ background: 'rgba(var(--c-accent), 0.08)', borderRadius: 12, padding: 8, textAlign: 'center' }}>
               <div style={{ fontSize: 24, fontWeight: 700, color: C.accent }}>{completedOrders.length}</div>
               <div style={{ fontSize: 11, color: C.muted }}>مكتملة اليوم</div>
             </div>
-            <div style={{ background: 'rgba(200,226,53,0.08)', borderRadius: 12, padding: 8, textAlign: 'center' }}>
+            <div style={{ background: 'rgba(var(--c-accent), 0.08)', borderRadius: 12, padding: 8, textAlign: 'center' }}>
               <div style={{ fontSize: 24, fontWeight: 700, color: C.accent }}>{orders.length}</div>
               <div style={{ fontSize: 11, color: C.muted }}>جميع الطلبات</div>
             </div>
@@ -353,7 +392,7 @@ const DriverDashboard: React.FC = () => {
                   <div style={{ padding: 12, background: C.surf, borderRadius: 8, border: `1px solid ${C.border}` }}>
                     <p style={{ fontSize: 13, color: C.muted, margin: '0 0 4px' }}>المندوب</p>
                     <p style={{ fontWeight: 700, color: C.text, margin: '0 0 2px' }}>{user?.name}</p>
-                    <p style={{ fontSize: 11, color: C.muted, margin: 0 }}>{user?.email}</p>
+                    <p style={{ fontSize: 11, color: C.muted, margin: 0 }}><bdi>{user?.email}</bdi></p>
                   </div>
                   <div style={{ padding: 12, background: C.surf, borderRadius: 8, border: `1px solid ${C.border}` }}>
                     <p style={{ fontSize: 13, color: C.muted, margin: '0 0 4px' }}>طلبات اليوم</p>
@@ -405,24 +444,24 @@ const DriverDashboard: React.FC = () => {
                       <div style={{
                         padding: 16,
                         background: order.status === 'ready'
-                          ? 'rgba(200,226,53,0.12)'
+                          ? 'rgba(var(--c-accent), 0.12)'
                           : order.status === 'delivering'
-                          ? 'rgba(96,165,250,0.12)'
+                          ? 'rgba(var(--c-blue), 0.12)'
                           : 'rgba(157,196,172,0.12)',
                         borderBottom: `1px solid ${C.border}`
                       }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                           <div>
-                            <span style={{ fontWeight: 700, fontSize: 18, color: C.text }}>#{order.orderNumber}</span>
+                            <span style={{ fontWeight: 700, fontSize: 18, color: C.text }}><bdi>#{order.orderNumber}</bdi></span>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4 }}>
                               <span style={{
                                 fontSize: 11,
                                 padding: '2px 8px',
                                 borderRadius: 20,
                                 background: order.status === 'ready'
-                                  ? 'rgba(200,226,53,0.15)'
+                                  ? 'rgba(var(--c-accent), 0.15)'
                                   : order.status === 'delivering'
-                                  ? 'rgba(96,165,250,0.15)'
+                                  ? 'rgba(var(--c-blue), 0.15)'
                                   : 'rgba(157,196,172,0.15)',
                                 color: order.status === 'ready'
                                   ? C.accent
@@ -443,14 +482,14 @@ const DriverDashboard: React.FC = () => {
 
                       <div style={{ padding: 16 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-                          <div style={{ width: 40, height: 40, background: 'rgba(96,165,250,0.15)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                          <div style={{ width: 40, height: 40, background: 'rgba(var(--c-blue), 0.15)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                             <IoPerson style={{ color: C.blue }} />
                           </div>
                           <div>
                             <p style={{ fontWeight: 500, color: C.text, margin: 0 }}>{order.customerName}</p>
                             <a href={`tel:${order.customerPhone}`} style={{ fontSize: 13, color: C.blue, display: 'flex', alignItems: 'center', gap: 4, textDecoration: 'none' }}>
                               <IoCall size={12} />
-                              {order.customerPhone}
+                              <bdi>{order.customerPhone}</bdi>
                             </a>
                           </div>
                           <div style={{ marginRight: 'auto', display: 'flex', alignItems: 'center', gap: 4 }}>
@@ -459,7 +498,7 @@ const DriverDashboard: React.FC = () => {
                               fontSize: 11,
                               padding: '2px 8px',
                               borderRadius: 20,
-                              background: order.isPaid ? 'rgba(200,226,53,0.15)' : 'rgba(251,146,60,0.15)',
+                              background: order.isPaid ? 'rgba(var(--c-accent), 0.15)' : 'rgba(251,146,60,0.15)',
                               color: order.isPaid ? C.accent : C.orange
                             }}>
                               {order.isPaid ? 'مدفوع' : 'غير مدفوع'}
@@ -479,7 +518,7 @@ const DriverDashboard: React.FC = () => {
                                 e.stopPropagation();
                                 getDirections(order.restaurantLat!, order.restaurantLng!);
                               }}
-                              style={{ flex: 1, background: 'rgba(96,165,250,0.15)', color: C.blue, border: `1px solid rgba(96,165,250,0.3)`, padding: '8px 0', borderRadius: 12, fontSize: 13, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}
+                              style={{ flex: 1, background: 'rgba(var(--c-blue), 0.15)', color: C.blue, border: `1px solid rgba(var(--c-blue), 0.3)`, padding: '8px 0', borderRadius: 12, fontSize: 13, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}
                             >
                               <IoNavigate size={14} />
                               إلى المطعم
@@ -541,7 +580,7 @@ const DriverDashboard: React.FC = () => {
                     <div key={order.id} style={{ background: '#0A2018', borderRadius: 12, border: `1px solid ${C.border}`, padding: 12, opacity: 0.85 }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <div>
-                          <span style={{ fontWeight: 700, color: C.text }}>#{order.orderNumber}</span>
+                          <span style={{ fontWeight: 700, color: C.text }}><bdi>#{order.orderNumber}</bdi></span>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4 }}>
                             <span style={{ fontSize: 12, color: C.muted }}>{order.customerName}</span>
                           </div>
@@ -569,10 +608,10 @@ const DriverDashboard: React.FC = () => {
             style={{ background: C.card, borderRadius: 16, maxWidth: 448, width: '100%', padding: 24, border: `1px solid ${C.border}` }}
           >
             <div style={{ textAlign: 'center', marginBottom: 16 }}>
-              <div style={{ width: 64, height: 64, background: 'rgba(200,226,53,0.1)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
+              <div style={{ width: 64, height: 64, background: 'rgba(var(--c-accent), 0.1)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
                 <IoHappy style={{ fontSize: 32, color: C.accent }} />
               </div>
-              <h3 style={{ fontSize: 20, fontWeight: 700, color: C.text, margin: '0 0 4px' }}>تقييم الطلب #{selectedOrderForRating.orderNumber}</h3>
+              <h3 style={{ fontSize: 20, fontWeight: 700, color: C.text, margin: '0 0 4px' }}>تقييم الطلب <bdi>#{selectedOrderForRating.orderNumber}</bdi></h3>
               <p style={{ color: C.muted, fontSize: 13, margin: 0 }}>كيف كانت تجربة التوصيل؟</p>
             </div>
 
@@ -628,18 +667,19 @@ const DriverDashboard: React.FC = () => {
             animate={{ scale: 1, opacity: 1 }}
             style={{ background: C.card, borderRadius: 16, maxWidth: 448, width: '100%', padding: 24, border: `1px solid ${C.border}` }}
           >
-            <h3 style={{ fontSize: 20, fontWeight: 700, color: C.text, marginTop: 0, marginBottom: 16 }}>تأكيد الدفع</h3>
+            <h3 style={{ fontSize: 20, fontWeight: 700, color: C.text, marginTop: 0, marginBottom: 16 }}>هل قبضت المبلغ؟</h3>
             <p style={{ color: C.muted, marginBottom: 16 }}>
-              طلب #{selectedPaymentOrder.orderNumber}
+              طلب <bdi>#{selectedPaymentOrder.orderNumber}</bdi>
               <br />
-              المبلغ: <span style={{ fontWeight: 700, color: C.accent }}>{selectedPaymentOrder.total} ل.س</span>
+              المبلغ: <span style={{ fontWeight: 700, color: C.accent }}>{amountDue(selectedPaymentOrder).toLocaleString('en-US')} ل.س</span>
             </p>
             <div style={{ display: 'flex', gap: 8 }}>
               <button
-                onClick={() => updatePaymentStatus(selectedPaymentOrder.id, true)}
+                onClick={() => collectAndComplete(selectedPaymentOrder)}
+                disabled={collecting}
                 style={{ flex: 1, background: C.accent, color: C.bg, padding: '8px 0', borderRadius: 12, border: 'none', cursor: 'pointer', fontWeight: 700, fontFamily: 'Cairo, sans-serif' }}
               >
-                تأكيد الدفع
+                {collecting ? 'جارٍ الحفظ…' : 'قبضته وسلّمت'}
               </button>
               <button
                 onClick={() => setShowPaymentModal(false)}
@@ -666,20 +706,20 @@ const DriverDashboard: React.FC = () => {
               <div style={{
                 padding: 16,
                 background: selectedOrder.status === 'ready'
-                  ? 'rgba(200,226,53,0.12)'
+                  ? 'rgba(var(--c-accent), 0.12)'
                   : selectedOrder.status === 'delivering'
-                  ? 'rgba(96,165,250,0.12)'
+                  ? 'rgba(var(--c-blue), 0.12)'
                   : 'rgba(157,196,172,0.12)',
                 borderRadius: '16px 16px 0 0',
                 borderBottom: `1px solid ${C.border}`
               }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontWeight: 700, fontSize: 18, color: C.text }}>#{selectedOrder.orderNumber}</span>
+                  <span style={{ fontWeight: 700, fontSize: 18, color: C.text }}><bdi>#{selectedOrder.orderNumber}</bdi></span>
                   <button onClick={() => setSelectedOrder(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: C.muted, padding: 4 }}>
                     <IoClose size={24} />
                   </button>
                 </div>
-                <p style={{ fontSize: 13, color: C.muted, marginTop: 4, marginBottom: 0 }}>{new Date(selectedOrder.createdAt).toLocaleString('ar-SA')}</p>
+                <p style={{ fontSize: 13, color: C.muted, marginTop: 4, marginBottom: 0 }}>{new Date(selectedOrder.createdAt).toLocaleString('ar-SY-u-nu-latn')}</p>
               </div>
 
               <div style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -692,7 +732,7 @@ const DriverDashboard: React.FC = () => {
                   <div style={{ background: C.surf, borderRadius: 12, padding: 12, display: 'flex', flexDirection: 'column', gap: 8, border: `1px solid ${C.border}` }}>
                     <p style={{ margin: 0, color: C.text }}><span style={{ color: C.muted }}>الاسم:</span> {selectedOrder.customerName}</p>
                     <p style={{ margin: 0, color: C.text }}><span style={{ color: C.muted }}>الهاتف:</span>{' '}
-                      <a href={`tel:${selectedOrder.customerPhone}`} style={{ color: C.blue }}>{selectedOrder.customerPhone}</a>
+                      <a href={`tel:${selectedOrder.customerPhone}`} style={{ color: C.blue }}><bdi>{selectedOrder.customerPhone}</bdi></a>
                     </p>
                     <p style={{ margin: 0, color: C.text }}><span style={{ color: C.muted }}>العنوان:</span> {selectedOrder.deliveryAddress}</p>
                   </div>
@@ -735,29 +775,22 @@ const DriverDashboard: React.FC = () => {
                       <span>طريقة الدفع:</span>
                       <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                         {getPaymentIcon(selectedOrder.paymentMethod)}
-                        {selectedOrder.paymentMethod === 'cash' ? 'كاش' : 'بطاقة'}
+                        {selectedOrder.paymentMethod === 'cash' ? 'كاش' : selectedOrder.paymentMethod === 'sham_cash' ? 'شام كاش' : 'بطاقة'}
                       </span>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: C.text }}>
                       <span>حالة الدفع:</span>
-                      <button
-                        onClick={() => {
-                          setSelectedPaymentOrder(selectedOrder);
-                          setShowPaymentModal(true);
-                          setSelectedOrder(null);
-                        }}
+                      <span
                         style={{
                           padding: '2px 8px',
                           borderRadius: 20,
                           fontSize: 11,
-                          border: 'none',
-                          cursor: 'pointer',
-                          background: selectedOrder.isPaid ? 'rgba(200,226,53,0.15)' : 'rgba(251,146,60,0.15)',
+                          background: selectedOrder.isPaid ? 'rgba(var(--c-accent), 0.15)' : 'rgba(251,146,60,0.15)',
                           color: selectedOrder.isPaid ? C.accent : C.orange
                         }}
                       >
-                        {selectedOrder.isPaid ? 'مدفوع' : 'غير مدفوع - اضغط للتحديث'}
-                      </button>
+                        {selectedOrder.isPaid ? 'مدفوع' : 'غير مدفوع'}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -782,7 +815,7 @@ const DriverDashboard: React.FC = () => {
                             getDirections(selectedOrder.restaurantLat, selectedOrder.restaurantLng);
                           }
                         }}
-                        style={{ flex: 1, background: 'rgba(96,165,250,0.15)', color: C.blue, border: `1px solid rgba(96,165,250,0.3)`, padding: '8px 0', borderRadius: 12, cursor: 'pointer', fontFamily: 'Cairo, sans-serif' }}
+                        style={{ flex: 1, background: 'rgba(var(--c-blue), 0.15)', color: C.blue, border: `1px solid rgba(var(--c-blue), 0.3)`, padding: '8px 0', borderRadius: 12, cursor: 'pointer', fontFamily: 'Cairo, sans-serif' }}
                       >
                         الاتجاه إلى المطعم
                       </button>

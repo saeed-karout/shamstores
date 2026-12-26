@@ -6,8 +6,11 @@ export default {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        'al-jazeera': ['Al-Jazeera-Arabic', 'Cairo', 'sans-serif'],
+        'primary': ['Al-Jazeera-Arabic', 'Cairo', 'sans-serif'],
+      },
       colors: {
-        // Sham Stores Brand Colors
         sham: {
           bg:          '#082E24',
           primary:     '#0D4A3A',
@@ -21,15 +24,10 @@ export default {
           muted:       '#9DC4AC',
           border:      'rgba(200,226,53,0.15)',
         },
-        // Legacy aliases
         primary:   '#0D4A3A',
         secondary: '#1A6B55',
         accent:    '#C8E235',
         dark:      '#082E24',
-      },
-      fontFamily: {
-        sans:  ['Cairo', 'sans-serif'],
-        cairo: ['Cairo', 'sans-serif'],
       },
       boxShadow: {
         sham:     '0 4px 24px rgba(0,0,0,0.35)',

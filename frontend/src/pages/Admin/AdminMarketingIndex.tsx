@@ -2,17 +2,18 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { IoStorefront, IoRestaurant, IoSearch, IoArrowBack, IoAlertCircle } from 'react-icons/io5';
 import { adminService } from '../../services/api/index';
+import { BusyDots } from '../../components/common/Skeleton';
 
 const C = {
-  bg:     '#082E24',
-  card:   '#112E23',
-  surf:   '#0F3D31',
-  surfL:  '#164D3E',
-  accent: '#C8E235',
-  text:   '#E8F5E9',
-  muted:  '#9DC4AC',
-  border: 'rgba(200,226,53,0.15)',
-  red:    '#FF6B6B',
+  bg:     'rgb(var(--c-bg))',
+  card:   'rgb(var(--c-card))',
+  surf:   'rgb(var(--c-surf))',
+  surfL:  'rgb(var(--c-surf-l))',
+  accent: 'rgb(var(--c-accent))',
+  text:   'rgb(var(--c-text))',
+  muted:  'rgb(var(--c-muted))',
+  border: 'rgba(var(--c-accent), 0.15)',
+  red:    'rgb(var(--c-red))',
 };
 
 interface Business {
@@ -75,7 +76,7 @@ const AdminMarketingIndex: React.FC = () => {
           {/* Type selector */}
           <div style={{ display: 'flex', gap: 10, marginBottom: 20 }}>
             {([['restaurant', 'مطاعم', IoRestaurant], ['store', 'متاجر', IoStorefront]] as const).map(([type, label, Icon]) => (
-              <button key={type} onClick={() => resetSearch(type)} style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '12px 16px', borderRadius: 12, border: `2px solid ${businessType === type ? C.accent : C.border}`, background: businessType === type ? 'rgba(200,226,53,0.1)' : 'transparent', color: businessType === type ? C.accent : C.muted, fontFamily: 'Cairo, sans-serif', fontWeight: 700, fontSize: 14, cursor: 'pointer', transition: 'all 0.2s' }}>
+              <button key={type} onClick={() => resetSearch(type)} style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '12px 16px', borderRadius: 12, border: `2px solid ${businessType === type ? C.accent : C.border}`, background: businessType === type ? 'rgba(var(--c-accent), 0.1)' : 'transparent', color: businessType === type ? C.accent : C.muted, fontFamily: 'Cairo, sans-serif', fontWeight: 700, fontSize: 14, cursor: 'pointer', transition: 'all 0.2s' }}>
                 <Icon size={20} /> {label}
               </button>
             ))}
@@ -85,13 +86,13 @@ const AdminMarketingIndex: React.FC = () => {
           <div style={{ display: 'flex', gap: 10, marginBottom: 16 }}>
             <input type="text" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} onKeyPress={handleKeyPress} placeholder={`ابحث عن ${businessType === 'restaurant' ? 'مطعم' : 'متجر'}...`} style={inputStyle} />
             <button onClick={searchBusinesses} disabled={loading} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '11px 20px', background: C.accent, color: C.bg, border: 'none', borderRadius: 10, fontFamily: 'Cairo, sans-serif', fontWeight: 700, fontSize: 14, cursor: loading ? 'not-allowed' : 'pointer', opacity: loading ? 0.7 : 1 }}>
-              {loading ? <><div style={{ width: 16, height: 16, border: `2px solid ${C.bg}`, borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />جاري البحث...</> : <><IoSearch size={16} />بحث</>}
+              {loading ? <><BusyDots />جاري البحث...</> : <><IoSearch size={16} />بحث</>}
             </button>
           </div>
 
           {/* Error */}
           {error && (
-            <div style={{ background: 'rgba(255,107,107,0.08)', border: '1px solid rgba(255,107,107,0.2)', borderRadius: 12, padding: '12px 16px', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8, color: C.red, fontSize: 14 }}>
+            <div style={{ background: 'rgba(var(--c-red), 0.08)', border: '1px solid rgba(var(--c-red), 0.2)', borderRadius: 12, padding: '12px 16px', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8, color: C.red, fontSize: 14 }}>
               <IoAlertCircle size={18} style={{ flexShrink: 0 }} /> {error}
             </div>
           )}
@@ -102,13 +103,13 @@ const AdminMarketingIndex: React.FC = () => {
               <div style={{ color: C.muted, fontSize: 13, marginBottom: 10 }}>نتائج البحث ({businesses.length}):</div>
               <div style={{ maxHeight: 320, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {businesses.map(business => (
-                  <div key={business.id} onClick={() => setSelectedBusiness(business)} style={{ background: selectedBusiness?.id === business.id ? 'rgba(200,226,53,0.1)' : C.surf, border: `${selectedBusiness?.id === business.id ? '2px' : '1px'} solid ${selectedBusiness?.id === business.id ? C.accent : C.border}`, borderRadius: 12, padding: '12px 16px', cursor: 'pointer', transition: 'all 0.2s', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <div key={business.id} onClick={() => setSelectedBusiness(business)} style={{ background: selectedBusiness?.id === business.id ? 'rgba(var(--c-accent), 0.1)' : C.surf, border: `${selectedBusiness?.id === business.id ? '2px' : '1px'} solid ${selectedBusiness?.id === business.id ? C.accent : C.border}`, borderRadius: 12, padding: '12px 16px', cursor: 'pointer', transition: 'all 0.2s', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
                         <span style={{ color: C.text, fontWeight: 700, fontSize: 14 }}>{business.name}</span>
-                        {!business.isActive && <span style={{ background: 'rgba(255,107,107,0.15)', color: C.red, fontSize: 11, padding: '2px 8px', borderRadius: 10 }}>غير نشط</span>}
+                        {!business.isActive && <span style={{ background: 'rgba(var(--c-red), 0.15)', color: C.red, fontSize: 11, padding: '2px 8px', borderRadius: 10 }}>غير نشط</span>}
                       </div>
-                      <div style={{ color: C.muted, fontSize: 12 }}>{business.email}</div>
+                      <div style={{ color: C.muted, fontSize: 12 }}><bdi>{business.email}</bdi></div>
                       {business.storeOwner && <div style={{ color: C.muted, fontSize: 11 }}>المالك: {business.storeOwner.name}</div>}
                       {business.plan && <div style={{ color: C.muted, fontSize: 11 }}>الخطة: {business.plan.name}</div>}
                     </div>
@@ -137,7 +138,6 @@ const AdminMarketingIndex: React.FC = () => {
           </button>
         </div>
       </div>
-      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
     </div>
   );
 };

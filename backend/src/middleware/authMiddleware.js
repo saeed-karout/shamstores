@@ -1,14 +1,39 @@
-const jwt = require('jsonwebtoken');
-
-module.exports = (roles = []) => (req, res, next) => {
-  const token = req.header('Authorization')?.replace('Bearer ', '');
-  if (!token) return res.status(401).json({ msg: 'No token' });
-  try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    req.user = decoded;
-    if (roles.length && !roles.includes(decoded.role)) return res.status(403).json({ msg: 'Access denied' });
-    next();
-  } catch (err) {
-    res.status(401).json({ msg: 'Invalid token' });
-  }
-};
+// backend/src/middleware/authMiddleware.js
+//
+// ============================================================
+// ⛔ ملفٌّ ميت — أُفرغ عن قصد. يُحذف.
+//
+// **لماذا هو ميت:**
+//   1. لا ملف في المشروع يستورده (بحثنا في كل `backend/src` — صفر نتيجة).
+//   2. لا يُصرَّف أصلاً: `backend/tsconfig.json` لا يضبط `allowJs`، فمترجم
+//      TypeScript يتجاهله — فلا يُفحص ولا يُبنى إلى `dist`.
+//   3. ولا يصل إلى الإنتاج: البناء هو `tsc` وحده.
+//
+// **ولماذا كان وجوده أخطر من مجرّد كود ميت — وهو سبب إفراغه:**
+//
+// كان هذا هو **نمط المصادقة القديم غير الآمن نفسه** الذي أُصلح في
+// `middleware/auth.ts`:
+//
+//     const decoded = jwt.verify(token, process.env.JWT_SECRET);
+//     req.user = decoded;                                   // ← هنا
+//     if (roles.length && !roles.includes(decoded.role)) ...
+//
+// أي أن **الهوية والدور يُقرآن من حمولة الرمز مباشرة**. وأثره الملموس:
+// تعطيل حساب (`isActive = false`) أو تخفيض دوره **لا يسري** حتى انتهاء
+// صلاحية رمزه — وقد تصل إلى سبعة أيام (`JWT_EXPIRE=7d`). فموظّفٌ طُرد
+// يبقى داخل النظام أسبوعاً كاملاً.
+//
+// و`middleware/auth.ts` الفعّال يفعل العكس تماماً: `authenticate` تُعيد قراءة
+// المستخدم من قاعدة البيانات في **كل طلب** (وجوده، وتفعيله، ودوره، وصلاحياته)،
+// فالتعطيل أو تغيير الدور يسري فوراً. والملفّ الميت كان يحمل النمط المعاكس.
+//
+// فمن يبحث عن حرس المصادقة ويجد ملفّين، قد يُصلح أو يربط الخطأ — فيُعاد
+// إدخال ثغرة أُغلقت. وإفراغُه يجعل أي استيراد له خطأ ترجمة صريحاً.
+//
+// **والحقيقي:** `backend/src/middleware/auth.ts` — وفيه `authenticate`
+// و`authorize` و`authorizeAdmin` و`authorizeOwner` و`requireStaffPermission`
+// و`requireBusinessOwnership`.
+//
+// **ويُحذف هذا الملف** عند أوّل تشغيل لطرفية:
+//     Remove-Item backend/src/middleware/authMiddleware.js
+// ============================================================

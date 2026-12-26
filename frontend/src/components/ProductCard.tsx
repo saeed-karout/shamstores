@@ -6,6 +6,7 @@ import { IoHeart, IoHeartOutline, IoCart, IoEye, IoShare, IoStar, IoStarOutline,
 import { getImageUrl } from '@/utils/imageHelpers';
 import toast from 'react-hot-toast';
 import { Link } from 'react-router-dom';
+import { productParam } from '@/utils/productSlug';
 
 interface Product {
   id: string;
@@ -48,8 +49,8 @@ const ProductCard: React.FC<ProductCardProps> = ({
   
   // تحديد رابط المنتج الصحيح
   const productLink = storeSlug || product.storeSlug
-    ? `/${storeSlug || product.storeSlug}/product/${product.id}`
-    : `/product/${product.id}`;
+    ? `/${storeSlug || product.storeSlug}/product/${productParam(product.id, product.name)}`
+    : `/product/${productParam(product.id, product.name)}`;
   
   const originalPrice = product.price;
   const finalPrice = product.discountedPrice || product.price;
@@ -151,6 +152,8 @@ const ProductCard: React.FC<ProductCardProps> = ({
       {/* Favorite Button */}
       <button
         onClick={handleFavoriteClick}
+        aria-label={isFavorite ? 'إزالة من المفضلة' : 'إضافة إلى المفضلة'}
+        aria-pressed={isFavorite}
         className="absolute top-2 left-2 p-2 bg-white/80 backdrop-blur-sm rounded-full shadow-md hover:scale-110 transition-transform z-10"
       >
         {isFavorite ? (
@@ -232,15 +235,15 @@ const ProductCard: React.FC<ProductCardProps> = ({
             {product.discountedPrice ? (
               <>
                 <span className="text-lg font-bold text-green-600">
-                  {finalPrice.toLocaleString()} ر.س
+                  {finalPrice.toLocaleString('en-US')} ر.س
                 </span>
                 <span className="text-sm text-gray-400 line-through">
-                  {originalPrice.toLocaleString()} ر.س
+                  {originalPrice.toLocaleString('en-US')} ر.س
                 </span>
               </>
             ) : (
               <span className="text-lg font-bold text-gray-800">
-                {originalPrice.toLocaleString()} ر.س
+                {originalPrice.toLocaleString('en-US')} ر.س
               </span>
             )}
           </div>
@@ -249,6 +252,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
           <button
             onClick={handleAddToCart}
             disabled={isOutOfStock}
+            aria-label="إضافة إلى السلة"
             className={`md:hidden p-2 rounded-full transition-colors ${
               isOutOfStock
                 ? 'bg-gray-200 text-gray-400 cursor-not-allowed'

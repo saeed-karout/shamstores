@@ -5,13 +5,13 @@ import Loader from '../../components/common/Loader';
 import toast from 'react-hot-toast';
 
 const C = {
-  bg:     '#082E24',
-  card:   '#112E23',
-  surf:   '#0F3D31',
-  accent: '#C8E235',
-  text:   '#E8F5E9',
-  muted:  '#9DC4AC',
-  border: 'rgba(200,226,53,0.15)',
+  bg:     'rgb(var(--c-bg))',
+  card:   'rgb(var(--c-card))',
+  surf:   'rgb(var(--c-surf))',
+  accent: 'rgb(var(--c-accent))',
+  text:   'rgb(var(--c-text))',
+  muted:  'rgb(var(--c-muted))',
+  border: 'rgba(var(--c-accent), 0.15)',
 };
 
 interface Setting {
@@ -53,7 +53,7 @@ const AdminSettings: React.FC = () => {
 
   const inputStyle: React.CSSProperties = { width: '100%', padding: '10px 14px', background: C.surf, border: `1px solid ${C.border}`, borderRadius: 10, color: C.text, fontFamily: 'Cairo, sans-serif', fontSize: 14, outline: 'none', boxSizing: 'border-box' };
 
-  if (loading) return <Loader fullScreen />;
+  if (loading) return <Loader fullScreen variant="form" />;
 
   return (
     <div style={{ background: C.bg, minHeight: '100vh', padding: 24, fontFamily: 'Cairo, sans-serif' }} dir="rtl">

@@ -2,29 +2,26 @@
 
 import { Response } from 'express';
 import { AuthRequest } from '../types';
-import Feature from '../models/Feature';
-import BusinessFeature from '../models/BusinessFeature';
-import Restaurant from '../models/Restaurant';
-import Store from '../models/Store';
-import { Op } from 'sequelize';
+import prisma from '../services/prisma';
 
 // ==================== إدارة الميزات (للسوبر أدمن) ====================
 
-export const getAllFeatures = async (
-  req: AuthRequest,
-  res: Response
-): Promise<void> => {
+export const getAllFeatures = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const { category, group, isActive } = req.query;
     
     const where: any = {};
-    if (category) where.category = category;
-    if (group) where.feature_group = group;
+    if (category) where.category = category as string;
+    if (group) where.group = group as string;
     if (isActive !== undefined) where.isActive = isActive === 'true';
     
-    const features = await Feature.findAll({
+    const features = await prisma.feature.findMany({
       where,
-      order: [['feature_group', 'ASC'], ['category', 'ASC'], ['name', 'ASC']]
+      orderBy: [
+        { group: 'asc' },
+        { category: 'asc' },
+        { name: 'asc' }
+      ]
     });
     
     res.json({ success: true, data: features });
@@ -34,14 +31,13 @@ export const getAllFeatures = async (
   }
 };
 
-export const getFeature = async (
-  req: AuthRequest,
-  res: Response
-): Promise<void> => {
+export const getFeature = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const { code } = req.params;
     
-    const feature = await Feature.findOne({ where: { code } });
+    const feature = await prisma.feature.findUnique({
+      where: { code }
+    });
     
     if (!feature) {
       res.status(404).json({ success: false, error: 'الميزة غير موجودة' });
@@ -55,17 +51,16 @@ export const getFeature = async (
   }
 };
 
-export const createFeature = async (
-  req: AuthRequest,
-  res: Response
-): Promise<void> => {
+export const createFeature = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     if (req.user?.role !== 'super_admin') {
       res.status(403).json({ success: false, error: 'غير مصرح' });
       return;
     }
     
-    const feature = await Feature.create(req.body);
+    const feature = await prisma.feature.create({
+      data: req.body
+    });
     
     res.status(201).json({
       success: true,
@@ -78,10 +73,7 @@ export const createFeature = async (
   }
 };
 
-export const updateFeature = async (
-  req: AuthRequest,
-  res: Response
-): Promise<void> => {
+export const updateFeature = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     if (req.user?.role !== 'super_admin') {
       res.status(403).json({ success: false, error: 'غير مصرح' });
@@ -90,19 +82,24 @@ export const updateFeature = async (
     
     const { code } = req.params;
     
-    const feature = await Feature.findOne({ where: { code } });
+    const feature = await prisma.feature.findUnique({
+      where: { code }
+    });
     
     if (!feature) {
       res.status(404).json({ success: false, error: 'الميزة غير موجودة' });
       return;
     }
     
-    await feature.update(req.body);
+    const updated = await prisma.feature.update({
+      where: { code },
+      data: req.body
+    });
     
     res.json({
       success: true,
       message: 'تم تحديث الميزة بنجاح',
-      data: feature
+      data: updated
     });
   } catch (error) {
     console.error('Error updating feature:', error);
@@ -110,10 +107,7 @@ export const updateFeature = async (
   }
 };
 
-export const deleteFeature = async (
-  req: AuthRequest,
-  res: Response
-): Promise<void> => {
+export const deleteFeature = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     if (req.user?.role !== 'super_admin') {
       res.status(403).json({ success: false, error: 'غير مصرح' });
@@ -122,7 +116,9 @@ export const deleteFeature = async (
     
     const { code } = req.params;
     
-    const feature = await Feature.findOne({ where: { code } });
+    const feature = await prisma.feature.findUnique({
+      where: { code }
+    });
     
     if (!feature) {
       res.status(404).json({ success: false, error: 'الميزة غير موجودة' });
@@ -134,7 +130,9 @@ export const deleteFeature = async (
       return;
     }
     
-    await feature.destroy();
+    await prisma.feature.delete({
+      where: { code }
+    });
     
     res.json({
       success: true,
@@ -148,10 +146,7 @@ export const deleteFeature = async (
 
 // ==================== ميزات العميل ====================
 
-export const getBusinessFeatures = async (
-  req: AuthRequest,
-  res: Response
-): Promise<void> => {
+export const getBusinessFeatures = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const { businessId, businessType } = req.params;
     const validBusinessType = businessType as 'restaurant' | 'store';
@@ -168,40 +163,42 @@ export const getBusinessFeatures = async (
       }
     }
     
-    const businessFeatures = await BusinessFeature.findAll({
+    // جلب ميزات العميل (بدون include)
+    const businessFeatures = await prisma.businessFeature.findMany({
       where: { 
-        businessId: businessId, 
+        businessId, 
         businessType: validBusinessType 
-      },
-      include: [{ model: Feature, as: 'feature' }]
+      }
     });
     
     // جلب جميع الميزات المتاحة
-    const allFeatures = await Feature.findAll({
+    const allFeatures = await prisma.feature.findMany({
       where: { 
         isActive: true,
-        [Op.or]: [
+        OR: [
           { category: businessType },
           { category: 'both' }
         ]
       }
     });
     
-    // دمج البيانات
-    const enabledFeatureCodes = businessFeatures
-      .filter(bf => bf.isEnabled)
-      .map(bf => bf.featureCode);
-    
-    const featuresWithStatus = allFeatures.map(feature => {
+    // دمج البيانات - الحصول على تفاصيل الميزات بشكل منفصل
+    const featuresWithStatus = await Promise.all(allFeatures.map(async (feature) => {
       const businessFeature = businessFeatures.find(bf => bf.featureCode === feature.code);
+      
+      // جلب feature code من businessFeature
+      const enabledFeatureCodes = businessFeatures
+        .filter(bf => bf.isEnabled)
+        .map(bf => bf.featureCode);
+      
       return {
-        ...feature.toJSON(),
+        ...feature,
         isEnabled: enabledFeatureCodes.includes(feature.code),
         isOverridden: businessFeature?.isOverridden || false,
         expiresAt: businessFeature?.expiresAt,
         config: businessFeature?.config || {}
       };
-    });
+    }));
     
     res.json({ success: true, data: featuresWithStatus });
   } catch (error) {
@@ -210,58 +207,61 @@ export const getBusinessFeatures = async (
   }
 };
 
-export const enableBusinessFeature = async (
-  req: AuthRequest,
-  res: Response
-): Promise<void> => {
+export const enableBusinessFeature = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const { businessId, businessType, featureCode } = req.params;
     const { expiresAt, config } = req.body;
     const validBusinessType = businessType as 'restaurant' | 'store';
     
-    // التحقق من الصلاحية (للسوبر أدمن فقط)
     if (req.user?.role !== 'super_admin') {
       res.status(403).json({ success: false, error: 'غير مصرح' });
       return;
     }
     
-    const feature = await Feature.findOne({ where: { code: featureCode } });
+    const feature = await prisma.feature.findUnique({
+      where: { code: featureCode }
+    });
     if (!feature) {
       res.status(404).json({ success: false, error: 'الميزة غير موجودة' });
       return;
     }
     
     // البحث عن الميزة
-    let businessFeature = await BusinessFeature.findOne({
+    let businessFeature = await prisma.businessFeature.findFirst({
       where: { 
-        businessId: businessId, 
+        businessId, 
         businessType: validBusinessType, 
-        featureCode: featureCode 
+        featureCode 
       }
     });
     
     if (businessFeature) {
       // تحديث الميزة الموجودة
-      await businessFeature.update({
-        isEnabled: true,
-        isOverridden: true,
-        overriddenBy: req.user.id,
-        expiresAt: expiresAt || businessFeature.expiresAt,
-        config: config || businessFeature.config
+      businessFeature = await prisma.businessFeature.update({
+        where: { id: businessFeature.id },
+        data: {
+          isEnabled: true,
+          isOverridden: true,
+          overriddenBy: req.user.id,
+          expiresAt: expiresAt || businessFeature.expiresAt,
+          config: config || businessFeature.config
+        }
       });
     } else {
       // إنشاء ميزة جديدة
-      businessFeature = await BusinessFeature.create({
-        businessId: businessId,
-        businessType: validBusinessType,
-        featureCode: featureCode,
-        isEnabled: true,
-        isOverridden: true,
-        overriddenBy: req.user.id,
-        assignedBy: req.user.id,
-        assignedAt: new Date(),
-        expiresAt: expiresAt || null,
-        config: config || {}
+      businessFeature = await prisma.businessFeature.create({
+        data: {
+          businessId,
+          businessType: validBusinessType,
+          featureCode,
+          isEnabled: true,
+          isOverridden: true,
+          overriddenBy: req.user.id,
+          assignedBy: req.user.id,
+          assignedAt: new Date(),
+          expiresAt: expiresAt || null,
+          config: config || {}
+        }
       });
     }
     
@@ -276,10 +276,7 @@ export const enableBusinessFeature = async (
   }
 };
 
-export const disableBusinessFeature = async (
-  req: AuthRequest,
-  res: Response
-): Promise<void> => {
+export const disableBusinessFeature = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const { businessId, businessType, featureCode } = req.params;
     const validBusinessType = businessType as 'restaurant' | 'store';
@@ -289,7 +286,9 @@ export const disableBusinessFeature = async (
       return;
     }
     
-    const feature = await Feature.findOne({ where: { code: featureCode } });
+    const feature = await prisma.feature.findUnique({
+      where: { code: featureCode }
+    });
     if (!feature) {
       res.status(404).json({ success: false, error: 'الميزة غير موجودة' });
       return;
@@ -300,11 +299,11 @@ export const disableBusinessFeature = async (
       return;
     }
     
-    const businessFeature = await BusinessFeature.findOne({
+    const businessFeature = await prisma.businessFeature.findFirst({
       where: { 
-        businessId: businessId, 
+        businessId, 
         businessType: validBusinessType, 
-        featureCode: featureCode 
+        featureCode 
       }
     });
     
@@ -314,9 +313,14 @@ export const disableBusinessFeature = async (
     }
     
     if (businessFeature.isOverridden) {
-      await businessFeature.update({ isEnabled: false });
+      await prisma.businessFeature.update({
+        where: { id: businessFeature.id },
+        data: { isEnabled: false }
+      });
     } else {
-      await businessFeature.destroy();
+      await prisma.businessFeature.delete({
+        where: { id: businessFeature.id }
+      });
     }
     
     res.json({
@@ -331,10 +335,7 @@ export const disableBusinessFeature = async (
 
 // ==================== ميزات المستخدم الحالي ====================
 
-export const getMyFeatures = async (
-  req: AuthRequest,
-  res: Response
-): Promise<void> => {
+export const getMyFeatures = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const businessId = req.user?.restaurantId || req.user?.storeId;
     const businessType = req.user?.restaurantId ? 'restaurant' : 
@@ -347,17 +348,15 @@ export const getMyFeatures = async (
     
     const currentDate = new Date();
     
-    // ✅ استخدام استعلام بسيط بدون Op.or المعقد
-    const businessFeatures = await BusinessFeature.findAll({
+    const businessFeatures = await prisma.businessFeature.findMany({
       where: {
-        businessId: businessId,
-        businessType: businessType,
+        businessId,
+        businessType,
         isEnabled: true
-      },
-      include: [{ model: Feature, as: 'feature' }]
+      }
     });
     
-    // ✅ تصفية التواريخ في JavaScript بدلاً من SQL
+    // تصفية التواريخ في JavaScript
     const validFeatures = businessFeatures.filter(bf => {
       if (!bf.expiresAt) return true;
       return new Date(bf.expiresAt) >= currentDate;
@@ -373,10 +372,7 @@ export const getMyFeatures = async (
   }
 };
 
-export const checkFeature = async (
-  req: AuthRequest,
-  res: Response
-): Promise<void> => {
+export const checkFeature = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const { featureCode } = req.params;
     
@@ -391,16 +387,15 @@ export const checkFeature = async (
     
     const currentDate = new Date();
     
-    const businessFeature = await BusinessFeature.findOne({
+    const businessFeature = await prisma.businessFeature.findFirst({
       where: {
-        businessId: businessId,
-        businessType: businessType,
-        featureCode: featureCode,
+        businessId,
+        businessType,
+        featureCode,
         isEnabled: true
       }
     });
     
-    // ✅ التحقق من تاريخ الانتهاء في JavaScript
     let hasFeature = false;
     if (businessFeature) {
       if (!businessFeature.expiresAt) {

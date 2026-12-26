@@ -563,8 +563,8 @@ const MarketingSettingsTab: React.FC<MarketingSettingsTabProps> = ({
                     )}
                     {(section.startAt || section.endAt) && (
                       <p className="text-xs text-gray-500 mt-2">
-                        {section.startAt ? `من: ${new Date(section.startAt).toLocaleString('ar')}` : 'من: الآن'}{' '}
-                        | {section.endAt ? `إلى: ${new Date(section.endAt).toLocaleString('ar')}` : 'إلى: غير محدد'}
+                        {section.startAt ? `من: ${new Date(section.startAt).toLocaleString('ar-SY-u-nu-latn')}` : 'من: الآن'}{' '}
+                        | {section.endAt ? `إلى: ${new Date(section.endAt).toLocaleString('ar-SY-u-nu-latn')}` : 'إلى: غير محدد'}
                       </p>
                     )}
                     {section.linkUrl && (

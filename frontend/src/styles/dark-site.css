@@ -1,0 +1,168 @@
+/*
+ * الموقع التسويقي كلّه بهوية المنصّة: أخضر عميق، عناوين بيضاء، ولمسات ليمونية.
+ * كانت الأقسام تتناوب بين الأخضر والأبيض فيقفز نظر الزائر بين عالمين؛
+ * نقلب هنا متغيّرات الألوان داخل الصفحات التسويقية فقط (`.ss-dark`)،
+ * فلا تتأثّر لوحة التاجر التي تستعمل المكوّنات نفسها.
+ */
+.ss.ss-dark {
+  --ss-paper: #042a1e;
+  --ss-paper-2: #06382a;
+  --ss-white: #08382a;
+  --ss-ink: #eef7f0;
+  --ss-ink-2: rgba(238, 247, 240, 0.86);
+  --ss-muted: rgba(226, 242, 232, 0.66);
+  --ss-line: rgba(255, 255, 255, 0.1);
+  --ss-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --ss-shadow-md: 0 18px 40px -20px rgba(0, 0, 0, 0.55);
+  --dk-accent: #cdef7c;
+  --dk-soft: #8fd9b6;
+  --dk-card: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.025));
+  background: var(--ss-forest-900);
+  color: var(--ss-ink);
+}
+
+/* إيقاع الأقسام: درجتان متقاربتان من الأخضر بدل الأبيض والرمادي */
+.ss-dark .ss-section,
+.ss-dark .hp-section,
+.ss-dark .sp-section { background: var(--ss-forest-900); }
+.ss-dark .hp-section.hp-white,
+.ss-dark .sp-section.is-white,
+.ss-dark .hp-facts { background: #03241a; border-color: rgba(255, 255, 255, 0.06); }
+
+/* العناوين والنصوص */
+.ss-dark .ss-h2,
+.ss-dark .ss-h3,
+.ss-dark .sp-h2,
+.ss-dark .sp-feat-head h2,
+.ss-dark .sp-faq-group h2 { color: #fff; }
+.ss-dark .ss-eyebrow {
+  color: var(--dk-accent);
+  background: rgba(205, 239, 124, 0.08);
+  border-color: rgba(205, 239, 124, 0.25);
+}
+.ss-dark .sp-kicker { color: var(--dk-accent); }
+
+/* البطاقات: زجاجٌ أخضر بحدٍّ رفيع */
+.ss-dark .ss-card,
+.ss-dark .ss-faq details,
+.ss-dark .ss-mod,
+.ss-dark .sp-card,
+.ss-dark .sp-feat,
+.ss-dark .sp-fact,
+.ss-dark .sp-demo,
+.ss-dark .sp-qa,
+.ss-dark .sp-channel,
+.ss-dark .sp-form,
+.ss-dark .sp-faq-nav,
+.ss-dark .sp-chip {
+  background: var(--dk-card);
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow: none;
+}
+.ss-dark .ss-card:hover,
+.ss-dark .sp-demo:hover,
+.ss-dark a.sp-channel:hover { border-color: rgba(205, 239, 124, 0.4); }
+.ss-dark .ss-tabs { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.1); box-shadow: none; }
+.ss-dark .ss-tab { color: var(--ss-muted); }
+.ss-dark .ss-tab[aria-selected='true'] { background: var(--dk-accent); color: var(--ss-forest-900); }
+
+/* أيقونات وروابط كانت بالأخضر الغامق — تختفي على الأخضر */
+.ss-dark .ss-faq summary svg,
+.ss-dark .ss-pl-perks li svg,
+.ss-dark .ss-pl-note svg,
+.ss-dark .ss-feat-list small,
+.ss-dark .ss-cmp-yes,
+.ss-dark .sp-check svg,
+.ss-dark .sp-demo svg,
+.ss-dark .sp-faq-group h2 svg,
+.ss-dark .sp-qa summary svg,
+.ss-dark .hp-list svg,
+.ss-dark .hp-fact-icon { color: var(--dk-accent); }
+.ss-dark .ss-pl-note a,
+.ss-dark .ss-demo-link,
+.ss-dark .sp-fact b,
+.ss-dark .sp-faq-nav a:hover,
+.ss-dark .sp-chip:hover { color: var(--dk-accent); }
+.ss-dark .hp-fact-icon,
+.ss-dark .ss-mod-icon,
+.ss-dark .sp-icon,
+.ss-dark .sp-feat-icon { background: rgba(205, 239, 124, 0.1); color: var(--dk-accent); }
+.ss-dark .ss-mod-where.is-all,
+.ss-dark .sp-badge.is-all { background: rgba(143, 217, 182, 0.14); color: var(--dk-soft); }
+.ss-dark .ss-cmp-group th { color: var(--dk-accent); }
+
+/* زرّ الأخضر يذوب في الخلفية — يصبح ليمونياً */
+.ss-dark .ss-btn-forest { background: var(--dk-accent); color: var(--ss-forest-900); }
+.ss-dark .ss-btn-forest:hover { background: var(--ss-lime-strong); }
+.ss-dark .ss-btn-ghost,
+.ss-dark .sp-btn-onDark {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.04);
+}
+.ss-dark .ss-btn-ghost:hover,
+.ss-dark .sp-btn-onDark:hover { background: rgba(255, 255, 255, 0.1); }
+
+/* حقول النموذج */
+.ss-dark .sp-field input,
+.ss-dark .sp-field textarea,
+.ss-dark .sp-field select {
+  background: rgba(0, 0, 0, 0.18);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+.ss-dark .sp-field input::placeholder,
+.ss-dark .sp-field textarea::placeholder { color: rgba(226, 242, 232, 0.4); }
+.ss-dark .sp-field input:focus,
+.ss-dark .sp-field textarea:focus { border-color: var(--dk-accent); box-shadow: 0 0 0 4px rgba(205, 239, 124, 0.12); }
+
+/* الأسعار والمقارنة والإضافات (plans.css) — المتغيّرات نفسها بقيمٍ داكنة */
+.ss-dark .ss-pl,
+.ss-dark .pc,
+.ss-dark .pc-addons,
+.ss-dark .pc-cards {
+  --pc-ink: #eef7f0;
+  --pc-muted: rgba(226, 242, 232, 0.66);
+  --pc-line: rgba(255, 255, 255, 0.1);
+  --pc-line-soft: rgba(255, 255, 255, 0.06);
+  --pc-card: #08382a;
+  --pc-tint: #063126;
+  --pc-pop: rgba(205, 239, 124, 0.08);
+  --pc-shadow: none;
+}
+.ss-dark .sp-channel.is-wa { background: rgba(37, 211, 102, 0.08); border-color: rgba(37, 211, 102, 0.35); }
+.ss-dark .sp-channel.is-wa .sp-icon { background: #25d366; color: #fff; }
+
+/* بطاقات «أدوات تاجر محترف»: البطاقة داكنة، والرسم المصغّر داخلها يبقى كما هو */
+.ss-dark .ss-bn-tile { background: var(--dk-card); border-color: rgba(255, 255, 255, 0.1); box-shadow: none; color: var(--ss-ink); }
+.ss-dark .ss-bn-group { --acc: #8fd9b6; --acc-soft: rgba(143, 217, 182, 0.12); --acc-line: rgba(143, 217, 182, 0.3); }
+.ss-dark .ss-bn-group.is-manage { --acc: #cdef7c; --acc-soft: rgba(205, 239, 124, 0.12); --acc-line: rgba(205, 239, 124, 0.3); }
+.ss-dark .ss-bn-group.is-grow { --acc: #d9a6f0; --acc-soft: rgba(192, 124, 223, 0.16); --acc-line: rgba(192, 124, 223, 0.35); }
+
+/* «مطعم أو متجر»: خلفية الهاتف */
+.ss-dark .hp-solution-art { background: radial-gradient(120% 90% at 50% 100%, rgba(205, 239, 124, 0.14), rgba(255, 255, 255, 0.03)); }
+.ss-dark .hp-solution-art.is-purple { background: radial-gradient(120% 90% at 50% 100%, rgba(192, 124, 223, 0.2), rgba(255, 255, 255, 0.03)); }
+
+/* بطاقات الخطط والمقارنة */
+.ss-dark .ss-pl-card:not(.is-popular) { background: var(--dk-card); border-color: rgba(255, 255, 255, 0.12); color: var(--ss-ink); box-shadow: none; }
+.ss-dark .pc { color: var(--pc-ink); }
+.ss-dark .pc-head { background: rgba(4, 42, 30, 0.96); }
+.ss-dark .pc-head .pc-col.is-popular { background: #1d4a2a; }
+.ss-dark .pc-head .pc-col.is-current { background: #2f2a3d; }
+.ss-dark .pc-expand { color: var(--dk-accent); border-color: rgba(255, 255, 255, 0.14); }
+.ss-dark .pc-expand:hover { background: rgba(255, 255, 255, 0.06); }
+.ss-dark .pc-val.is-max { color: var(--dk-accent); }
+.ss-dark .pc-addon-from { color: var(--dk-accent); background: rgba(205, 239, 124, 0.1); }
+
+/* شارات صفحة «كل الميزات» */
+.ss-dark .sp-badge.is-pro { background: rgba(96, 165, 250, 0.14); color: #9cc3ff; }
+.ss-dark .sp-badge.is-addon { background: rgba(251, 191, 36, 0.14); color: #fcd27b; }
+.ss-dark .pc-addon-list li { color: var(--ss-ink-2); }
+.ss-dark .pc-tag { color: var(--dk-accent); background: rgba(205, 239, 124, 0.1); }
+
+/* بطاقات بيضاء فوق الأخضر (فوق الهاتف، والرسوم المصغّرة): نصّها غامق دائماً */
+.ss-dark .hp-chip { color: #0b1f17; }
+.ss-dark .hp-chip small { color: #5d7068; }
+.ss-dark .hp-chip-url,
+.ss-dark .hp-chip-pay { color: var(--ss-forest-700); }
+.ss-dark .ss-bn-url { color: #2a3d35; }

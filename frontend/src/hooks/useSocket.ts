@@ -4,7 +4,22 @@
 import { useEffect, useRef, useCallback } from 'react';
 import { io, Socket } from 'socket.io-client';
 
-const SOCKET_URL = import.meta.env.VITE_BASE_URL || 'http://localhost:5000';
+// نفس الأصل في الإنتاج (النشر بتطبيق واحد)، خادم محلي في التطوير
+const resolveSocketUrl = (): string => {
+  const configured = import.meta.env.VITE_BASE_URL as string | undefined;
+  if (configured && configured.trim()) return configured.trim().replace(/\/+$/, '');
+
+  if (typeof window !== 'undefined') {
+    const host = window.location.hostname;
+    const isLocal = host === 'localhost' || host === '127.0.0.1' || host.endsWith('.localhost');
+    if (isLocal) return 'http://localhost:5000';
+    return window.location.origin;
+  }
+
+  return '';
+};
+
+const SOCKET_URL = resolveSocketUrl();
 
 export interface OrderRealtimeEvent {
   event: string;
@@ -40,11 +55,21 @@ export interface DataChangedEvent {
   timestamp: string;
 }
 
+export interface DriverLocationEvent {
+  driverId: string;
+  lat: number;
+  lng: number;
+  at: string;
+  stoppedSince: string | null;
+}
+
 interface UseSocketOptions {
   token: string | null;
   onOrderUpdated?: (data: OrderRealtimeEvent) => void;
   onNotification?: (data: NotificationEvent) => void;
   onDataChanged?: (data: DataChangedEvent) => void;
+  onDriverLocation?: (data: DriverLocationEvent) => void;
+  onDriverStatus?: (data: { driverId: string }) => void;
   enabled?: boolean;
 }
 
@@ -53,6 +78,8 @@ export const useSocket = ({
   onOrderUpdated,
   onNotification,
   onDataChanged,
+  onDriverLocation,
+  onDriverStatus,
   enabled = true,
 }: UseSocketOptions) => {
   const socketRef = useRef<Socket | null>(null);
@@ -104,6 +131,14 @@ export const useSocket = ({
 
     if (onDataChanged) {
       socket.on('data:changed', onDataChanged);
+    }
+
+    if (onDriverLocation) {
+      socket.on('driver:location', onDriverLocation);
+    }
+
+    if (onDriverStatus) {
+      socket.on('driver:status', onDriverStatus);
     }
 
     return () => {

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import api from '../../services/api';
 import { Order } from '../../services/types';
 import { format } from 'date-fns';
-import { ar } from 'date-fns/locale';
+import { ar } from '@/utils/arLocale';
 
 const RecentOrders: React.FC = () => {
   const [orders, setOrders] = useState<Order[]>([]);

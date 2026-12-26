@@ -1,95 +1,132 @@
-import { Response } from 'express';
-import { Op } from 'sequelize';
+// backend/src/controllers/marketingController.ts
+
+import { Request, Response } from 'express'; 
 import { AuthRequest } from '../types';
-import MarketingSection, { MarketingBusinessType, MarketingSectionType } from '../models/MarketingSection';
-import MarketingSettings from '../models/MarketingSettings';
-import BusinessFeature from '../models/BusinessFeature';
+import { prisma } from '../server';
+import { SINGLE_TTL_MS, createDataCache } from '../utils/dataCache';
+import { POPUP_SECTION, visibleSections } from '../utils/marketingVisibility';
+
+type MarketingBusinessType = 'restaurant' | 'store';
+type MarketingSectionType = 'announcement' | 'banner' | 'offer';
 
 const DEFAULT_SECTION_ORDER: MarketingSectionType[] = ['announcement', 'banner', 'offer'];
 const ALLOWED_SECTION_TYPES = new Set<MarketingSectionType>(DEFAULT_SECTION_ORDER);
+
+/**
+ * النافذة المنبثقة نوعٌ رابع **خارج ترتيب الأقسام**: لا تُرسم في الصفحة بل
+ * فوقها حين يفتح الزبون المتجر. لذا لا تدخل `sectionOrder` (الذي يتحقّق من
+ * ثلاثة أنواع بالضبط) ولها مجموعتها الخاصة عند الإنشاء.
+ */
+const POPUP = POPUP_SECTION;
+const OWNER_CREATABLE = new Set<string>(['banner', 'offer', POPUP]);
+const isCreatableType = (value: unknown): value is string =>
+  typeof value === 'string' && (ALLOWED_SECTION_TYPES.has(value as MarketingSectionType) || value === POPUP);
+const SHOW_EVERY = new Set(['visit', 'day', 'once']);
+
+/**
+ * حقول النافذة من الطلب. الكوبون يجب أن يكون كوبوناً **لهذا النشاط** — وإلّا
+ * لعرض تاجرٌ كودَ متجرٍ آخر فيفشل عند الزبون أو يخصم من غيره.
+ */
+const readPopupFields = async (
+  body: any,
+  context: { businessType: MarketingBusinessType; businessId: string },
+  partial: boolean
+): Promise<Record<string, any>> => {
+  const out: Record<string, any> = {};
+  if (!partial || body?.couponCode !== undefined) {
+    const code = normalizeString(body?.couponCode);
+    if (code) {
+      const coupon = await prisma.coupon.findFirst({
+        where: {
+          code: code.toUpperCase(),
+          ...(context.businessType === 'store' ? { storeId: context.businessId } : { restaurantId: context.businessId })
+        },
+        select: { code: true }
+      });
+      if (!coupon) throw new Error('POPUP_COUPON');
+      out.couponCode = coupon.code;
+    } else out.couponCode = null;
+  }
+  if (!partial || body?.ctaLabel !== undefined) out.ctaLabel = normalizeString(body?.ctaLabel)?.slice(0, 60) ?? null;
+  if (!partial || body?.ctaLabelEn !== undefined) out.ctaLabelEn = normalizeString(body?.ctaLabelEn)?.slice(0, 60) ?? null;
+  if (!partial || body?.showEvery !== undefined) {
+    out.showEvery = SHOW_EVERY.has(String(body?.showEvery)) ? String(body.showEvery) : 'visit';
+  }
+  if (!partial || body?.delaySeconds !== undefined) {
+    const n = Math.round(Number(body?.delaySeconds));
+    out.delaySeconds = Number.isFinite(n) ? Math.min(Math.max(n, 0), 60) : 3;
+  }
+  return out;
+};
 const DISABLE_PUBLIC_ADS_FEATURE_CODE = 'disable_public_ads';
 
 interface MarketingPayload {
   sectionOrder: MarketingSectionType[];
-  announcements: MarketingSection[];
-  banners: MarketingSection[];
-  offers: MarketingSection[];
+  announcements: any[];
+  banners: any[];
+  offers: any[];
 }
 
 const isMarketingSectionType = (value: unknown): value is MarketingSectionType =>
   typeof value === 'string' && ALLOWED_SECTION_TYPES.has(value as MarketingSectionType);
 
 const normalizeString = (value: unknown): string | null => {
-  if (typeof value !== 'string') {
-    return null;
-  }
-
+  if (typeof value !== 'string') return null;
   const trimmed = value.trim();
   return trimmed.length > 0 ? trimmed : null;
 };
 
 const parseDate = (value: unknown): Date | null => {
-  if (value === null || value === undefined || value === '') {
-    return null;
-  }
-
+  if (value === null || value === undefined || value === '') return null;
   const parsed = new Date(String(value));
-  if (Number.isNaN(parsed.getTime())) {
-    throw new Error('Invalid date value');
-  }
-
+  if (Number.isNaN(parsed.getTime())) throw new Error('Invalid date value');
   return parsed;
 };
 
 const normalizeSectionOrder = (value: unknown): MarketingSectionType[] | null => {
-  if (!Array.isArray(value)) {
-    return null;
-  }
-
+  if (!Array.isArray(value)) return null;
   const sanitized = value.filter(isMarketingSectionType) as MarketingSectionType[];
-  if (sanitized.length !== DEFAULT_SECTION_ORDER.length) {
-    return null;
-  }
-
+  if (sanitized.length !== DEFAULT_SECTION_ORDER.length) return null;
   const unique = new Set(sanitized);
-  if (unique.size !== DEFAULT_SECTION_ORDER.length) {
-    return null;
-  }
-
+  if (unique.size !== DEFAULT_SECTION_ORDER.length) return null;
   return sanitized;
 };
 
+/**
+ * ⚠️ ثغرة أُغلقت هنا (عابرة للمستأجرين):
+ *
+ * كان النشاط يُحدَّد من `req.query`/`req.body` بلا فحص ملكية، والحارس الوحيد
+ * في الموجّه `authorize(['super_admin','owner'])` + بوابة ميزة على خطة
+ * **المهاجم**. فكان أي مالك يمرّر `businessId` متجر غيره فيكتب بانرات
+ * وعروضاً في واجهة ذلك المتجر، أو يحذف محتواه التسويقي بنداء واحد.
+ *
+ * والآن: غير السوبر أدمن يُشتقّ نشاطه من **رمزه** حصراً، ولا يُقرأ له أي
+ * معرّف من الطلب. والسوبر أدمن وحده يمرّر معرّفاً صريحاً — لأنه يدير
+ * تسويق أي نشاط من لوحة الإدارة.
+ */
 const resolveBusinessContext = (
   req: AuthRequest
 ): { businessType: MarketingBusinessType; businessId: string } | null => {
-  const rawType = (req.query.businessType ?? req.body?.businessType) as unknown;
-  const rawId = (req.query.businessId ?? req.body?.businessId) as unknown;
+  if (req.user?.role === 'super_admin') {
+    const rawType = (req.query.businessType ?? req.body?.businessType) as unknown;
+    const rawId = (req.query.businessId ?? req.body?.businessId) as unknown;
 
-  const businessType =
-    rawType === 'restaurant' || rawType === 'store'
-      ? (rawType as MarketingBusinessType)
-      : null;
-  const businessId = normalizeString(rawId);
+    const businessType =
+      rawType === 'restaurant' || rawType === 'store'
+        ? (rawType as MarketingBusinessType)
+        : null;
+    const businessId = normalizeString(rawId);
 
-  if (!businessType || !businessId) {
-    return null;
+    if (businessType && businessId) return { businessType, businessId };
   }
 
-  return { businessType, businessId };
-};
+  const ownId = req.user?.restaurantId || req.user?.storeId || null;
+  if (!ownId) return null;
 
-const buildSectionMap = (sections: MarketingSection[]) => {
-  const grouped = {
-    announcement: [] as MarketingSection[],
-    banner: [] as MarketingSection[],
-    offer: [] as MarketingSection[]
+  return {
+    businessType: req.user?.restaurantId ? 'restaurant' : 'store',
+    businessId: ownId
   };
-
-  sections.forEach((section) => {
-    grouped[section.sectionType].push(section);
-  });
-
-  return grouped;
 };
 
 const ensureScheduleIsValid = (startAt: Date | null, endAt: Date | null): void => {
@@ -98,100 +135,116 @@ const ensureScheduleIsValid = (startAt: Date | null, endAt: Date | null): void =
   }
 };
 
+
+/** كل ما هو مُفعَّل، ومواعيده تُطبَّق عند كل ردّ — انظر `visibleSections` */
+const loadPublicMarketing = async (businessType: MarketingBusinessType, businessId: string) => {
+  const [settings, sections] = await Promise.all([
+    prisma.marketingSettings.findFirst({ where: { businessType, businessId } }),
+    prisma.marketingSection.findMany({
+      where: { businessType, businessId, isActive: true },
+      orderBy: [{ sectionType: 'asc' }, { sortOrder: 'asc' }]
+    })
+  ]);
+  const codes = sections.flatMap((s) => (s.sectionType === POPUP && s.couponCode ? [s.couponCode] : []));
+  const coupons = codes.length
+    ? await prisma.coupon.findMany({
+        where: {
+          code: { in: codes },
+          isActive: true,
+          ...(businessType === 'store' ? { storeId: businessId } : { restaurantId: businessId })
+        },
+        select: { code: true, discountType: true, discountValue: true, minOrderAmount: true, startDate: true, endDate: true, usageLimit: true, usageCount: true }
+      })
+    : [];
+  return { sectionOrder: (settings?.sectionOrder as any) || DEFAULT_SECTION_ORDER, sections, coupons };
+};
+
+// تُطلب مع كل زيارةٍ لواجهة متجر
+const publicMarketingCache = createDataCache<Awaited<ReturnType<typeof loadPublicMarketing>>>({
+  ttlMs: SINGLE_TTL_MS,
+  max: 500
+});
+
+export const getPublicMarketingData = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const { businessType, businessId } = req.query;
+    
+    if (!businessType || !businessId) {
+      res.status(400).json({ 
+        success: false, 
+        error: 'businessType و businessId مطلوبان' 
+      });
+      return;
+    }
+    
+    // التحقق من صحة النوع
+    if (businessType !== 'restaurant' && businessType !== 'store') {
+      res.status(400).json({ 
+        success: false, 
+        error: 'businessType يجب أن يكون restaurant أو store' 
+      });
+      return;
+    }
+    
+    const { sectionOrder, sections, coupons } = await publicMarketingCache(
+      `${businessType}:${businessId}`,
+      () => loadPublicMarketing(businessType, String(businessId))
+    );
+    const visible = visibleSections(sections, coupons, new Date());
+
+    res.json({
+      success: true,
+      data: {
+        sectionOrder,
+        sections: visible
+      }
+    });
+  } catch (error) {
+    console.error('Error fetching public marketing data:', error);
+    res.status(500).json({ 
+      success: false, 
+      error: 'حدث خطأ في جلب البيانات التسويقية' 
+    });
+  }
+};
+
+// ✅ التحقق من ميزة إخفاء الإعلانات (للمطاعم/المتاجر المدفوعة)
 const isPublicAdsDisabled = async (
   businessType: MarketingBusinessType,
   businessId: string
 ): Promise<boolean> => {
   try {
     const now = new Date();
-    const disabledFeature = await BusinessFeature.findOne({
+    const disabledFeature = await prisma.businessFeature.findFirst({
       where: {
         businessType,
         businessId,
         featureCode: DISABLE_PUBLIC_ADS_FEATURE_CODE,
-        isEnabled: true
+        isEnabled: true,
+        AND: [
+          {
+            OR: [
+              { expiresAt: null },
+              { expiresAt: { gte: now } }
+            ]
+          }
+        ]
       }
     });
 
-    if (!disabledFeature) {
-      return false;
-    }
-
-    if (!disabledFeature.expiresAt) {
-      return true;
-    }
-
-    return new Date(disabledFeature.expiresAt) >= now;
+    return !!disabledFeature;
   } catch (error) {
     console.error('Error checking disable_public_ads feature:', error);
     return false;
   }
 };
 
-export const getPublicMarketingData = async (
-  businessType: MarketingBusinessType,
-  businessId: string
-): Promise<MarketingPayload> => {
-  try {
-    const adsDisabled = await isPublicAdsDisabled(businessType, businessId);
-    if (adsDisabled) {
-      return {
-        sectionOrder: DEFAULT_SECTION_ORDER,
-        announcements: [],
-        banners: [],
-        offers: []
-      };
-    }
-
-    const [settings, sections] = await Promise.all([
-      MarketingSettings.findOne({
-        where: { businessType, businessId }
-      }),
-      MarketingSection.findAll({
-        where: {
-          businessType,
-          businessId,
-          isActive: true,
-          [Op.and]: [
-            {
-              [Op.or]: [{ startAt: null }, { startAt: { [Op.lte]: new Date() } }]
-            },
-            {
-              [Op.or]: [{ endAt: null }, { endAt: { [Op.gte]: new Date() } }]
-            }
-          ]
-        },
-        order: [
-          ['sectionType', 'ASC'],
-          ['sortOrder', 'ASC'],
-          ['createdAt', 'DESC']
-        ]
-      })
-    ]);
-
-    const grouped = buildSectionMap(sections);
-    const sectionOrder = normalizeSectionOrder(settings?.sectionOrder) || DEFAULT_SECTION_ORDER;
-
-    return {
-      sectionOrder,
-      announcements: grouped.announcement,
-      banners: grouped.banner,
-      offers: grouped.offer
-    };
-  } catch (error) {
-    console.error('Error loading public marketing data:', error);
-    return {
-      sectionOrder: DEFAULT_SECTION_ORDER,
-      announcements: [],
-      banners: [],
-      offers: []
-    };
-  }
-};
 
 
-
-// ✅ دالة لجلب إعدادات التسويق للمالك (مع فلترة البانرات والعروض فقط)
+// ✅ جلب إعدادات التسويق للمالك (مع فلترة البانرات والعروض فقط)
 export const getMarketingSettingsForOwner = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const context = resolveBusinessContext(req);
@@ -201,16 +254,18 @@ export const getMarketingSettingsForOwner = async (req: AuthRequest, res: Respon
     }
 
     const [settings, sections] = await Promise.all([
-      MarketingSettings.findOne({ where: context }),
-      MarketingSection.findAll({
+      prisma.marketingSettings.findFirst({
+        where: context
+      }),
+      prisma.marketingSection.findMany({
         where: {
           ...context,
-          sectionType: { [Op.in]: ['banner', 'offer'] } // ✅ فقط البانرات والعروض
+          sectionType: { in: ['banner', 'offer', POPUP] }
         },
-        order: [
-          ['sectionType', 'ASC'],
-          ['sortOrder', 'ASC'],
-          ['createdAt', 'DESC']
+        orderBy: [
+          { sectionType: 'asc' },
+          { sortOrder: 'asc' },
+          { createdAt: 'desc' }
         ]
       })
     ]);
@@ -218,7 +273,7 @@ export const getMarketingSettingsForOwner = async (req: AuthRequest, res: Respon
     res.json({
       success: true,
       data: {
-        sectionOrder: normalizeSectionOrder(settings?.sectionOrder) || DEFAULT_SECTION_ORDER,
+        sectionOrder: normalizeSectionOrder(settings?.sectionOrder as any) || DEFAULT_SECTION_ORDER,
         sections
       }
     });
@@ -228,7 +283,7 @@ export const getMarketingSettingsForOwner = async (req: AuthRequest, res: Respon
   }
 };
 
-// ✅ دالة لإنشاء قسم تسويق للمالك (مع التحقق من النوع)
+// ✅ إنشاء قسم تسويق للمالك (فقط banner و offer)
 export const createMarketingSectionForOwner = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const context = resolveBusinessContext(req);
@@ -239,7 +294,6 @@ export const createMarketingSectionForOwner = async (req: AuthRequest, res: Resp
 
     const sectionType = req.body?.sectionType as MarketingSectionType;
     
-    // ✅ التحقق من أن نوع القسم مسموح للمالك (فقط banner و offer)
     if (!sectionType || !['banner', 'offer'].includes(sectionType)) {
       res.status(400).json({ success: false, error: 'نوع القسم غير صالح. يمكن إضافة بانرات وعروض فقط.' });
       return;
@@ -259,19 +313,22 @@ export const createMarketingSectionForOwner = async (req: AuthRequest, res: Resp
     const endAt = parseDate(req.body?.endAt);
     ensureScheduleIsValid(startAt, endAt);
 
-    const section = await MarketingSection.create({
-      ...context,
-      sectionType,
-      title,
-      titleEn,
-      description,
-      descriptionEn,
-      imageUrl: normalizeString(req.body?.imageUrl),
-      linkUrl: normalizeString(req.body?.linkUrl),
-      isActive: req.body?.isActive !== undefined ? Boolean(req.body.isActive) : true,
-      sortOrder: Number.isFinite(Number(req.body?.sortOrder)) ? Number(req.body.sortOrder) : 0,
-      startAt,
-      endAt
+    const section = await prisma.marketingSection.create({
+      data: {
+        businessType: context.businessType,
+        businessId: context.businessId,
+        sectionType,
+        title,
+        titleEn,
+        description,
+        descriptionEn,
+        imageUrl: normalizeString(req.body?.imageUrl),
+        linkUrl: normalizeString(req.body?.linkUrl),
+        isActive: req.body?.isActive !== undefined ? Boolean(req.body.isActive) : true,
+        sortOrder: Number.isFinite(Number(req.body?.sortOrder)) ? Number(req.body.sortOrder) : 0,
+        startAt,
+        endAt
+      }
     });
 
     res.status(201).json({
@@ -289,8 +346,7 @@ export const createMarketingSectionForOwner = async (req: AuthRequest, res: Resp
   }
 };
 
-
-
+// ✅ جلب إعدادات التسويق (للسوبر أدمن والمالك)
 export const getMarketingSettings = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const context = resolveBusinessContext(req);
@@ -300,19 +356,22 @@ export const getMarketingSettings = async (req: AuthRequest, res: Response): Pro
     }
 
     const [settings, sections] = await Promise.all([
-      MarketingSettings.findOne({ where: context }),
-      MarketingSection.findAll({
+      prisma.marketingSettings.findFirst({
+        where: context
+      }),
+      prisma.marketingSection.findMany({
         where: {
           ...context,
-          // ✅ إذا كان المستخدم مالك (وليس سوبر أدمن)، اعرض فقط البانرات والعروض
+          // ✅ السوبر أدمن يرى كل الأقسام (بما فيها الإعلانات)
+          // ✅ المالك يرى فقط البانرات والعروض
           ...(req.user?.role !== 'super_admin' && {
-            sectionType: { [Op.in]: ['banner', 'offer'] }
+            sectionType: { in: ['banner', 'offer', POPUP] }
           })
         },
-        order: [
-          ['sectionType', 'ASC'],
-          ['sortOrder', 'ASC'],
-          ['createdAt', 'DESC']
+        orderBy: [
+          { sectionType: 'asc' },
+          { sortOrder: 'asc' },
+          { createdAt: 'desc' }
         ]
       })
     ]);
@@ -320,7 +379,7 @@ export const getMarketingSettings = async (req: AuthRequest, res: Response): Pro
     res.json({
       success: true,
       data: {
-        sectionOrder: normalizeSectionOrder(settings?.sectionOrder) || DEFAULT_SECTION_ORDER,
+        sectionOrder: normalizeSectionOrder(settings?.sectionOrder as any) || DEFAULT_SECTION_ORDER,
         sections
       }
     });
@@ -330,6 +389,7 @@ export const getMarketingSettings = async (req: AuthRequest, res: Response): Pro
   }
 };
 
+// ✅ تحديث ترتيب الأقسام
 export const updateMarketingSectionOrder = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const context = resolveBusinessContext(req);
@@ -344,13 +404,22 @@ export const updateMarketingSectionOrder = async (req: AuthRequest, res: Respons
       return;
     }
 
-    const existing = await MarketingSettings.findOne({ where: context });
+    const existing = await prisma.marketingSettings.findFirst({
+      where: context
+    });
+
     if (existing) {
-      await existing.update({ sectionOrder: normalizedOrder });
+      await prisma.marketingSettings.update({
+        where: { id: existing.id },
+        data: { sectionOrder: normalizedOrder as any }
+      });
     } else {
-      await MarketingSettings.create({
-        ...context,
-        sectionOrder: normalizedOrder
+      await prisma.marketingSettings.create({
+        data: {
+          businessType: context.businessType,
+          businessId: context.businessId,
+          sectionOrder: normalizedOrder as any
+        }
       });
     }
 
@@ -365,6 +434,7 @@ export const updateMarketingSectionOrder = async (req: AuthRequest, res: Respons
   }
 };
 
+// ✅ إنشاء قسم تسويق (للسوبر أدمن يمكنه إنشاء إعلانات)
 export const createMarketingSection = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const context = resolveBusinessContext(req);
@@ -373,22 +443,30 @@ export const createMarketingSection = async (req: AuthRequest, res: Response): P
       return;
     }
 
-    const sectionType = req.body?.sectionType as MarketingSectionType;
-    if (!isMarketingSectionType(sectionType)) {
+    const sectionType = req.body?.sectionType as string;
+    if (!isCreatableType(sectionType)) {
       res.status(400).json({ success: false, error: 'نوع القسم غير صالح' });
       return;
     }
 
-    if (req.user?.role !== 'super_admin') {
-      // المالكين يمكنهم فقط إضافة بانرات وعروض
-      if (!sectionType || !['banner', 'offer'].includes(sectionType)) {
-        res.status(403).json({ 
-          success: false, 
-          error: 'غير مسموح. يمكنك إضافة بانرات وعروض فقط.' 
-        });
-        return;
-      }
+    // ✅ السوبر أدمن فقط يمكنه إنشاء إعلانات (announcement)
+    if (sectionType === 'announcement' && req.user?.role !== 'super_admin') {
+      res.status(403).json({ 
+        success: false, 
+        error: 'غير مسموح. الإعلانات العامة يضيفها المدير فقط.' 
+      });
+      return;
     }
+
+    // ✅ المالك يضيف بانرات وعروضاً ونوافذ منبثقة فقط
+    if (req.user?.role !== 'super_admin' && !OWNER_CREATABLE.has(sectionType)) {
+      res.status(403).json({ 
+        success: false, 
+        error: 'غير مسموح. يمكنك إضافة بانرات وعروض ونوافذ منبثقة فقط.' 
+      });
+      return;
+    }
+    const popupFields = sectionType === POPUP ? await readPopupFields(req.body, context, false) : {};
 
     const title = normalizeString(req.body?.title);
     const titleEn = normalizeString(req.body?.titleEn);
@@ -404,19 +482,23 @@ export const createMarketingSection = async (req: AuthRequest, res: Response): P
     const endAt = parseDate(req.body?.endAt);
     ensureScheduleIsValid(startAt, endAt);
 
-    const section = await MarketingSection.create({
-      ...context,
-      sectionType,
-      title,
-      titleEn,
-      description,
-      descriptionEn,
-      imageUrl: normalizeString(req.body?.imageUrl),
-      linkUrl: normalizeString(req.body?.linkUrl),
-      isActive: req.body?.isActive !== undefined ? Boolean(req.body.isActive) : true,
-      sortOrder: Number.isFinite(Number(req.body?.sortOrder)) ? Number(req.body.sortOrder) : 0,
-      startAt,
-      endAt
+    const section = await prisma.marketingSection.create({
+      data: {
+        businessType: context.businessType,
+        businessId: context.businessId,
+        sectionType,
+        title,
+        titleEn,
+        description,
+        descriptionEn,
+        imageUrl: normalizeString(req.body?.imageUrl),
+        linkUrl: normalizeString(req.body?.linkUrl),
+        isActive: req.body?.isActive !== undefined ? Boolean(req.body.isActive) : true,
+        sortOrder: Number.isFinite(Number(req.body?.sortOrder)) ? Number(req.body.sortOrder) : 0,
+        startAt,
+        endAt,
+        ...popupFields
+      }
     });
 
     res.status(201).json({
@@ -426,6 +508,10 @@ export const createMarketingSection = async (req: AuthRequest, res: Response): P
     });
   } catch (error: any) {
     console.error('Error creating marketing section:', error);
+    if (error?.message === 'POPUP_COUPON') {
+      res.status(400).json({ success: false, error: 'الكوبون غير موجود في كوبونات نشاطك' });
+      return;
+    }
     if (error?.message === 'Invalid date value' || error?.message === 'startAt must be before endAt') {
       res.status(400).json({ success: false, error: 'تواريخ الجدولة غير صالحة' });
       return;
@@ -434,6 +520,7 @@ export const createMarketingSection = async (req: AuthRequest, res: Response): P
   }
 };
 
+// ✅ تحديث قسم تسويق
 export const updateMarketingSection = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const context = resolveBusinessContext(req);
@@ -443,7 +530,7 @@ export const updateMarketingSection = async (req: AuthRequest, res: Response): P
     }
 
     const { id } = req.params;
-    const section = await MarketingSection.findOne({
+    const section = await prisma.marketingSection.findFirst({
       where: { ...context, id }
     });
 
@@ -452,14 +539,29 @@ export const updateMarketingSection = async (req: AuthRequest, res: Response): P
       return;
     }
 
+    // ✅ المالك لا يمكنه تعديل الإعلانات (announcement)
+    if (section.sectionType === 'announcement' && req.user?.role !== 'super_admin') {
+      res.status(403).json({ 
+        success: false, 
+        error: 'غير مسموح. الإعلانات العامة يعدلها المدير فقط.' 
+      });
+      return;
+    }
+
     const updateData: Record<string, any> = {};
 
-    if (req.body?.sectionType !== undefined) {
-      if (!isMarketingSectionType(req.body.sectionType)) {
+    if (req.body?.sectionType !== undefined && req.body.sectionType !== section.sectionType) {
+      // النوع يُختار عند الإنشاء؛ تحويل بانرٍ إلى نافذة أو إعلانٍ عامّ يتجاوز قيود الإنشاء
+      const next = req.body.sectionType;
+      const allowed = req.user?.role === 'super_admin' ? isCreatableType(next) : OWNER_CREATABLE.has(next);
+      if (!allowed) {
         res.status(400).json({ success: false, error: 'نوع القسم غير صالح' });
         return;
       }
-      updateData.sectionType = req.body.sectionType;
+      updateData.sectionType = next;
+    }
+    if ((updateData.sectionType ?? section.sectionType) === POPUP) {
+      Object.assign(updateData, await readPopupFields(req.body, context, updateData.sectionType !== POPUP || section.sectionType === POPUP));
     }
 
     if (req.body?.title !== undefined) updateData.title = normalizeString(req.body.title);
@@ -486,15 +588,26 @@ export const updateMarketingSection = async (req: AuthRequest, res: Response): P
     }
     ensureScheduleIsValid(startAt, endAt);
 
-    await section.update(updateData);
+    await prisma.marketingSection.update({
+      where: { id: section.id },
+      data: updateData
+    });
+
+    const updatedSection = await prisma.marketingSection.findUnique({
+      where: { id: section.id }
+    });
 
     res.json({
       success: true,
       message: 'تم تحديث العنصر التسويقي بنجاح',
-      data: section
+      data: updatedSection
     });
   } catch (error: any) {
     console.error('Error updating marketing section:', error);
+    if (error?.message === 'POPUP_COUPON') {
+      res.status(400).json({ success: false, error: 'الكوبون غير موجود في كوبونات نشاطك' });
+      return;
+    }
     if (error?.message === 'Invalid date value' || error?.message === 'startAt must be before endAt') {
       res.status(400).json({ success: false, error: 'تواريخ الجدولة غير صالحة' });
       return;
@@ -503,6 +616,7 @@ export const updateMarketingSection = async (req: AuthRequest, res: Response): P
   }
 };
 
+// ✅ حذف قسم تسويق
 export const deleteMarketingSection = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const context = resolveBusinessContext(req);
@@ -512,15 +626,27 @@ export const deleteMarketingSection = async (req: AuthRequest, res: Response): P
     }
 
     const { id } = req.params;
-    const deletedRows = await MarketingSection.destroy({
-      where: { ...context, id },
-      individualHooks: true
+    const section = await prisma.marketingSection.findFirst({
+      where: { ...context, id }
     });
 
-    if (deletedRows === 0) {
+    if (!section) {
       res.status(404).json({ success: false, error: 'العنصر التسويقي غير موجود' });
       return;
     }
+
+    // ✅ المالك لا يمكنه حذف الإعلانات (announcement)
+    if (section.sectionType === 'announcement' && req.user?.role !== 'super_admin') {
+      res.status(403).json({ 
+        success: false, 
+        error: 'غير مسموح. الإعلانات العامة يحذفها المدير فقط.' 
+      });
+      return;
+    }
+
+    await prisma.marketingSection.delete({
+      where: { id: section.id }
+    });
 
     res.json({
       success: true,
@@ -529,5 +655,85 @@ export const deleteMarketingSection = async (req: AuthRequest, res: Response): P
   } catch (error) {
     console.error('Error deleting marketing section:', error);
     res.status(500).json({ success: false, error: 'حدث خطأ في حذف العنصر التسويقي' });
+  }
+};
+
+// ✅ ميزة إخفاء الإعلانات العامة (للمطاعم/المتاجر المدفوعة)
+export const toggleDisablePublicAds = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const context = resolveBusinessContext(req);
+    if (!context) {
+      res.status(400).json({ success: false, error: 'بيانات النشاط التجاري غير مكتملة' });
+      return;
+    }
+
+    const { isEnabled, expiresAt } = req.body;
+    const featureCode = DISABLE_PUBLIC_ADS_FEATURE_CODE;
+
+    const existingFeature = await prisma.businessFeature.findFirst({
+      where: {
+        businessType: context.businessType,
+        businessId: context.businessId,
+        featureCode
+      }
+    });
+
+    if (existingFeature) {
+      await prisma.businessFeature.update({
+        where: { id: existingFeature.id },
+        data: {
+          isEnabled: isEnabled ?? !existingFeature.isEnabled,
+          expiresAt: expiresAt ? new Date(expiresAt) : null
+        }
+      });
+    } else {
+      await prisma.businessFeature.create({
+        data: {
+          businessType: context.businessType,
+          businessId: context.businessId,
+          featureCode,
+          isEnabled: isEnabled ?? true,
+          expiresAt: expiresAt ? new Date(expiresAt) : null
+        }
+      });
+    }
+
+    res.json({
+      success: true,
+      message: `تم ${isEnabled ? 'تفعيل' : 'إلغاء'} إخفاء الإعلانات العامة بنجاح`
+    });
+  } catch (error) {
+    console.error('Error toggling disable public ads:', error);
+    res.status(500).json({ success: false, error: 'حدث خطأ في تحديث إعدادات الإعلانات' });
+  }
+};
+
+// ✅ جلب حالة ميزة إخفاء الإعلانات
+export const getDisablePublicAdsStatus = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const context = resolveBusinessContext(req);
+    if (!context) {
+      res.status(400).json({ success: false, error: 'بيانات النشاط التجاري غير مكتملة' });
+      return;
+    }
+
+    const feature = await prisma.businessFeature.findFirst({
+      where: {
+        businessType: context.businessType,
+        businessId: context.businessId,
+        featureCode: DISABLE_PUBLIC_ADS_FEATURE_CODE
+      }
+    });
+
+    res.json({
+      success: true,
+      data: {
+        isEnabled: feature?.isEnabled || false,
+        expiresAt: feature?.expiresAt || null
+      }
+    });
+  } catch (error) {
+    console.error('Error getting disable public ads status:', error);
+    res.status(500).json({ success: false, error: 'حدث خطأ في جلب إعدادات الإعلانات' });
   }
 };

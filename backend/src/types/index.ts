@@ -1,13 +1,41 @@
+// backend/src/types/index.ts
 import { Request } from 'express';
 
 export type UserRole = 'super_admin' | 'owner' | 'staff' | 'user' | 'delivery_driver';
 
+export interface UserPermissions {
+  // صلاحيات المطاعم والمتاجر
+  canManageRestaurants?: boolean;
+  canManageStores?: boolean;
+  canManageUsers?: boolean;
+  canManageDrivers?: boolean;
+  canManagePlans?: boolean;
+  canManageSettings?: boolean;
+  canViewReports?: boolean;
+  
+  // ✅ صلاحيات الطلبات (جديدة)
+  canViewOrders?: boolean;
+  canManageOrders?: boolean;
+  canViewAllOrders?: boolean;
+  canManageAllOrders?: boolean;
+  
+  // صلاحيات إضافية
+  canViewMenu?: boolean;
+  canManageMenu?: boolean;
+  canViewTables?: boolean;
+  canManageTables?: boolean;
+  canViewDelivery?: boolean;
+  canManageDelivery?: boolean;
+}
+
 export interface UserPayload {
   id: string;
   email: string;
-  role: UserRole;
+  role: 'super_admin' | 'owner' | 'staff' | 'user' | 'delivery_driver';
   restaurantId?: string;
   storeId?: string;
+  permissions?: UserPermissions;
+  isOnline?: boolean;
 }
 
 export interface AuthRequest extends Request {
@@ -32,6 +60,9 @@ export interface ApiResponse<T = any> {
   data?: T;
   message?: string;
   error?: string;
+  token?: string;
+  requiresEmailVerification?: boolean;  // ✅ أضف هذا السطر
+  emailSent?: boolean;    
 }
 
 export type OrderStatus = 'pending' | 'preparing' | 'ready' | 'delivering' | 'delivered' | 'served' | 'cancelled';

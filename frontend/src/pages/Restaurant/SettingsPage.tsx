@@ -1,11 +1,23 @@
-// pages/SettingsPage.tsx
+// src/pages/SettingsPage.tsx - النسخة المعدلة
 
 import React, { useState, useEffect } from 'react';
 import { useRestaurant } from '../../hooks/useRestaurant';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useAuth } from '../../hooks/useAuth';
 import Loader from '../../components/common/Loader';
+import { BusyDots } from '../../components/common/Skeleton';
 import toast from 'react-hot-toast';
+import StorefrontDesignPicker from '@/components/settings/StorefrontDesignPicker';
+import PalettePicker from '@/components/settings/PalettePicker';
+import { DEFAULT_DESIGN, resolveDesign, type StorefrontDesign } from '@/utils/storefrontDesign';
+import ShamCashSettingsTab, { PaymentSettingsValue } from '@/components/settings/ShamCashSettingsTab';
+import CheckoutOptionsSettings from '@/components/settings/CheckoutOptionsSettings';
+import LoyaltySettings from '@/components/settings/LoyaltySettings';
+import CurrencyDisplaySettings from '@/components/settings/CurrencyDisplaySettings';
+import UsdPricingSettings from '@/components/settings/UsdPricingSettings';
+import LanguageDisplaySettings from '@/components/settings/LanguageDisplaySettings';
+import useFeatures from '@/hooks/useFeatures';
+import OrderAlertsSettings from '@/components/settings/OrderAlertsSettings';
 import {
   IoRestaurant,
   IoColorPalette,
@@ -19,6 +31,7 @@ import {
   IoLink,
   IoLockClosed,
   IoCar,
+  IoWalletOutline,
   IoLocation,
   IoCash,
   IoTime,
@@ -26,24 +39,37 @@ import {
   IoCalculator,
   IoLogoWhatsapp,
   IoSave,
-  IoCheckmark,
+  IoBrush,
+  IoText,
+  IoAlbums,
+  IoPricetag,
+  IoGitBranch,
+  IoAdd,
 } from 'react-icons/io5';
 import { getImageUrl } from '@/utils/imageHelpers';
 import api from '@/services/api';
+import DomainManager from '@/components/settings/DomainManager';
+import SeoSettingsPanel, { SeoSettingsValue } from '@/components/settings/SeoSettingsPanel';
+import TrackingSettingsPanel, { TrackingSettingsValue } from '@/components/settings/TrackingSettingsPanel';
+import SouqListingPanel from '@/components/settings/SouqListingPanel';
+import { publicStorefrontUrl } from '@/utils/storefrontUrl';
+import VerificationSettingsCard from '@/components/settings/VerificationSettingsCard';
+import LocationPickerMap from '@/components/storefront/LocationPickerMap';
+import { tint } from '@/utils/dashColors';
 
 const C = {
-  bg:     '#082E24',
-  card:   '#112E23',
-  prim:   '#0D4A3A',
-  surf:   '#0F3D31',
-  surfL:  '#164D3E',
-  accent: '#C8E235',
-  acDk:   '#A8C220',
-  text:   '#E8F5E9',
-  muted:  '#9DC4AC',
-  border: 'rgba(200,226,53,0.15)',
-  red:    '#FF6B6B',
-  blue:   '#60A5FA',
+  bg:     'rgb(var(--c-bg))',
+  card:   'rgb(var(--c-card))',
+  prim:   'rgb(var(--c-prim))',
+  surf:   'rgb(var(--c-surf))',
+  surfL:  'rgb(var(--c-surf-l))',
+  accent: 'rgb(var(--c-accent))',
+  acDk:   'rgb(var(--c-accent-dk))',
+  text:   'rgb(var(--c-text))',
+  muted:  'rgb(var(--c-muted))',
+  border: 'rgba(var(--c-accent), 0.15)',
+  red:    'rgb(var(--c-red))',
+  blue:   'rgb(var(--c-blue))',
 };
 
 interface DayHours {
@@ -64,6 +90,7 @@ interface OpeningHours {
 
 interface DeliverySettings {
   enableDelivery: boolean;
+  deliveryProvider: 'business' | 'platform';
   baseFee: number;
   feePerKm: number;
   minDistance: number;
@@ -90,6 +117,7 @@ const defaultOpeningHours: OpeningHours = {
 
 const defaultDeliverySettings: DeliverySettings = {
   enableDelivery: true,
+  deliveryProvider: 'business',
   baseFee: 5,
   feePerKm: 2,
   minDistance: 1,
@@ -142,7 +170,8 @@ const saveBtn: React.CSSProperties = {
 };
 
 export const SettingsPage: React.FC = () => {
-  const { restaurant, loading, updateRestaurant, uploadLogo, uploadCover } = useRestaurant();
+  const { restaurant, loading, updateRestaurant, uploadLogo, uploadCover, refresh } = useRestaurant();
+  const { hasFeature } = useFeatures();
   const permissions = usePermissions();
   const { user, isSuperAdmin, isOwner } = useAuth();
   const [activeTab, setActiveTab] = useState('general');
@@ -161,25 +190,40 @@ export const SettingsPage: React.FC = () => {
     tiktok: '',
     latitude: '',
     longitude: '',
+    // عملات العرض — عرضٌ لا تسعير: الأسعار محفوظة بالليرة دائماً
+    enabledCurrencies: ['SYP'] as string[],
+    currency: 'SYP',
+    // لغات العرض — الخادم يعيدها إلى العربية وحدها بلا ميزة تعدّد اللغات
+    enabledLanguages: ['ar'] as string[],
+    language: 'ar',
+    /** الاسم تحت أيقونة التطبيق المثبَّت — الشاشة تعرض نحو ١٢ محرفاً */
+    pwaShortName: '',
+    pwaPromptMessage: '',
+    nameEn: '',
+    descriptionEn: '',
   });
 
+  // ✅ جميع ألوان المطعم
+  // شكل الواجهة منفصل عن ألوانها — انظر التعليق نفسه في إعدادات المتجر
+  const [designShape, setDesignShape] = useState<StorefrontDesign>(DEFAULT_DESIGN);
+
   const [designForm, setDesignForm] = useState({
-    primaryColor: '#3B82F6',
-    secondaryColor: '#10B981',
-    backgroundColor: '#FFFFFF',
-    textColor: '#000000',
+    primaryColor: '#084835',
+    secondaryColor: '#C07CDF',
+    backgroundColor: '#F6F8F5',
+    cardColor: '#FFFFFF',
+    surfaceColor: '#EEF3EF',
+    textColor: '#10231B',
+    mutedColor: '#647870',
+    accentColor: '#084835',
     fontFamily: 'Cairo',
   });
 
-  const [seoForm, setSeoForm] = useState({
-    metaTitle: '',
-    metaDescription: '',
-    subdomain: '',
-    customDomain: '',
-  });
 
   const [openingHours, setOpeningHours] = useState<OpeningHours>(defaultOpeningHours);
   const [deliverySettings, setDeliverySettings] = useState<DeliverySettings>(defaultDeliverySettings);
+  const [branchForm, setBranchForm] = useState({ name: '', email: '', phone: '' });
+  const [creatingBranch, setCreatingBranch] = useState(false);
 
   useEffect(() => {
     if (restaurant) {
@@ -197,22 +241,42 @@ export const SettingsPage: React.FC = () => {
         tiktok: restaurant.tiktok || '',
         latitude: restaurant.latitude?.toString() || '',
         longitude: restaurant.longitude?.toString() || '',
+        // النشاط الذي لم يختر بعد: عملته المفردة القديمة هي إعداده الفعلي
+        enabledCurrencies:
+          (restaurant as any).currencySettings?.enabledCurrencies?.length
+            ? (restaurant as any).currencySettings.enabledCurrencies
+            : [(restaurant as any).currency || 'SYP'],
+        currency:
+          (restaurant as any).currencySettings?.defaultCurrency ||
+          (restaurant as any).currency ||
+          'SYP',
+        // نفس القاعدة: من لم يختر بعد، لغته المفردة القديمة هي إعداده الفعلي
+        enabledLanguages: (() => {
+          const raw = (restaurant as any).enabledLanguages;
+          const list = Array.isArray(raw) ? raw : [];
+          return list.length ? list : [(restaurant as any).language || 'ar'];
+        })(),
+        language: (restaurant as any).language || 'ar',
+        pwaShortName: (restaurant as any).pwaShortName || '',
+        pwaPromptMessage: (restaurant as any).pwaPromptMessage || '',
+        nameEn: (restaurant as any).nameEn || '',
+        descriptionEn: (restaurant as any).descriptionEn || '',
       });
 
+      // ✅ تحميل جميع ألوان المطعم
       setDesignForm({
-        primaryColor: restaurant.primaryColor || '#3B82F6',
-        secondaryColor: restaurant.secondaryColor || '#10B981',
-        backgroundColor: restaurant.backgroundColor || '#FFFFFF',
-        textColor: restaurant.textColor || '#000000',
+        primaryColor: restaurant.primaryColor || '#084835',
+        secondaryColor: restaurant.secondaryColor || '#C07CDF',
+        backgroundColor: restaurant.backgroundColor || '#F6F8F5',
+        cardColor: restaurant.cardColor || '#FFFFFF',
+        surfaceColor: restaurant.surfaceColor || '#EEF3EF',
+        textColor: restaurant.textColor || '#10231B',
+        mutedColor: restaurant.mutedColor || '#647870',
+        accentColor: restaurant.accentColor || '#084835',
         fontFamily: restaurant.fontFamily || 'Cairo',
       });
 
-      setSeoForm({
-        metaTitle: restaurant.metaTitle || '',
-        metaDescription: restaurant.metaDescription || '',
-        subdomain: restaurant.subdomain || '',
-        customDomain: restaurant.customDomain || '',
-      });
+      setDesignShape(resolveDesign((restaurant as any).storefrontDesign));
 
       if (restaurant.openingHours) {
         try {
@@ -244,21 +308,44 @@ export const SettingsPage: React.FC = () => {
     try {
       await updateRestaurant(generalForm);
       toast.success('تم تحديث البيانات العامة');
+      if ((restaurant as any)?.setupCompleted === false) {
+        window.location.reload();
+      }
     } catch (error) {}
   };
 
   const handleSaveDesign = async () => {
     try {
-      await updateRestaurant(designForm);
-      toast.success('تم تحديث التصميم');
+      await updateRestaurant({ ...designForm, storefrontDesign: designShape } as any);
+      toast.success('تم تحديث التصميم والألوان');
     } catch (error) {}
   };
 
-  const handleSaveSeo = async () => {
+  // معرّفات البكسل — الخادم يفحص صيغتها ويرفض الخاطئ برسالةٍ تسمّي الحقل
+  const [savingTracking, setSavingTracking] = useState(false);
+  const handleSaveTracking = async (value: TrackingSettingsValue) => {
+    setSavingTracking(true);
     try {
-      await updateRestaurant(seoForm);
-      toast.success('تم تحديث إعدادات SEO والدومين');
-    } catch (error) {}
+      await updateRestaurant({ trackingSettings: value } as any);
+      toast.success('حُفظت أدوات التتبّع');
+    } catch (error: any) {
+      toast.error(error?.response?.data?.error || 'تعذّر حفظ أدوات التتبّع');
+    } finally {
+      setSavingTracking(false);
+    }
+  };
+
+  const [savingSeo, setSavingSeo] = useState(false);
+  const handleSaveSeo = async (value: SeoSettingsValue) => {
+    setSavingSeo(true);
+    try {
+      await updateRestaurant({ seoSettings: value } as any);
+      toast.success('حُفظت إعدادات محرّكات البحث');
+    } catch (error: any) {
+      toast.error(error?.response?.data?.error || 'تعذّر حفظ إعدادات البحث');
+    } finally {
+      setSavingSeo(false);
+    }
   };
 
   const handleSaveHours = async () => {
@@ -269,13 +356,16 @@ export const SettingsPage: React.FC = () => {
       }, {} as OpeningHours);
       await updateRestaurant({ openingHours: completeHours });
       toast.success('تم تحديث أوقات العمل');
-    } catch (error) {}
+    } catch (error) {
+      toast.error('تعذّر حفظ أوقات العمل');
+    }
   };
 
   const handleSaveDeliverySettings = async () => {
     try {
       const settingsToSave = {
         enableDelivery: deliverySettings.enableDelivery,
+        deliveryProvider: deliverySettings.deliveryProvider,
         baseFee: Number(deliverySettings.baseFee),
         feePerKm: Number(deliverySettings.feePerKm),
         minDistance: Number(deliverySettings.minDistance),
@@ -300,8 +390,7 @@ export const SettingsPage: React.FC = () => {
     if (!file) return;
     setUploading(true);
     try {
-      await uploadLogo(file);
-      toast.success('تم تحديث الشعار');
+      await uploadLogo(file); // الخطّاف يُظهر رسالة النجاح بنفسه
     } catch (error) {}
     finally { setUploading(false); }
   };
@@ -312,7 +401,6 @@ export const SettingsPage: React.FC = () => {
     setUploading(true);
     try {
       await uploadCover(file);
-      toast.success('تم تحديث صورة الغلاف');
     } catch (error) {}
     finally { setUploading(false); }
   };
@@ -324,7 +412,39 @@ export const SettingsPage: React.FC = () => {
     }));
   };
 
-  if (loading) return <Loader fullScreen />;
+  // ⚠️ هذه الخطّافات **فوق** العودة المبكرة عمداً.
+  //
+  // كانت تحتها فسقطت الصفحة بـ React #310: أول رسم يعود عند `loading`
+  // قبل بلوغها، والرسم التالي يصلها — فيختلف عدد الخطّافات بين رسمتين.
+  // قاعدة الخطّافات لا تقبل استدعاءً مشروطاً، وأي خطّاف جديد هنا يجب أن
+  // يبقى قبل أي return.
+  const [paymentSettings, setPaymentSettings] = useState<PaymentSettingsValue | null>(null);
+  const [savingPayment, setSavingPayment] = useState(false);
+
+  // الإعدادات المخزَّنة تصل مع بيانات المطعم؛ بلا هذا يفتح التاجر التبويب
+  // فيراه فارغاً ويظن أن ما حفظه ضاع.
+  useEffect(() => {
+    const stored = (restaurant as any)?.paymentSettings;
+    if (stored) {
+      setPaymentSettings(typeof stored === 'string' ? JSON.parse(stored) : stored);
+    }
+  }, [restaurant]);
+
+  const handleSavePayment = async (value: PaymentSettingsValue) => {
+    setSavingPayment(true);
+    try {
+      await updateRestaurant({ paymentSettings: value } as any);
+      setPaymentSettings(value);
+      toast.success('تم حفظ إعدادات الدفع');
+    } catch (error: any) {
+      // الخادم يُرجع رسالة عربية جاهزة للعرض
+      toast.error(error?.response?.data?.error || 'فشل حفظ إعدادات الدفع');
+    } finally {
+      setSavingPayment(false);
+    }
+  };
+
+  if (loading) return <Loader fullScreen variant="form" />;
 
   const days = [
     { key: 'sunday', name: 'الأحد' },
@@ -342,13 +462,41 @@ export const SettingsPage: React.FC = () => {
     return deliverySettings.baseFee + (extraKm * deliverySettings.feePerKm);
   };
 
+  const linkedBranches = restaurant?.linkedBranches || [];
+
+  const handleCreateBranch = async () => {
+    if (!branchForm.name.trim()) {
+      toast.error('اسم الفرع مطلوب');
+      return;
+    }
+
+    try {
+      setCreatingBranch(true);
+      await api.post('/restaurants', {
+        name: branchForm.name,
+        email: branchForm.email || undefined,
+        phone: branchForm.phone || undefined,
+      });
+      toast.success('تم إنشاء الفرع بنجاح');
+      setBranchForm({ name: '', email: '', phone: '' });
+      await refresh();
+    } catch (error: any) {
+      toast.error(error.response?.data?.error || 'فشل إنشاء الفرع');
+    } finally {
+      setCreatingBranch(false);
+    }
+  };
+
+
   const tabs = [
     { id: 'general', label: 'عام', icon: IoRestaurant },
-    { id: 'design', label: 'التصميم', icon: IoColorPalette },
+    { id: 'design', label: 'التصميم والألوان', icon: IoColorPalette },
     { id: 'images', label: 'الصور', icon: IoImage },
     { id: 'hours', label: 'أوقات العمل', icon: IoTimer },
     { id: 'delivery', label: 'التوصيل', icon: IoCar },
-    { id: 'seo', label: 'SEO & الدومين', icon: IoGlobe },
+    { id: 'payment', label: 'الدفع', icon: IoWalletOutline },
+    { id: 'seo', label: 'البحث والتتبّع والدومين', icon: IoGlobe },
+     { id: 'branches', label: 'الفروع', icon: IoGitBranch },
   ];
 
   const getInput = (id: string) => ({
@@ -356,16 +504,28 @@ export const SettingsPage: React.FC = () => {
     border: focusedInput === id ? `1px solid ${C.accent}` : inputStyle.border,
   });
 
+  // معاينة الألوان
+  const previewColors = {
+    bg: designForm.backgroundColor,
+    card: designForm.cardColor,
+    surf: designForm.surfaceColor,
+    primary: designForm.primaryColor,
+    secondary: designForm.secondaryColor,
+    text: designForm.textColor,
+    muted: designForm.mutedColor,
+    accent: designForm.accentColor,
+  };
+
   return (
     <div dir="rtl" style={{ background: C.bg, minHeight: '100vh', padding: 24, fontFamily: 'Cairo, sans-serif' }}>
       {/* Header */}
       <div style={{ marginBottom: 24 }}>
-        <h1 style={{ color: C.text, fontSize: 24, fontWeight: 800, margin: 0 }}>الإعدادات</h1>
-        <p style={{ color: C.muted, fontSize: 13, marginTop: 4 }}>إدارة بيانات ومظهر المطعم</p>
+        <h1 style={{ color: C.text, fontSize: 24, fontWeight: 800, margin: 0 }}>إعدادات المطعم</h1>
+        <p style={{ color: C.muted, fontSize: 13, marginTop: 4 }}>إدارة بيانات ومظهر المطعم وتخصيص الألوان</p>
       </div>
 
       {/* Tabs */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 24, paddingBottom: 16, borderBottom: `1px solid ${C.border}` }}>
+      <div className="ss-set-tabs" style={{ display: 'flex', gap: 8, marginBottom: 24, paddingBottom: 16, borderBottom: `1px solid ${C.border}` }}>
         {tabs.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
@@ -396,6 +556,8 @@ export const SettingsPage: React.FC = () => {
       {/* ==================== عام ==================== */}
       {activeTab === 'general' && (
         <div>
+          {/* «تاجر موثّق» — مدخلٌ إلى صفحته، لا نموذجٌ بين الحقول */}
+          <VerificationSettingsCard />
           <div style={sectionCard}>
             <h2 style={{ color: C.text, fontSize: 16, fontWeight: 700, marginBottom: 20, display: 'flex', alignItems: 'center', gap: 8 }}>
               <IoRestaurant style={{ color: C.accent }} />
@@ -413,6 +575,23 @@ export const SettingsPage: React.FC = () => {
                   onBlur={() => setFocusedInput(null)}
                 />
               </div>
+              <div>
+                <label style={labelStyle}>الاسم بالإنجليزية</label>
+                <input
+                  type="text"
+                  value={generalForm.nameEn}
+                  onChange={(e) => setGeneralForm({ ...generalForm, nameEn: e.target.value })}
+                  style={getInput('nameEn')}
+                  onFocus={() => setFocusedInput('nameEn')}
+                  onBlur={() => setFocusedInput(null)}
+                  placeholder="English name"
+                  dir="ltr"
+                />
+                <p style={{ color: C.muted, fontSize: 11.5, marginTop: 5, lineHeight: 1.8 }}>
+                  يظهر حين يبدّل الزبون اللغة. اتركه فارغاً ليبقى الاسم العربي.
+                </p>
+              </div>
+
               <div>
                 <label style={labelStyle}>البريد الإلكتروني</label>
                 <input
@@ -473,6 +652,37 @@ export const SettingsPage: React.FC = () => {
                   onBlur={() => setFocusedInput(null)}
                   rows={4}
                 />
+              </div>
+            </div>
+          </div>
+
+          <div style={sectionCard}>
+            <h2 style={{ color: C.text, fontSize: 16, fontWeight: 700, marginBottom: 16 }}>هوية ورسالة التطبيق</h2>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 16 }}>
+              <div>
+                <label style={labelStyle}>اسم التطبيق المختصر</label>
+                <input
+                  type="text"
+                  maxLength={24}
+                  value={generalForm.pwaShortName}
+                  onChange={(e) => setGeneralForm({ ...generalForm, pwaShortName: e.target.value })}
+                  style={getInput('pwaShortName')}
+                  placeholder={generalForm.name || 'اسم قصير'}
+                />
+              </div>
+              <div style={{ gridColumn: '1 / -1' }}>
+                <label style={labelStyle}>رسالة دعوة تثبيت التطبيق</label>
+                <textarea
+                  maxLength={280}
+                  rows={3}
+                  value={generalForm.pwaPromptMessage}
+                  onChange={(e) => setGeneralForm({ ...generalForm, pwaPromptMessage: e.target.value })}
+                  style={{ ...getInput('pwaPromptMessage'), minHeight: 76, resize: 'vertical' }}
+                  placeholder="ثبّت التطبيق لتصلك إشعارات طلباتك بسهولة."
+                />
+                <p style={{ color: C.muted, fontSize: 11.5, marginTop: 5 }}>
+                  تظهر للزائر المؤهل لتثبيت تطبيق المطعم. الحد الأقصى 280 حرفاً.
+                </p>
               </div>
             </div>
           </div>
@@ -556,7 +766,56 @@ export const SettingsPage: React.FC = () => {
                 />
               </div>
             </div>
-            <p style={{ color: C.muted, fontSize: 12, marginTop: 8 }}>يمكنك الحصول على الإحداثيات من خرائط جوجل</p>
+            <LocationPickerMap
+              value={generalForm.latitude && generalForm.longitude ? {
+                lat: Number(generalForm.latitude),
+                lng: Number(generalForm.longitude),
+                address: generalForm.address
+              } : null}
+              onChange={(location) => setGeneralForm((prev) => ({
+                ...prev,
+                latitude: String(location.lat),
+                longitude: String(location.lng)
+              }))}
+              fallbackCenter={{ lat: 33.5138, lng: 36.2765 }}
+            />
+            <p style={{ color: C.muted, fontSize: 12, marginTop: 8 }}>استخدم GPS لتحديد موقعك الحالي أو اضغط على الخريطة واسحب الدبوس، ثم احفظ الإعدادات.</p>
+          </div>
+
+          <div style={{ marginTop: 20 }}>
+            <LanguageDisplaySettings
+              enabledLanguages={generalForm.enabledLanguages}
+              defaultLanguage={generalForm.language}
+              onChange={(next) => setGeneralForm({
+                ...generalForm,
+                enabledLanguages: next.enabledLanguages,
+                language: next.defaultLanguage,
+              })}
+              canUseMulti={hasFeature('multi_language')}
+              colors={C}
+            />
+          </div>
+
+          <div style={{ marginTop: 20 }}>
+            <CurrencyDisplaySettings
+              settings={(restaurant as any)?.currencySettings}
+              enabledCurrencies={generalForm.enabledCurrencies}
+              defaultCurrency={generalForm.currency}
+              onChange={(next) => setGeneralForm({
+                ...generalForm,
+                enabledCurrencies: next.enabledCurrencies,
+                currency: next.defaultCurrency,
+              })}
+              colors={C}
+            />
+          </div>
+
+          <div style={{ marginTop: 20 }}>
+            <UsdPricingSettings colors={C} />
+          </div>
+
+          <div style={{ marginTop: 20 }}>
+            <OrderAlertsSettings colors={{ ...C, red: C.red }} />
           </div>
 
           <button style={saveBtn} onClick={handleSaveGeneral}>
@@ -565,53 +824,223 @@ export const SettingsPage: React.FC = () => {
         </div>
       )}
 
-      {/* ==================== التصميم ==================== */}
+      {/* ==================== التصميم والألوان ==================== */}
       {activeTab === 'design' && (
         <div>
           <div style={sectionCard}>
             <h2 style={{ color: C.text, fontSize: 16, fontWeight: 700, marginBottom: 20, display: 'flex', alignItems: 'center', gap: 8 }}>
               <IoColorPalette style={{ color: C.accent }} />
-              تخصيص التصميم
+              تخصيص ألوان المطعم
             </h2>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16 }}>
-              {([
-                ['primaryColor', 'اللون الأساسي'],
-                ['secondaryColor', 'اللون الثانوي'],
-                ['backgroundColor', 'لون الخلفية'],
-                ['textColor', 'لون النص'],
-              ] as [keyof typeof designForm, string][]).map(([field, label]) => (
-                <div key={field}>
-                  <label style={labelStyle}>{label}</label>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <input
-                      type="color"
-                      value={designForm[field]}
-                      onChange={(e) => setDesignForm({ ...designForm, [field]: e.target.value })}
-                      style={{ width: 44, height: 40, border: `1px solid ${C.border}`, borderRadius: 8, cursor: 'pointer', background: 'none', padding: 2 }}
-                    />
-                    <input
-                      type="text"
-                      value={designForm[field]}
-                      onChange={(e) => setDesignForm({ ...designForm, [field]: e.target.value })}
-                      style={{ ...getInput(field), flex: 1, width: 'auto' }}
-                      onFocus={() => setFocusedInput(field)}
-                      onBlur={() => setFocusedInput(null)}
-                    />
-                  </div>
+            
+            <PalettePicker
+              value={designForm}
+              onPick={(colors) => setDesignForm({ ...designForm, ...colors })}
+              colors={C}
+            />
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 20 }}>
+              
+              {/* اللون الأساسي */}
+              <div>
+                <label style={{ ...labelStyle, display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <IoPricetag size={14} /> اللون الأساسي
+                </label>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <input
+                    type="color"
+                    value={designForm.primaryColor}
+                    onChange={(e) => setDesignForm({ ...designForm, primaryColor: e.target.value })}
+                    style={{ width: 60, height: 50, borderRadius: 10, cursor: 'pointer', background: designForm.primaryColor, border: `1px solid ${C.border}` }}
+                  />
+                  <input
+                    type="text"
+                    value={designForm.primaryColor}
+                    onChange={(e) => setDesignForm({ ...designForm, primaryColor: e.target.value })}
+                    style={{ flex: 1, ...inputStyle }}
+                    placeholder="#3B82F6"
+                  />
                 </div>
-              ))}
-              <div style={{ gridColumn: '1 / -1' }}>
-                <label style={labelStyle}>نوع الخط</label>
+                <p style={{ color: C.muted, fontSize: 11, marginTop: 6 }}>يستخدم للأزرار الرئيسية والعناوين البارزة</p>
+              </div>
+
+              {/* اللون الثانوي */}
+              <div>
+                <label style={{ ...labelStyle, display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <IoBrush size={14} /> اللون الثانوي
+                </label>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <input
+                    type="color"
+                    value={designForm.secondaryColor}
+                    onChange={(e) => setDesignForm({ ...designForm, secondaryColor: e.target.value })}
+                    style={{ width: 60, height: 50, borderRadius: 10, cursor: 'pointer', background: designForm.secondaryColor, border: `1px solid ${C.border}` }}
+                  />
+                  <input
+                    type="text"
+                    value={designForm.secondaryColor}
+                    onChange={(e) => setDesignForm({ ...designForm, secondaryColor: e.target.value })}
+                    style={{ flex: 1, ...inputStyle }}
+                    placeholder="#10B981"
+                  />
+                </div>
+                <p style={{ color: C.muted, fontSize: 11, marginTop: 6 }}>يستخدم للعناصر الثانوية والتفاصيل</p>
+              </div>
+
+              {/* لون الخلفية */}
+              <div>
+                <label style={{ ...labelStyle, display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <IoAlbums size={14} /> لون خلفية الصفحة
+                </label>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <input
+                    type="color"
+                    value={designForm.backgroundColor}
+                    onChange={(e) => setDesignForm({ ...designForm, backgroundColor: e.target.value })}
+                    style={{ width: 60, height: 50, borderRadius: 10, cursor: 'pointer', background: designForm.backgroundColor, border: `1px solid ${C.border}` }}
+                  />
+                  <input
+                    type="text"
+                    value={designForm.backgroundColor}
+                    onChange={(e) => setDesignForm({ ...designForm, backgroundColor: e.target.value })}
+                    style={{ flex: 1, ...inputStyle }}
+                    placeholder="#F4F7F4"
+                  />
+                </div>
+                <p style={{ color: C.muted, fontSize: 11, marginTop: 6 }}>لون خلفية الصفحة الرئيسية للمطعم</p>
+              </div>
+
+              {/* لون البطاقات */}
+              <div>
+                <label style={{ ...labelStyle, display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <IoAlbums size={14} /> لون البطاقات والقوائم
+                </label>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <input
+                    type="color"
+                    value={designForm.cardColor}
+                    onChange={(e) => setDesignForm({ ...designForm, cardColor: e.target.value })}
+                    style={{ width: 60, height: 50, borderRadius: 10, cursor: 'pointer', background: designForm.cardColor, border: `1px solid ${C.border}` }}
+                  />
+                  <input
+                    type="text"
+                    value={designForm.cardColor}
+                    onChange={(e) => setDesignForm({ ...designForm, cardColor: e.target.value })}
+                    style={{ flex: 1, ...inputStyle }}
+                    placeholder="#FFFFFF"
+                  />
+                </div>
+                <p style={{ color: C.muted, fontSize: 11, marginTop: 6 }}>لون خلفية البطاقات والقوائم الجانبية</p>
+              </div>
+
+              {/* لون الأسطح */}
+              <div>
+                <label style={{ ...labelStyle, display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <IoAlbums size={14} /> لون الأسطح والحقول
+                </label>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <input
+                    type="color"
+                    value={designForm.surfaceColor}
+                    onChange={(e) => setDesignForm({ ...designForm, surfaceColor: e.target.value })}
+                    style={{ width: 60, height: 50, borderRadius: 10, cursor: 'pointer', background: designForm.surfaceColor, border: `1px solid ${C.border}` }}
+                  />
+                  <input
+                    type="text"
+                    value={designForm.surfaceColor}
+                    onChange={(e) => setDesignForm({ ...designForm, surfaceColor: e.target.value })}
+                    style={{ flex: 1, ...inputStyle }}
+                    placeholder="#F1F5F2"
+                  />
+                </div>
+                <p style={{ color: C.muted, fontSize: 11, marginTop: 6 }}>لون خلفية الحقول والنماذج</p>
+              </div>
+
+              {/* لون النص الرئيسي */}
+              <div>
+                <label style={{ ...labelStyle, display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <IoText size={14} /> لون النص الرئيسي
+                </label>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <input
+                    type="color"
+                    value={designForm.textColor}
+                    onChange={(e) => setDesignForm({ ...designForm, textColor: e.target.value })}
+                    style={{ width: 60, height: 50, borderRadius: 10, cursor: 'pointer', background: designForm.textColor, border: `1px solid ${C.border}` }}
+                  />
+                  <input
+                    type="text"
+                    value={designForm.textColor}
+                    onChange={(e) => setDesignForm({ ...designForm, textColor: e.target.value })}
+                    style={{ flex: 1, ...inputStyle }}
+                    placeholder="#10231B"
+                  />
+                </div>
+                <p style={{ color: C.muted, fontSize: 11, marginTop: 6 }}>لون النصوص الرئيسية والعناوين</p>
+              </div>
+
+              {/* لون النص الثانوي */}
+              <div>
+                <label style={{ ...labelStyle, display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <IoText size={14} /> لون النص الثانوي
+                </label>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <input
+                    type="color"
+                    value={designForm.mutedColor}
+                    onChange={(e) => setDesignForm({ ...designForm, mutedColor: e.target.value })}
+                    style={{ width: 60, height: 50, borderRadius: 10, cursor: 'pointer', background: designForm.mutedColor, border: `1px solid ${C.border}` }}
+                  />
+                  <input
+                    type="text"
+                    value={designForm.mutedColor}
+                    onChange={(e) => setDesignForm({ ...designForm, mutedColor: e.target.value })}
+                    style={{ flex: 1, ...inputStyle }}
+                    placeholder="#5F736A"
+                  />
+                </div>
+                <p style={{ color: C.muted, fontSize: 11, marginTop: 6 }}>لون النصوص الثانوية والوصف</p>
+              </div>
+
+              {/* لون الأكسن */}
+              <div>
+                <label style={{ ...labelStyle, display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <IoBrush size={14} /> لون الأكسن
+                </label>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <input
+                    type="color"
+                    value={designForm.accentColor}
+                    onChange={(e) => setDesignForm({ ...designForm, accentColor: e.target.value })}
+                    style={{ width: 60, height: 50, borderRadius: 10, cursor: 'pointer', background: designForm.accentColor, border: `1px solid ${C.border}` }}
+                  />
+                  <input
+                    type="text"
+                    value={designForm.accentColor}
+                    onChange={(e) => setDesignForm({ ...designForm, accentColor: e.target.value })}
+                    style={{ flex: 1, ...inputStyle }}
+                    placeholder="#084835"
+                  />
+                </div>
+                <p style={{ color: C.muted, fontSize: 11, marginTop: 6 }}>لون الإشعارات والتنبيهات والعناصر البارزة</p>
+              </div>
+
+              {/* نوع الخط */}
+              <div>
+                <label style={{ ...labelStyle, display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <IoText size={14} /> نوع الخط
+                </label>
                 <select
                   value={designForm.fontFamily}
                   onChange={(e) => setDesignForm({ ...designForm, fontFamily: e.target.value })}
-                  style={{ ...getInput('font') }}
-                  onFocus={() => setFocusedInput('font')}
+                  style={getInput('fontFamily')}
+                  onFocus={() => setFocusedInput('fontFamily')}
                   onBlur={() => setFocusedInput(null)}
                 >
                   <option value="Cairo">Cairo</option>
                   <option value="Tajawal">Tajawal</option>
                   <option value="Almarai">Almarai</option>
+                  <option value="Noto Kufi Arabic">Noto Kufi Arabic</option>
                   <option value="Arial">Arial</option>
                   <option value="Roboto">Roboto</option>
                 </select>
@@ -619,23 +1048,74 @@ export const SettingsPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Preview */}
-          <div style={{ ...sectionCard, backgroundColor: designForm.backgroundColor, color: designForm.textColor, fontFamily: designForm.fontFamily }}>
-            <h3 style={{ fontWeight: 700, fontSize: 18, marginBottom: 8, color: designForm.primaryColor }}>معاينة التصميم</h3>
-            <p style={{ fontSize: 14, marginBottom: 12 }}>هذا نص تجريبي لإظهار شكل الخط والألوان التي اخترتها</p>
-            <button style={{ padding: '8px 16px', borderRadius: 8, border: 'none', color: '#fff', fontSize: 13, cursor: 'pointer', background: designForm.secondaryColor }}>
-              زر تجريبي
-            </button>
+          {/* معاينة التصميم */}
+          <div style={{ 
+            ...sectionCard, 
+            background: previewColors.bg, 
+            color: previewColors.text, 
+            fontFamily: designForm.fontFamily,
+            border: `1px solid ${tint(previewColors.accent, '40')}`
+          }}>
+            <h3 style={{ fontWeight: 700, fontSize: 18, marginBottom: 8, color: previewColors.primary }}>
+              معاينة التصميم
+            </h3>
+            <p style={{ fontSize: 14, color: previewColors.muted, marginBottom: 16 }}>
+              هذا نص تجريبي لإظهار شكل الخط والألوان التي اخترتها
+            </p>
+            
+            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
+              <button style={{ padding: '10px 20px', borderRadius: 10, border: 'none', background: previewColors.primary, color: previewColors.bg, cursor: 'pointer', fontWeight: 600 }}>
+                زر رئيسي
+              </button>
+              <button style={{ padding: '10px 20px', borderRadius: 10, border: `1px solid ${previewColors.secondary}`, background: 'transparent', color: previewColors.secondary, cursor: 'pointer' }}>
+                زر ثانوي
+              </button>
+              <button style={{ padding: '10px 20px', borderRadius: 10, border: 'none', background: previewColors.accent, color: previewColors.bg, cursor: 'pointer', fontWeight: 600 }}>
+                زر أكسن
+              </button>
+            </div>
+            
+            <div style={{ marginTop: 16, padding: 16, background: previewColors.card, borderRadius: 12, border: `1px solid ${previewColors.border || C.border}` }}>
+              <p style={{ color: previewColors.text, margin: 0 }}>🍕 هذا مثال لبطاقة بهذا اللون</p>
+              <p style={{ color: previewColors.muted, fontSize: 12, marginTop: 8 }}>نص ثانوي داخل البطاقة</p>
+            </div>
+
+            <div style={{ marginTop: 12, padding: 12, background: previewColors.surf, borderRadius: 10 }}>
+              <input
+                type="text"
+                placeholder="مثال لحقل إدخال"
+                style={{ width: '100%', padding: 10, borderRadius: 8, border: `1px solid ${tint(previewColors.accent, '40')}`, background: previewColors.bg, color: previewColors.text }}
+                readOnly
+              />
+            </div>
+          </div>
+
+          {/* الشكل بعد اللون: صاحب المطعم يضبط هويته أولاً ثم يرى كيف تُرسم */}
+          <div style={{ ...sectionCard, marginTop: 20 }}>
+            <h2 style={{ color: C.text, fontSize: 16, fontWeight: 700, marginBottom: 6 }}>
+              شكل الواجهة والقوالب
+            </h2>
+            <p style={{ color: C.muted, fontSize: 12.5, margin: '0 0 20px', lineHeight: 1.9 }}>
+              الألوان أعلاه تخصّ هويتك، وهذه تخصّ شكلها: القالب ونماذج البطاقات
+              والصفحات واستدارة كل عنصر. المعاينة أدناه بألوان مطعمك نفسها.
+            </p>
+            <StorefrontDesignPicker
+              value={designShape}
+              onChange={setDesignShape}
+              colors={designForm}
+              kind="restaurant"
+            />
           </div>
 
           <button style={saveBtn} onClick={handleSaveDesign}>
-            <IoSave size={16} /> حفظ التصميم
+            <IoSave size={16} /> حفظ التصميم والألوان
           </button>
         </div>
       )}
 
       {/* ==================== الصور ==================== */}
       {activeTab === 'images' && (
+        // ... (نفس الكود السابق للصور)
         <div>
           <div style={sectionCard}>
             <h2 style={{ color: C.text, fontSize: 16, fontWeight: 700, marginBottom: 20, display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -689,7 +1169,7 @@ export const SettingsPage: React.FC = () => {
             </div>
             {uploading && (
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 12, color: C.accent }}>
-                <div style={{ width: 16, height: 16, border: `2px solid ${C.accent}`, borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
+                <BusyDots />
                 <span style={{ fontSize: 13 }}>جاري رفع الصورة...</span>
               </div>
             )}
@@ -699,6 +1179,7 @@ export const SettingsPage: React.FC = () => {
 
       {/* ==================== أوقات العمل ==================== */}
       {activeTab === 'hours' && (
+        // ... (نفس الكود السابق لأوقات العمل)
         <div>
           <div style={sectionCard}>
             <h2 style={{ color: C.text, fontSize: 16, fontWeight: 700, marginBottom: 20, display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -713,7 +1194,6 @@ export const SettingsPage: React.FC = () => {
                   <div key={key} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, padding: '12px 16px', background: C.surf, borderRadius: 10, border: `1px solid ${C.border}` }}>
                     <span style={{ color: C.text, fontWeight: 600, width: 64, fontSize: 14 }}>{name}</span>
 
-                    {/* Toggle */}
                     <button
                       onClick={() => handleDayChange(key, 'closed', isOpen)}
                       style={{
@@ -736,7 +1216,7 @@ export const SettingsPage: React.FC = () => {
                         width: 18,
                         height: 18,
                         borderRadius: '50%',
-                        background: '#fff',
+                        background: 'rgb(var(--c-card))',
                         transition: 'all 0.2s',
                       }} />
                     </button>
@@ -772,8 +1252,9 @@ export const SettingsPage: React.FC = () => {
 
       {/* ==================== التوصيل ==================== */}
       {activeTab === 'delivery' && (
+        // ... (نفس الكود السابق للتوصيل)
         <div>
-          <div style={{ ...sectionCard, background: `rgba(200,226,53,0.07)`, border: `1px solid rgba(200,226,53,0.25)`, marginBottom: 16 }}>
+          <div style={{ ...sectionCard, background: `rgba(var(--c-accent), 0.07)`, border: `1px solid rgba(var(--c-accent), 0.25)`, marginBottom: 16 }}>
             <p style={{ color: C.text, fontSize: 13, display: 'flex', alignItems: 'flex-start', gap: 8 }}>
               <IoWarning style={{ color: C.accent, flexShrink: 0, marginTop: 1 }} />
               قم بتعيين أسعار التوصيل حسب المسافة. سيتم حساب سعر التوصيل تلقائياً بناءً على موقع العميل.
@@ -786,35 +1267,35 @@ export const SettingsPage: React.FC = () => {
               إعدادات خدمة التوصيل
             </h2>
 
-            {/* Enable Delivery Toggle */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20, padding: '12px 16px', background: C.surf, borderRadius: 10, border: `1px solid ${C.border}` }}>
               <button
                 onClick={() => setDeliverySettings({ ...deliverySettings, enableDelivery: !deliverySettings.enableDelivery })}
                 style={{
-                  width: 48,
-                  height: 26,
-                  borderRadius: 13,
-                  border: 'none',
-                  cursor: 'pointer',
+                  width: 48, height: 26, borderRadius: 13, border: 'none', cursor: 'pointer',
                   background: deliverySettings.enableDelivery ? C.accent : 'rgba(255,255,255,0.15)',
-                  position: 'relative',
-                  transition: 'background 0.2s',
-                  flexShrink: 0,
+                  position: 'relative', transition: 'background 0.2s', flexShrink: 0,
                 }}
               >
                 <span style={{
-                  position: 'absolute',
-                  top: 3,
+                  position: 'absolute', top: 3,
                   right: deliverySettings.enableDelivery ? 3 : undefined,
                   left: deliverySettings.enableDelivery ? undefined : 3,
-                  width: 20,
-                  height: 20,
-                  borderRadius: '50%',
-                  background: '#fff',
-                  transition: 'all 0.2s',
+                  width: 20, height: 20, borderRadius: '50%', background: 'rgb(var(--c-card))', transition: 'all 0.2s',
                 }} />
               </button>
               <span style={{ color: C.text, fontWeight: 600, fontSize: 14 }}>تفعيل خدمة التوصيل</span>
+            </div>
+
+            <div style={{ marginBottom: 20, padding: '14px 16px', background: C.surf, borderRadius: 10, border: `1px solid ${C.border}` }}>
+              <p style={{ color: C.text, fontWeight: 600, fontSize: 14, marginBottom: 10 }}>جهة تنفيذ التوصيل</p>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, color: C.text, fontSize: 13, marginBottom: 8 }}>
+                <input type="radio" name="restaurant-delivery-provider" checked={deliverySettings.deliveryProvider !== 'platform'} onChange={() => setDeliverySettings({ ...deliverySettings, deliveryProvider: 'business' })} />
+                سائقو المطعم، ثم التحويل تلقائياً للمنصة عند عدم توفرهم
+              </label>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, color: C.text, fontSize: 13 }}>
+                <input type="radio" name="restaurant-delivery-provider" checked={deliverySettings.deliveryProvider === 'platform'} onChange={() => setDeliverySettings({ ...deliverySettings, deliveryProvider: 'platform' })} />
+                توصيل المنصة لكل الطلبات
+              </label>
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16 }}>
@@ -827,11 +1308,8 @@ export const SettingsPage: React.FC = () => {
                   value={deliverySettings.baseFee}
                   onChange={(e) => setDeliverySettings({ ...deliverySettings, baseFee: Number(e.target.value) })}
                   style={getInput('baseFee')}
-                  onFocus={() => setFocusedInput('baseFee')}
-                  onBlur={() => setFocusedInput(null)}
                   min={0} step={0.5}
                 />
-                <p style={{ color: C.muted, fontSize: 11, marginTop: 4 }}>السعر الثابت للطلب (دون احتساب المسافة)</p>
               </div>
               <div>
                 <label style={{ ...labelStyle, display: 'flex', alignItems: 'center', gap: 4 }}>
@@ -842,11 +1320,8 @@ export const SettingsPage: React.FC = () => {
                   value={deliverySettings.feePerKm}
                   onChange={(e) => setDeliverySettings({ ...deliverySettings, feePerKm: Number(e.target.value) })}
                   style={getInput('feePerKm')}
-                  onFocus={() => setFocusedInput('feePerKm')}
-                  onBlur={() => setFocusedInput(null)}
                   min={0} step={0.5}
                 />
-                <p style={{ color: C.muted, fontSize: 11, marginTop: 4 }}>السعر لكل كيلومتر إضافي بعد المسافة الأساسية</p>
               </div>
               <div>
                 <label style={labelStyle}>الحد الأدنى للمسافة (كم)</label>
@@ -855,11 +1330,8 @@ export const SettingsPage: React.FC = () => {
                   value={deliverySettings.minDistance}
                   onChange={(e) => setDeliverySettings({ ...deliverySettings, minDistance: Number(e.target.value) })}
                   style={getInput('minDist')}
-                  onFocus={() => setFocusedInput('minDist')}
-                  onBlur={() => setFocusedInput(null)}
                   min={0} step={0.5}
                 />
-                <p style={{ color: C.muted, fontSize: 11, marginTop: 4 }}>المسافة التي يتم احتساب السعر الأساسي خلالها</p>
               </div>
               <div>
                 <label style={labelStyle}>أقصى مسافة للتوصيل (كم)</label>
@@ -868,11 +1340,8 @@ export const SettingsPage: React.FC = () => {
                   value={deliverySettings.maxDistance}
                   onChange={(e) => setDeliverySettings({ ...deliverySettings, maxDistance: Number(e.target.value) })}
                   style={getInput('maxDist')}
-                  onFocus={() => setFocusedInput('maxDist')}
-                  onBlur={() => setFocusedInput(null)}
                   min={0} step={0.5}
                 />
-                <p style={{ color: C.muted, fontSize: 11, marginTop: 4 }}>أقصى مسافة يمكن التوصيل إليها</p>
               </div>
               <div>
                 <label style={labelStyle}>توصيل مجاني للطلبات فوق (ل.س)</label>
@@ -881,11 +1350,8 @@ export const SettingsPage: React.FC = () => {
                   value={deliverySettings.freeDeliveryAbove}
                   onChange={(e) => setDeliverySettings({ ...deliverySettings, freeDeliveryAbove: Number(e.target.value) })}
                   style={getInput('freeDel')}
-                  onFocus={() => setFocusedInput('freeDel')}
-                  onBlur={() => setFocusedInput(null)}
                   min={0}
                 />
-                <p style={{ color: C.muted, fontSize: 11, marginTop: 4 }}>إذا كان الطلب أكبر من هذا المبلغ، يصبح التوصيل مجانياً</p>
               </div>
               <div>
                 <label style={{ ...labelStyle, display: 'flex', alignItems: 'center', gap: 4 }}>
@@ -896,16 +1362,12 @@ export const SettingsPage: React.FC = () => {
                   value={deliverySettings.estimatedTime}
                   onChange={(e) => setDeliverySettings({ ...deliverySettings, estimatedTime: Number(e.target.value) })}
                   style={getInput('estTime')}
-                  onFocus={() => setFocusedInput('estTime')}
-                  onBlur={() => setFocusedInput(null)}
                   min={15} step={5}
                 />
-                <p style={{ color: C.muted, fontSize: 11, marginTop: 4 }}>الوقت المتوقع لإيصال الطلب</p>
               </div>
             </div>
           </div>
 
-          {/* Example calculation */}
           <div style={{ ...sectionCard, background: C.surfL }}>
             <h3 style={{ color: C.text, fontSize: 15, fontWeight: 700, marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
               <IoCalculator size={16} style={{ color: C.accent }} />
@@ -931,129 +1393,243 @@ export const SettingsPage: React.FC = () => {
       )}
 
       {/* ==================== SEO والدومين ==================== */}
+      {activeTab === 'payment' && (
+        <>
+        <ShamCashSettingsTab
+          value={paymentSettings}
+          onSave={handleSavePayment}
+          saving={savingPayment}
+          colors={C}
+        />
+        {/* واتساب بعد الطلب، المعاينة، هدايا المغتربين — يحفظ نفسه بنفسه */}
+        <CheckoutOptionsSettings colors={C} />
+        <LoyaltySettings colors={C} />
+        </>
+      )}
+
       {activeTab === 'seo' && (
         <div>
-          <div style={sectionCard}>
-            <h2 style={{ color: C.text, fontSize: 16, fontWeight: 700, marginBottom: 20, display: 'flex', alignItems: 'center', gap: 8 }}>
-              <IoGlobe style={{ color: C.accent }} />
-              إعدادات SEO والدومين
-            </h2>
+          {/* إعدادات البحث لهذا المطعم وحده — كان التبويب يرسل «metaTitle» و
+              «metaDescription» إلى حقلين لا وجود لهما، فيُحفظ ولا يتغيّر شيء */}
+          <SeoSettingsPanel
+            value={(restaurant as any)?.seoSettings}
+            business={{
+              type: 'restaurant',
+              id: restaurant?.id,
+              name: restaurant?.name || '',
+              description: restaurant?.description,
+              logo: restaurant?.logo,
+              coverImage: restaurant?.coverImage,
+              url: publicStorefrontUrl(restaurant)
+            }}
+            onSave={handleSaveSeo}
+            saving={savingSeo}
+            canEdit={true}
+            colors={C}
+          />
+          <TrackingSettingsPanel
+            value={(restaurant as any)?.trackingSettings}
+            onSave={handleSaveTracking}
+            saving={savingTracking}
+            canEdit={true}
+            entitled={permissions.canViewAnalytics || isSuperAdmin}
+            colors={C}
+          />
+          {/* الظهور في «سوق شام ستورز» — من باب الوصول إلى الزبائن كمحرّكات البحث */}
+          <SouqListingPanel canEdit={true} colors={C} />
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-              <div>
-                <label style={labelStyle}>عنوان الصفحة (Meta Title)</label>
-                <input
-                  type="text"
-                  value={seoForm.metaTitle}
-                  onChange={(e) => setSeoForm({ ...seoForm, metaTitle: e.target.value })}
-                  style={getInput('metaTitle')}
-                  onFocus={() => setFocusedInput('metaTitle')}
-                  onBlur={() => setFocusedInput(null)}
-                  maxLength={60}
-                />
-                <p style={{ color: C.muted, fontSize: 11, marginTop: 4 }}>{seoForm.metaTitle.length}/60 حرف</p>
-              </div>
-
-              <div>
-                <label style={labelStyle}>وصف الصفحة (Meta Description)</label>
-                <textarea
-                  value={seoForm.metaDescription}
-                  onChange={(e) => setSeoForm({ ...seoForm, metaDescription: e.target.value })}
-                  style={{ ...getInput('metaDesc'), minHeight: 80, resize: 'vertical' }}
-                  onFocus={() => setFocusedInput('metaDesc')}
-                  onBlur={() => setFocusedInput(null)}
-                  rows={3}
-                  maxLength={160}
-                />
-                <p style={{ color: C.muted, fontSize: 11, marginTop: 4 }}>{seoForm.metaDescription.length}/160 حرف</p>
-              </div>
-
-              <div>
-                <label style={labelStyle}>الدومين الفرعي</label>
-                <div style={{ display: 'flex', alignItems: 'stretch' }}>
-                  <input
-                    type="text"
-                    value={seoForm.subdomain}
-                    onChange={(e) => setSeoForm({ ...seoForm, subdomain: e.target.value })}
-                    style={{ ...getInput('subdomain'), borderRadius: '10px 0 0 10px', flex: 1 }}
-                    onFocus={() => setFocusedInput('subdomain')}
-                    onBlur={() => setFocusedInput(null)}
-                    placeholder="my-restaurant"
-                    disabled={!permissions.checkPermission('customDomain') && !isSuperAdmin}
-                  />
-                  <span style={{ background: C.surfL, border: `1px solid ${C.border}`, borderRight: 'none', padding: '0 12px', display: 'flex', alignItems: 'center', color: C.muted, fontSize: 13, borderRadius: '0 10px 10px 0' }}>
-                    .yourdomain.com
-                  </span>
-                </div>
-                <p style={{ color: C.muted, fontSize: 11, marginTop: 4 }}>
-                  سيكون رابط مطعمك: {seoForm.subdomain || 'my-restaurant'}.yourdomain.com
-                </p>
-                {!permissions.checkPermission('customDomain') && !isSuperAdmin && (
-                  <div style={{ marginTop: 8, background: 'rgba(255,200,0,0.08)', border: '1px solid rgba(255,200,0,0.2)', borderRadius: 10, padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <IoLockClosed style={{ color: '#FFD700' }} />
-                    <span style={{ color: '#FFD700', fontSize: 13 }}>الدومين الخاص متاح فقط في الخطة الاحترافية</span>
-                  </div>
-                )}
-              </div>
-
-              <div>
-                <label style={{ ...labelStyle, display: 'flex', alignItems: 'center', gap: 4 }}>
-                  <IoLink size={13} /> الدومين المخصص
-                </label>
-                {permissions.checkPermission('customDomain') || isSuperAdmin ? (
-                  <input
-                    type="text"
-                    value={seoForm.customDomain}
-                    onChange={(e) => setSeoForm({ ...seoForm, customDomain: e.target.value })}
-                    style={getInput('customDomain')}
-                    onFocus={() => setFocusedInput('customDomain')}
-                    onBlur={() => setFocusedInput(null)}
-                    placeholder="www.my-restaurant.com"
-                  />
-                ) : (
-                  <div style={{ background: C.surf, padding: 16, borderRadius: 10, border: `1px solid ${C.border}` }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: C.muted, marginBottom: 12 }}>
-                      <IoLockClosed />
-                      <span style={{ fontSize: 13 }}>هذه الميزة متاحة فقط في الخطة الاحترافية</span>
-                    </div>
-                    <button
-                      onClick={() => window.location.href = '/plans'}
-                      style={{ ...saveBtn, padding: '8px 16px', fontSize: 13 }}
-                    >
-                      ترقية الخطة
-                    </button>
-                  </div>
-                )}
-                <p style={{ color: C.muted, fontSize: 11, marginTop: 4 }}>
-                  {permissions.checkPermission('customDomain') || isSuperAdmin
-                    ? 'أدخل الدومين الخاص بك (مثال: www.my-restaurant.com)'
-                    : 'قم بترقية خطتك لاستخدام دومين خاص'}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Search Preview */}
-          <div style={sectionCard}>
-            <h3 style={{ color: C.text, fontSize: 15, fontWeight: 700, marginBottom: 12 }}>معاينة في محركات البحث</h3>
-            <div style={{ background: '#fff', padding: 16, borderRadius: 10 }}>
-              <div style={{ color: '#1a0dab', fontSize: 18, fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {seoForm.metaTitle || restaurant?.name || 'اسم المطعم'}
-              </div>
-              <div style={{ color: '#006621', fontSize: 13 }}>
-                {seoForm.customDomain || `${seoForm.subdomain || restaurant?.slug}.yourdomain.com`}
-              </div>
-              <div style={{ color: '#545454', fontSize: 13, marginTop: 4, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-                {seoForm.metaDescription || restaurant?.description || 'وصف المطعم'}
-              </div>
-            </div>
-          </div>
-
-          <button style={saveBtn} onClick={handleSaveSeo}>
-            <IoSave size={16} /> حفظ إعدادات SEO والدومين
-          </button>
+          {/* إدارة الروابط والنطاق المخصص — تتحقق فعلياً من DNS */}
+          <DomainManager
+            hasCustomDomainFeature={permissions.checkPermission('customDomain') || isSuperAdmin}
+            canEdit={true}
+            onChanged={() => window.location.reload()}
+          />
         </div>
       )}
+
+
+      {activeTab === 'branches' && (
+  <div>
+    {/* معلومات الفرع الحالي */}
+    <div style={sectionCard}>
+      <h2 style={{ color: C.text, fontSize: 16, fontWeight: 700, marginBottom: 20, display: 'flex', alignItems: 'center', gap: 8 }}>
+        <IoRestaurant style={{ color: C.accent }} /> الفرع الحالي (الرئيسي)
+      </h2>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
+        <div style={{ background: C.surf, border: `1px solid ${C.border}`, borderRadius: 12, padding: 14 }}>
+          <div style={{ color: C.muted, fontSize: 12 }}>اسم الفرع</div>
+          <div style={{ color: C.text, fontWeight: 700, marginTop: 6 }}>{restaurant?.name || '-'}</div>
+          <div style={{ color: C.muted, fontSize: 12, marginTop: 4 }}>{restaurant?.branchLabel || restaurant?.subdomain || restaurant?.slug || '-'}</div>
+        </div>
+        <div style={{ background: C.surf, border: `1px solid ${C.border}`, borderRadius: 12, padding: 14 }}>
+          <div style={{ color: C.muted, fontSize: 12 }}>الفروع المرتبطة</div>
+          <div style={{ color: C.text, fontWeight: 700, marginTop: 6 }}>{linkedBranches.length}</div>
+        </div>
+      </div>
+    </div>
+
+    {/* قائمة الفروع المرتبطة */}
+    <div style={sectionCard}>
+      <h2 style={{ color: C.text, fontSize: 16, fontWeight: 700, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
+        <IoGitBranch style={{ color: C.accent }} /> الفروع المرتبطة بحسابك
+      </h2>
+      <p style={{ color: C.muted, fontSize: 13, marginBottom: 16 }}>يمكنك إنشاء فروع إضافية لنفس المطعم.</p>
+
+      {linkedBranches.length > 0 ? (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 16 }}>
+          {linkedBranches.map((branch: any) => (
+            <div key={branch.id} style={{ background: C.surf, border: `1px solid ${branch.isActive ? C.accent : C.border}`, borderRadius: 16, padding: 16 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                <div>
+                  <h3 style={{ color: C.text, fontSize: 16, fontWeight: 700 }}>{branch.name}</h3>
+                  <code style={{ color: C.accent, fontSize: 12, display: 'block', marginTop: 4 }}>{branch.linkLabel}</code>
+                </div>
+                <span style={{ padding: '2px 8px', borderRadius: 20, fontSize: 10, fontWeight: 600, background: branch.isActive ? tint(C.accent, '20') : tint(C.red, '20'), color: branch.isActive ? C.accent : C.red }}>
+                  {branch.isActive ? '✅ نشط' : '⛔ غير نشط'}
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div style={{ textAlign: 'center', padding: '32px', background: C.surf, borderRadius: 16 }}>
+          <p style={{ color: C.muted }}>لا توجد فروع إضافية. يمكنك إنشاء فرع جديد أدناه.</p>
+        </div>
+      )}
+    </div>
+
+    {/* إنشاء فرع جديد */}
+    <div style={sectionCard}>
+      <h2 style={{ color: C.text, fontSize: 16, fontWeight: 700, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
+        <IoAdd style={{ color: C.accent }} /> إضافة فرع جديد
+      </h2>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16, marginBottom: 16 }}>
+        <div>
+          <label style={labelStyle}>اسم الفرع *</label>
+          <input type="text" value={branchForm.name} onChange={(e) => setBranchForm({ ...branchForm, name: e.target.value })} style={inputStyle} placeholder="مثال: فرع الرياض" />
+        </div>
+        <div>
+          <label style={labelStyle}>البريد الإلكتروني *</label>
+          <input type="email" value={branchForm.email} onChange={(e) => setBranchForm({ ...branchForm, email: e.target.value })} style={inputStyle} placeholder="branch@example.com" />
+        </div>
+        <div>
+          <label style={labelStyle}>رقم الهاتف</label>
+          <input type="tel" value={branchForm.phone} onChange={(e) => setBranchForm({ ...branchForm, phone: e.target.value })} style={inputStyle} placeholder="05XXXXXXXX" />
+        </div>
+      </div>
+
+      <div style={{ background: tint(C.accent, '10'), borderRadius: 12, padding: 12, marginBottom: 16 }}>
+        <p style={{ color: C.muted, fontSize: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
+          <IoWarning size={16} style={{ color: C.accent }} />
+          سيتم إنشاء حساب دخول لهذا الفرع باستخدام البريد الإلكتروني وكلمة المرور. سيتم إنشاء كلمة مرور عشوائية وسيتم إرسالها إلى البريد الإلكتروني.
+        </p>
+      </div>
+
+      <button
+        onClick={handleCreateBranch}
+        disabled={creatingBranch}
+        style={{ ...saveBtn, width: '100%', justifyContent: 'center', opacity: creatingBranch ? 0.7 : 1, cursor: creatingBranch ? 'not-allowed' : 'pointer' }}
+      >
+        {creatingBranch ? <><BusyDots /> جاري إنشاء الفرع...</> : <><IoAdd size={18} /> إنشاء فرع جديد</>}
+      </button>
+    </div>
+
+    {/* إعدادات عرض جميع أطباق الفروع */}
+    <div style={sectionCard}>
+      <h2 style={{ color: C.text, fontSize: 16, fontWeight: 700, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
+        <IoGlobe style={{ color: C.accent }} /> عرض أطباق جميع الفروع
+      </h2>
+      <p style={{ color: C.muted, fontSize: 13, marginBottom: 16 }}>
+        عند تفعيل هذا الخيار، سيتم عرض أطباق جميع فروعك في الصفحة الرئيسية للمطعم (الفرع الرئيسي).
+      </p>
+
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 }}>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 12, cursor: 'pointer' }}>
+          <span style={{ color: C.text }}>تفعيل عرض جميع الأطباق</span>
+          <div style={{ position: 'relative' }}>
+            <input
+              type="checkbox"
+              checked={restaurant?.showAllBranchesMenuItems || false}
+              onChange={async (e) => {
+                try {
+                  await api.patch(`/restaurants/branches/show-all-menu-items`, { showAllBranchesMenuItems: e.target.checked });
+                  await refresh();
+                  toast.success(e.target.checked ? 'تم تفعيل عرض أطباق جميع الفروع' : 'تم تعطيل عرض أطباق جميع الفروع');
+                } catch (error) {
+                  toast.error('فشل تحديث الإعداد');
+                }
+              }}
+              style={{ width: 44, height: 22, appearance: 'none', background: restaurant?.showAllBranchesMenuItems ? C.accent : C.muted, borderRadius: 22, cursor: 'pointer', transition: '0.2s' }}
+            />
+            <span style={{ position: 'absolute', top: 2, right: restaurant?.showAllBranchesMenuItems ? 24 : 2, width: 18, height: 18, background: 'rgb(var(--c-card))', borderRadius: '50%', transition: '0.2s' }} />
+          </div>
+        </label>
+      </div>
+    </div>
+  </div>
+)}
+
+      <div style={sectionCard}>
+        <h2 style={{ color: C.text, fontSize: 16, fontWeight: 700, marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
+          <IoGitBranch style={{ color: C.accent }} />
+          الفروع المرتبطة
+        </h2>
+        <p style={{ color: C.muted, fontSize: 13, marginBottom: 16 }}>
+          هنا ترى الفروع المرتبطة بنفس الحساب، ويمكنك إضافة فرع جديد إذا كانت الخطة تسمح بذلك.
+        </p>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12, marginBottom: 16 }}>
+          <div style={{ background: C.surf, border: `1px solid ${C.border}`, borderRadius: 12, padding: 14 }}>
+            <div style={{ color: C.muted, fontSize: 12 }}>الفرع الحالي</div>
+            <div style={{ color: C.text, fontWeight: 700, marginTop: 6 }}>{restaurant?.name || '-'}</div>
+            <div style={{ color: C.muted, fontSize: 12, marginTop: 4 }}>{restaurant?.branchLabel || restaurant?.subdomain || restaurant?.slug || '-'}</div>
+          </div>
+          <div style={{ background: C.surf, border: `1px solid ${C.border}`, borderRadius: 12, padding: 14 }}>
+            <div style={{ color: C.muted, fontSize: 12 }}>الفروع المرتبطة</div>
+            <div style={{ color: C.text, fontWeight: 700, marginTop: 6 }}>{linkedBranches.length}</div>
+            <div style={{ color: C.muted, fontSize: 12, marginTop: 4 }}>فروع إضافية تحت نفس المالك</div>
+          </div>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12, marginBottom: 16 }}>
+          {linkedBranches.length > 0 ? linkedBranches.map((branch) => (
+            <div key={branch.id} style={{ background: C.surf, border: `1px solid ${C.border}`, borderRadius: 12, padding: 14 }}>
+              <div style={{ color: C.text, fontWeight: 700 }}>{branch.name}</div>
+              <div style={{ color: C.muted, fontSize: 12, marginTop: 4 }}>{branch.linkLabel}</div>
+              <div style={{ color: branch.isActive ? C.accent : C.red, fontSize: 12, marginTop: 8 }}>{branch.isActive ? 'نشط' : 'غير نشط'}</div>
+            </div>
+          )) : (
+            <div style={{ color: C.muted, fontSize: 13 }}>لا توجد فروع إضافية مرتبطة حتى الآن.</div>
+          )}
+        </div>
+
+        <div style={{ background: C.surf, border: `1px solid ${C.border}`, borderRadius: 12, padding: 16 }}>
+          <h3 style={{ color: C.text, fontSize: 14, fontWeight: 700, marginBottom: 12 }}>إضافة فرع جديد</h3>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12 }}>
+            <div>
+              <label style={labelStyle}>اسم الفرع</label>
+              <input value={branchForm.name} onChange={(e) => setBranchForm({ ...branchForm, name: e.target.value })} style={getInput('branchName')} />
+            </div>
+            <div>
+              <label style={labelStyle}>البريد الإلكتروني</label>
+              <input value={branchForm.email} onChange={(e) => setBranchForm({ ...branchForm, email: e.target.value })} style={getInput('branchEmail')} />
+            </div>
+            <div>
+              <label style={labelStyle}>الهاتف</label>
+              <input value={branchForm.phone} onChange={(e) => setBranchForm({ ...branchForm, phone: e.target.value })} style={getInput('branchPhone')} />
+            </div>
+          </div>
+          <button
+            onClick={handleCreateBranch}
+            disabled={creatingBranch}
+            style={{ ...saveBtn, marginTop: 14, opacity: creatingBranch ? 0.7 : 1, cursor: creatingBranch ? 'wait' : 'pointer' }}
+          >
+            <IoAdd size={16} /> {creatingBranch ? 'جاري الإنشاء...' : 'إنشاء فرع جديد'}
+          </button>
+        </div>
+      </div>
+
     </div>
   );
 };

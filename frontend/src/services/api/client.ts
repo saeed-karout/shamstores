@@ -4,14 +4,28 @@ import axios, { AxiosInstance, InternalAxiosRequestConfig, AxiosError } from 'ax
 import toast from 'react-hot-toast';
 import { getCurrentSubdomain, isMainDomain } from '../../utils/subdomain';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+// نفس منطق services/api.ts: نفس الأصل في الإنتاج، خادم محلي في التطوير
+const resolveApiUrl = (): string => {
+  const configured = import.meta.env.VITE_API_URL as string | undefined;
+  if (configured && configured.trim()) return configured.trim().replace(/\/+$/, '');
+
+  if (typeof window !== 'undefined') {
+    const host = window.location.hostname;
+    const isLocal = host === 'localhost' || host === '127.0.0.1' || host.endsWith('.localhost');
+    if (isLocal) return 'http://localhost:5000/api';
+  }
+
+  return '/api';
+};
+
+const API_URL = resolveApiUrl();
 
 export const getApiBaseUrl = (): string => API_URL;
 export { getCurrentSubdomain, isMainDomain };
 
 // تكوين المسارات العامة والخاصة
 const PUBLIC_PATHS = ['/auth/login', '/auth/register', '/auth/register-store', '/auth/user/register'];
-const PUBLIC_PREFIXES = ['/menu/public', '/menu/share', '/tables/', '/orders/track', '/delivery/login', '/public'];
+const PUBLIC_PREFIXES = ['/menu/public', '/menu/share', '/tables/', '/orders/track', '/delivery/login', '/public', '/advertisements/public'];
 const PROTECTED_PATHS = ['/orders/my-orders', '/orders/stats', '/orders/today', '/store/orders', '/store/inventory', '/store/products'];
 const SILENT_ERROR_PATHS = ['/plans/current/me', '/restaurants/profile', '/store/profile', '/orders/stats', '/menu/items', '/store/inventory/stats'];
 
@@ -25,8 +39,12 @@ const isSilentPath = (url: string = ''): boolean => SILENT_ERROR_PATHS.some(path
 
 class ApiClient {
   private api: AxiosInstance;
-  private isRefreshing = false;
-  private failedQueue: Array<{ resolve: (value: unknown) => void; reject: (reason?: unknown) => void }> = [];
+  // ⚠️ أُزيل `isRefreshing` و`failedQueue`: لم يكن ثمة refresh token في
+  // المنصّة أصلاً (المصادقة برمز واحد في `localStorage` وبلا مسار تجديد)،
+  // فكان الطابور لا يُفرَّغ أبداً، وفيه `reject: () => resolve(originalRequest)`
+  // — دالة اسمها `reject` تنفّذ `resolve`، فلا الطلب يُرفض ولا يُعاد.
+  // والنتيجة أن مسار المصادقة في هذا العميل كان يسلك سلوكاً مختلفاً عن
+  // `services/api.ts`. الصواب ما يفعله ذاك: امسح الجلسة وحوّل، وانتهِ.
 
   constructor() {
     console.log('🌐 API Base URL:', API_URL);
@@ -84,10 +102,12 @@ class ApiClient {
           return this.handleUnauthorizedError(originalRequest, error);
         }
 
+        // المعرّف = النصّ: طلباتٌ متوازية تفشل للسبب نفسه كانت تكدّس
+        // الرسالة ذاتها ثلاث مرّات فوق بعضها
         if (error.response?.data?.error && error.response.status !== 401 && error.response.status !== 404) {
-          toast.error(error.response.data.error);
+          toast.error(error.response.data.error, { id: String((error.response.data as any).error) });
         } else if (!this.isSilentError(error)) {
-          toast.error('حدث خطأ في الاتصال بالخادم');
+          toast.error('حدث خطأ في الاتصال بالخادم', { id: 'network-error' });
         }
         
         return Promise.reject(error);
@@ -97,7 +117,7 @@ class ApiClient {
 
   private handleForbiddenError(error: AxiosError): void {
     const errorMessage = error.response?.data?.error || 'لا تملك صلاحية الوصول';
-    toast.error(errorMessage);
+    toast.error(errorMessage, { id: errorMessage });
     
     if (error.config?.url?.includes('/store/') && !localStorage.getItem('user')?.includes('storeId')) {
       window.location.href = '/dashboard';
@@ -108,18 +128,13 @@ class ApiClient {
   }
 
   private handleUnauthorizedError(originalRequest: any, error: AxiosError): Promise<never> {
-    if (this.isRefreshing) {
-      return new Promise((resolve, reject) => {
-        this.failedQueue.push({ resolve, reject: () => resolve(originalRequest) });
-      }).then(() => this.api(originalRequest));
-    }
-
     originalRequest._retry = true;
-    this.isRefreshing = true;
 
+    // لا تجديد: الرمز واحد ومنتهٍ، فالمسار الوحيد الصحيح هو إنهاء الجلسة
+    // والتحويل إلى شاشة الدخول المناسبة للدور. راجع `services/api.ts` — هما
+    // الآن متطابقان في السلوك بعد أن كانا يفترقان.
     this.clearAuthAndRedirect();
-    this.isRefreshing = false;
-    
+
     return Promise.reject(error);
   }
 
@@ -161,7 +176,8 @@ class ApiClient {
     return error.response?.status === 401 || error.response?.status === 404 || isPublicPage;
   }
 
-  // دوال HTTP الأساسية
+  // ==================== دوال HTTP الأساسية ====================
+  
   async get<T>(url: string, params?: any): Promise<T> {
     const response = await this.api.get<T>(url, { params });
     return response.data;
@@ -187,15 +203,109 @@ class ApiClient {
     return response.data;
   }
 
-  async upload<T>(url: string, file: File, type: string = 'general'): Promise<T> {
+  // ==================== دوال رفع الصور ====================
+  
+  /**
+   * رفع صورة واحدة
+   */
+  async uploadImage(file: File, type: string = 'general', id?: string, subType?: string): Promise<{ imageUrl: string; imageId: string }> {
     const formData = new FormData();
     formData.append('image', file);
     formData.append('type', type);
+    if (id) formData.append('id', id);
+    if (subType) formData.append('subType', subType);
     
-    const response = await this.api.post<T>(url, formData, {
+    const response = await this.api.post('/upload', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     });
-    return response.data;
+    
+    return response.data?.data || response.data;
+  }
+
+  /**
+   * رفع عدة صور
+   */
+  async uploadMultipleImages(files: File[], type: string = 'general', id?: string, subType?: string): Promise<{ images: Array<{ url: string; id: string }> }> {
+    const formData = new FormData();
+    files.forEach(file => {
+      formData.append('images', file);
+    });
+    formData.append('type', type);
+    if (id) formData.append('id', id);
+    if (subType) formData.append('subType', subType);
+    
+    const response = await this.api.post('/upload/multiple', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    
+    return response.data?.data || response.data;
+  }
+
+  /**
+   * حذف صورة
+   */
+  async deleteImage(imageUrl: string, imageId?: string): Promise<void> {
+    await this.api.delete('/upload', { data: { imageUrl, imageId } });
+  }
+
+  /**
+   * طلب رابط رفع موقّع للفيديو (الخطوة 1 من الرفع المباشر إلى R2)
+   */
+  async createVideoUploadUrl(params: {
+    fileName: string;
+    contentType: string;
+    size: number;
+    type?: string;
+    id?: string;
+    subType?: string;
+  }): Promise<{ uploadUrl: string; key: string; publicUrl: string; expiresIn: number }> {
+    const response = await this.api.post('/upload/video/presign', params);
+    return response.data?.data || response.data;
+  }
+
+  /**
+   * تأكيد رفع الفيديو وتسجيله (الخطوة 3 من الرفع المباشر)
+   */
+  async completeVideoUpload(params: {
+    key: string;
+    type?: string;
+    id?: string;
+    subType?: string;
+    originalName?: string;
+  }): Promise<{ videoUrl: string; key: string }> {
+    const response = await this.api.post('/upload/video/complete', params);
+    return response.data?.data || response.data;
+  }
+
+  /**
+   * رفع فيديو عبر السيرفر — مسار احتياطي للمقاطع الصغيرة فقط
+   */
+  async uploadVideoViaServer(
+    file: File,
+    type: string = 'misc',
+    id?: string,
+    subType: string = 'video'
+  ): Promise<{ videoUrl: string; key: string }> {
+    const formData = new FormData();
+    formData.append('video', file);
+    formData.append('type', type);
+    if (id) formData.append('id', id);
+    formData.append('subType', subType);
+
+    const response = await this.api.post('/upload/video', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 0
+    });
+
+    return response.data?.data || response.data;
+  }
+
+  /**
+   * جلب صور النشاط التجاري
+   */
+  async getBusinessImages(): Promise<any[]> {
+    const response = await this.api.get('/upload/business-images');
+    return response.data?.data || response.data || [];
   }
 
   getInstance(): AxiosInstance {

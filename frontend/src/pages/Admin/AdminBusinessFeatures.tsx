@@ -13,12 +13,12 @@ import {
 } from 'react-icons/io5';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
-import { ar } from 'date-fns/locale';
+import { ar } from '@/utils/arLocale';
 
 const C = {
-  bg: '#082E24', card: '#112E23', surf: '#0F3D31', accent: '#C8E235',
-  text: '#E8F5E9', muted: '#9DC4AC', border: 'rgba(200,226,53,0.15)',
-  red: '#FF6B6B', blue: '#60A5FA', purple: '#A78BFA',
+  bg: 'rgb(var(--c-bg))', card: 'rgb(var(--c-card))', surf: 'rgb(var(--c-surf))', accent: 'rgb(var(--c-accent))',
+  text: 'rgb(var(--c-text))', muted: 'rgb(var(--c-muted))', border: 'rgba(var(--c-accent), 0.15)',
+  red: 'rgb(var(--c-red))', blue: 'rgb(var(--c-blue))', purple: 'rgb(var(--c-purple))',
 };
 
 interface Feature {
@@ -112,7 +112,7 @@ const AdminBusinessFeatures: React.FC = () => {
     if (feature.isEnabled) {
       return (
         <span style={{
-          padding: '2px 10px', background: 'rgba(200,226,53,0.12)', color: C.accent,
+          padding: '2px 10px', background: 'rgba(var(--c-accent), 0.12)', color: C.accent,
           borderRadius: 999, fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 4
         }}>
           <IoCheckmark size={12} />
@@ -122,7 +122,7 @@ const AdminBusinessFeatures: React.FC = () => {
     }
     return (
       <span style={{
-        padding: '2px 10px', background: 'rgba(255,107,107,0.12)', color: C.red,
+        padding: '2px 10px', background: 'rgba(var(--c-red), 0.12)', color: C.red,
         borderRadius: 999, fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 4
       }}>
         <IoClose size={12} />
@@ -131,7 +131,7 @@ const AdminBusinessFeatures: React.FC = () => {
     );
   };
 
-  if (loading) return <Loader fullScreen />;
+  if (loading) return <Loader fullScreen variant="form" />;
 
   const filteredFeatures = getFilteredFeatures();
   const enabledCount = features.filter(f => f.isEnabled).length;
@@ -170,7 +170,7 @@ const AdminBusinessFeatures: React.FC = () => {
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <div style={{
             width: 48, height: 48, borderRadius: 12,
-            background: type === 'restaurant' ? 'rgba(96,165,250,0.12)' : 'rgba(200,226,53,0.12)',
+            background: type === 'restaurant' ? 'rgba(var(--c-blue), 0.12)' : 'rgba(var(--c-accent), 0.12)',
             display: 'flex', alignItems: 'center', justifyContent: 'center'
           }}>
             {type === 'restaurant'
@@ -187,7 +187,7 @@ const AdminBusinessFeatures: React.FC = () => {
       </div>
 
       {/* Stats */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 16, marginBottom: 24 }}>
+      <div className="ss-kpis" style={{ marginBottom: 24 }}>
         <div style={{ background: C.card, border: '1px solid ' + C.border, borderRadius: 16, padding: 16 }}>
           <p style={{ color: C.muted, fontSize: 13, margin: 0 }}>إجمالي الميزات</p>
           <p style={{ color: C.purple, fontSize: 26, fontWeight: 700, margin: '4px 0 0' }}>{features.length}</p>
@@ -253,7 +253,7 @@ const AdminBusinessFeatures: React.FC = () => {
                 {filteredFeatures.map((feature) => (
                   <tr
                     key={feature.code}
-                    onMouseEnter={e => (e.currentTarget.style.background = 'rgba(200,226,53,0.04)')}
+                    onMouseEnter={e => (e.currentTarget.style.background = 'rgba(var(--c-accent), 0.04)')}
                     onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
                     style={{ borderBottom: '1px solid ' + C.border }}
                   >
@@ -277,7 +277,7 @@ const AdminBusinessFeatures: React.FC = () => {
                     </td>
                     <td style={{ padding: '12px 16px' }}>
                       {feature.price > 0 ? (
-                        <span style={{ color: C.accent, fontWeight: 700 }}>{feature.price} ر.س</span>
+                        <span style={{ color: C.accent, fontWeight: 700 }}>⁦${feature.price}⁩</span>
                       ) : (
                         <span style={{ color: C.accent }}>مجانية</span>
                       )}
@@ -343,8 +343,8 @@ const AdminBusinessFeatures: React.FC = () => {
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div style={{
-            background: 'rgba(200,226,53,0.06)',
-            border: '1px solid rgba(200,226,53,0.2)',
+            background: 'rgba(var(--c-accent), 0.06)',
+            border: '1px solid rgba(var(--c-accent), 0.2)',
             borderRadius: 10, padding: 16
           }}>
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
@@ -354,7 +354,7 @@ const AdminBusinessFeatures: React.FC = () => {
                   الميزة: <span style={{ fontWeight: 700 }}>{selectedFeature?.name}</span>
                 </p>
                 <p style={{ color: C.muted, fontSize: 13, marginTop: 4, marginBottom: 0 }}>
-                  السعر: <span style={{ fontWeight: 700 }}>{selectedFeature?.price} ر.س</span>
+                  السعر: <span style={{ fontWeight: 700 }}>⁦${selectedFeature?.price}⁩</span>
                   {selectedFeature?.isOneTime ? ' (دفعة واحدة)' : ' / شهرياً'}
                 </p>
               </div>

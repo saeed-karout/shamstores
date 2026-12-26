@@ -1,71 +1,77 @@
-// components/auth/ProtectedRoute.tsx
-
+// frontend/src/components/auth/ProtectedRoute.tsx
 import React from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import Loader from '../common/Loader';
+import { staffCanVisit, staffHome } from '../../utils/staffAccess';
+
+type Role = 'super_admin' | 'owner' | 'staff' | 'user' | 'delivery_driver';
 
 interface ProtectedRouteProps {
-  allowedRoles?: Array<'super_admin' | 'owner' | 'staff' | 'user' | 'delivery_driver'>;
+  allowedRoles?: Role[];
   redirectTo?: string;
 }
 
-const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ 
-  allowedRoles, 
-  redirectTo = '/user/login' 
-}) => {
+/** بيتُ كلّ دور — حيث يُعاد من دخل مكاناً ليس له. */
+export const homeForRole = (user?: { role?: string } | null): string => {
+  switch (user?.role) {
+    case 'super_admin':
+      return '/admin';
+    case 'owner':
+      return '/dashboard';
+    case 'staff':
+      return staffHome(user as any);
+    case 'delivery_driver':
+      return '/driver/dashboard';
+    default:
+      return '/';
+  }
+};
+
+/**
+ * حارس مسارات اللوحة.
+ *
+ * **لا استثناء «مسار عام» هنا.** كان الحارس يعامل كلّ مسارٍ ذي مقطعٍ أوّل —
+ * `/menu` و`/orders` و`/settings` و`/store/*` و`/finance` وحتى `/profile` —
+ * كأنه صفحةٌ عامّة فيمرّره بلا فحص دور ولا صلاحية، إلا ما بدأ بـ `/dashboard`
+ * أو `/admin` ونحوها. المسارات العامّة معرَّفةٌ خارج هذا الحارس في `App.tsx`،
+ * فكلّ ما يبلغه محميٌّ بلا استثناء.
+ */
+const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ allowedRoles, redirectTo = '/login' }) => {
   const { user, loading, initialized, isAuthenticated } = useAuth();
   const location = useLocation();
 
-  console.log('🔍 ProtectedRoute - Path:', location.pathname);
-  console.log('🔍 ProtectedRoute - User:', user);
-  console.log('🔍 ProtectedRoute - isAuthenticated:', isAuthenticated);
-  console.log('🔍 ProtectedRoute - loading:', loading);
-  console.log('🔍 ProtectedRoute - initialized:', initialized);
-
-  // التحقق من أن المسار الحالي هو صفحة عامة
-  const isPublicPath = location.pathname.match(/^\/[^/]+(\/|$)/) && 
-                      !location.pathname.startsWith('/user/') &&
-                      !location.pathname.startsWith('/dashboard') &&
-                      !location.pathname.startsWith('/admin') &&
-                      !location.pathname.startsWith('/driver/') &&
-                      !location.pathname.startsWith('/login') &&
-                      !location.pathname.startsWith('/register');
-
-  if (isPublicPath) {
-    console.log('🔍 Public path, allowing access');
-    return <Outlet />;
-  }
-
   if (loading || !initialized) {
-    console.log('🔍 Loading...');
-    return <Loader fullScreen />;
+    return <Loader fullScreen variant="dashboard" />;
   }
 
   if (!user || !isAuthenticated) {
-    console.log('🔍 Not authenticated, redirecting to:', redirectTo);
-    localStorage.setItem('redirectAfterLogin', location.pathname);
+    localStorage.setItem('redirectAfterLogin', location.pathname + location.search);
     return <Navigate to={redirectTo} replace />;
   }
 
-  // التحقق من الصلاحيات
-  if (allowedRoles && allowedRoles.length > 0 && !allowedRoles.includes(user.role)) {
-    console.log('🔍 Role not allowed:', user.role, 'Allowed:', allowedRoles);
-    
-    // إعادة التوجيه حسب الدور
-    if (user.role === 'super_admin') {
-      return <Navigate to="/admin" replace />;
+  // الحساب التجاري الجديد يبدأ من إعدادات نشاطه: لا نسمح بتصفح لوحة
+  // التحكم قبل تعريف البيانات الأساسية والرابط الذي سيشاركه مع الزبائن.
+  if (user.role === 'owner') {
+    const setupIncomplete = user.restaurant?.setupCompleted === false || user.store?.setupCompleted === false;
+    const setupPath = user.restaurantId ? '/settings' : user.storeId ? '/store/settings' : null;
+    if (setupIncomplete && setupPath && location.pathname !== setupPath) {
+      return <Navigate to={setupPath} replace />;
     }
-    if (user.role === 'owner') {
-      return <Navigate to="/dashboard" replace />;
-    }
-    if (user.role === 'delivery_driver') {
-      return <Navigate to="/driver/dashboard" replace />;
-    }
-    return <Navigate to="/" replace />;
   }
 
-  console.log('🔍 Access granted');
+  const home = homeForRole(user);
+
+  if (allowedRoles && allowedRoles.length > 0 && !allowedRoles.includes(user.role as Role)) {
+    // لا نُعيده إلى المكان نفسه — تلك حلقةٌ لا تنتهي
+    return <Navigate to={home === location.pathname ? '/' : home} replace />;
+  }
+
+  // الموظّف — للنشاط أو للمنصّة — يصل إلى شاشاته وحدها، بحسب ما مُنح.
+  if (user.role === 'staff' && !staffCanVisit(user, location.pathname)) {
+    return <Navigate to={home === location.pathname ? '/profile' : home} replace />;
+  }
+
   return <Outlet />;
 };
 

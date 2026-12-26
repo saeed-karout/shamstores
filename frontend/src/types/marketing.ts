@@ -1,11 +1,13 @@
 // frontend/src/types/marketing.ts
 
 export type MarketingBusinessType = 'restaurant' | 'store';
-export type MarketingSectionType = 'announcement' | 'banner' | 'offer';
+export type MarketingSectionType = 'announcement' | 'banner' | 'offer' | 'popup';
 
 // تحديد أنواع الأقسام حسب الصلاحيات
 export const ADMIN_ONLY_SECTIONS: MarketingSectionType[] = ['announcement'];
-export const BUSINESS_SECTIONS: MarketingSectionType[] = ['banner', 'offer'];
+export const BUSINESS_SECTIONS: MarketingSectionType[] = ['banner', 'offer', 'popup'];
+
+export type PopupShowEvery = 'visit' | 'day' | 'once';
 
 export interface MarketingSection {
   id: string;
@@ -22,6 +24,11 @@ export interface MarketingSection {
   sortOrder: number;
   startAt: string | null;
   endAt: string | null;
+  couponCode?: string | null;
+  ctaLabel?: string | null;
+  ctaLabelEn?: string | null;
+  showEvery?: PopupShowEvery | null;
+  delaySeconds?: number | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -43,6 +50,11 @@ export interface CreateMarketingSectionPayload {
   sortOrder?: number;
   startAt?: string | null;
   endAt?: string | null;
+  couponCode?: string | null;
+  ctaLabel?: string | null;
+  ctaLabelEn?: string | null;
+  showEvery?: PopupShowEvery;
+  delaySeconds?: number;
 }
 
 export interface UpdateMarketingSectionPayload extends Partial<CreateMarketingSectionPayload> {}

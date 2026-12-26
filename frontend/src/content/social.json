@@ -1,0 +1,8 @@
+{
+  "profiles": [
+    { "id": "facebook", "name": "فيسبوك", "href": "https://www.facebook.com/Shamstores" },
+    { "id": "instagram", "name": "إنستغرام", "href": "https://www.instagram.com/shamstores.sy" },
+    { "id": "threads", "name": "ثريدز", "href": "https://www.threads.com/@shamstores.sy" }
+  ],
+  "whatsapp": { "phone": "+963957608833", "href": "https://wa.me/963957608833" }
+}

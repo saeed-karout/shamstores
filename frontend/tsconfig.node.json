@@ -4,7 +4,16 @@
       "skipLibCheck": true,
       "module": "ESNext",
       "moduleResolution": "bundler",
-      "allowSyntheticDefaultImports": true
+      "allowSyntheticDefaultImports": true,
+      "allowJs": true,
+      "checkJs": false
     },
-    "include": ["vite.config.ts"]
+    // ⚠️ كانت تشير إلى `vite.config.ts` **غير الموجود** — وإعداد vite في هذا
+    // المشروع ملف JavaScript (`vite.config.js`). فمشروع الأنواع هذا كان بلا
+    // مدخلات إطلاقاً، و`tsc -b` يفشل عندها بـ:
+    //     error TS18003: No inputs were found in config file …
+    // ولم يظهر الخطأ لأن سكربت `typecheck` في الجذر يستعمل `tsc --noEmit`،
+    // ومراجع المشاريع لا تُبنى في هذا النمط. و`allowJs` أُضيفت أعلاه لأن
+    // إدخال ملف JS إلى مشروع TypeScript يتطلّبها.
+    "include": ["vite.config.js"]
   }

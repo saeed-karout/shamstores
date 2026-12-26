@@ -1,20 +1,30 @@
 // pages/Store/StoreDriversPage.tsx
+//
+// إدارة سائقي النشاط — للمتجر **والمطعم** معاً (`/drivers` و`/store/drivers`).
+// المسارات كلّها `/delivery/drivers*`: الخادم يستنتج النشاط من الرمز ويحصر
+// كلّ عملية في سائقيه. كانت التفعيل والحذف يذهبان إلى `/admin/drivers/*`
+// وهي للسوبر أدمن وحده، فيفشلان دائماً للتاجر؛ وكانت صفحة المطعم نسخةً من
+// لوحة السائق نفسه (قبول طلبات وإرسال موقع) لا إدارةً للسائقين.
 
 import React, { useEffect, useState, useCallback } from 'react';
 import {
   IoCar, IoAdd, IoTrash, IoPencil, IoSearch, IoRefresh,
   IoCheckmarkCircle, IoCloseCircle, IoCall, IoMail,
-  IoClose, IoSave, IoEye, IoEyeOff
+  IoClose, IoSave, IoEye, IoEyeOff, IoLocation
 } from 'react-icons/io5';
 import api from '../../services/api';
 import toast from 'react-hot-toast';
 import Loader from '../../components/common/Loader';
 import { motion } from 'framer-motion';
+import { useLiveDrivers } from '@/hooks/useLiveDrivers';
+import LiveDriversPanel from '@/components/drivers/LiveDriversPanel';
+import ConnectionBadge from '@/components/drivers/ConnectionBadge';
+import { connectionNote } from '@/components/drivers/connection';
 
 const C = {
-  bg: '#082E24', card: '#112E23', surf: '#0F3D31', accent: '#C8E235',
-  text: '#E8F5E9', muted: '#9DC4AC', border: 'rgba(200,226,53,0.15)',
-  red: '#FF6B6B', blue: '#60A5FA', purple: '#A78BFA',
+  bg: 'rgb(var(--c-bg))', card: 'rgb(var(--c-card))', surf: 'rgb(var(--c-surf))', accent: 'rgb(var(--c-accent))',
+  text: 'rgb(var(--c-text))', muted: 'rgb(var(--c-muted))', border: 'rgba(var(--c-accent), 0.15)',
+  red: 'rgb(var(--c-red))', blue: 'rgb(var(--c-blue))', purple: 'rgb(var(--c-purple))',
 };
 
 interface Driver {
@@ -44,11 +54,16 @@ const StoreDriversPage: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const live = useLiveDrivers();
+  const [trackedId, setTrackedId] = useState<string | null>(null);
 
   const fetchDrivers = useCallback(async () => {
     try {
-      const res = await api.get('/store/drivers');
-      setDrivers(res?.data || res?.drivers || []);
+      const res = await api.get('/delivery/drivers');
+      // `api.get` يفكّ التغليف أصلاً ويعيد المصفوفة. وقراءة `res.data` منها
+      // تعطي `undefined` دائماً، فتسقط إلى `[]` — الصفحة كانت فارغة مهما
+      // كان عدد السائقين، لا لعلّة في الخادم بل لفكّ تغليفٍ مرّتين.
+      setDrivers(Array.isArray(res) ? res : ((res as any)?.data ?? (res as any)?.drivers ?? []));
     } catch (error) {
       console.error('Error fetching drivers:', error);
       toast.error('فشل تحميل السائقين');
@@ -69,7 +84,7 @@ const StoreDriversPage: React.FC = () => {
     }
     setSaving(true);
     try {
-      await api.post('/store/drivers', form);
+      await api.post('/delivery/drivers', form);
       toast.success('تم إضافة السائق بنجاح');
       setShowModal(false);
       setForm(emptyForm);
@@ -83,7 +98,8 @@ const StoreDriversPage: React.FC = () => {
 
   const toggleStatus = async (driver: Driver) => {
     try {
-      await api.patch(`/admin/drivers/${driver.id}/toggle`);
+      await api.patch(`/delivery/drivers/${driver.id}/status`, { isActive: !driver.isActive });
+      void live.refresh();
       toast.success(driver.isActive ? 'تم تعطيل السائق' : 'تم تفعيل السائق');
       await fetchDrivers();
     } catch (error) {
@@ -95,9 +111,10 @@ const StoreDriversPage: React.FC = () => {
     if (!window.confirm('هل أنت متأكد من حذف هذا السائق؟')) return;
     setDeletingId(id);
     try {
-      await api.delete(`/admin/drivers/${id}`);
+      await api.delete(`/delivery/drivers/${id}`);
       toast.success('تم حذف السائق');
       setDrivers(prev => prev.filter(d => d.id !== id));
+      void live.refresh();
     } catch (error) {
       toast.error('فشل حذف السائق');
     } finally {
@@ -136,7 +153,8 @@ const StoreDriversPage: React.FC = () => {
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
           <button
-            onClick={fetchDrivers}
+            aria-label="تحديث قائمة السائقين"
+            onClick={() => { void fetchDrivers(); void live.refresh(); }}
             style={{ padding: 8, background: C.surf, border: '1px solid ' + C.border, borderRadius: 12, cursor: 'pointer', color: C.muted }}
           >
             <IoRefresh />
@@ -151,8 +169,10 @@ const StoreDriversPage: React.FC = () => {
         </div>
       </div>
 
+      <LiveDriversPanel live={live} selectedId={trackedId} onSelect={setTrackedId} />
+
       {/* Stats */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16, marginBottom: 24 }}>
+      <div className="ss-kpis is-three" style={{ marginBottom: 24 }}>
         <div style={{ background: C.card, border: '1px solid ' + C.border, borderRadius: 16, padding: 16, textAlign: 'center' }}>
           <p style={{ color: C.muted, fontSize: 13, marginBottom: 4 }}>إجمالي السائقين</p>
           <p style={{ color: C.blue, fontSize: 24, fontWeight: 700 }}>{drivers.length}</p>
@@ -200,7 +220,7 @@ const StoreDriversPage: React.FC = () => {
             >
               <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 12 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                  <div style={{ width: 48, height: 48, background: 'rgba(200,226,53,0.1)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <div style={{ width: 48, height: 48, background: 'rgba(var(--c-accent), 0.1)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                     <IoCar style={{ color: C.accent, fontSize: 20 }} />
                   </div>
                   <div>
@@ -208,12 +228,15 @@ const StoreDriversPage: React.FC = () => {
                     <span style={{
                       display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 10px', borderRadius: 20, fontSize: 12,
                       ...(driver.isActive
-                        ? { background: 'rgba(200,226,53,0.12)', color: C.accent }
-                        : { background: 'rgba(255,107,107,0.12)', color: C.red })
+                        ? { background: 'rgba(var(--c-accent), 0.12)', color: C.accent }
+                        : { background: 'rgba(var(--c-red), 0.12)', color: C.red })
                     }}>
                       {driver.isActive ? <IoCheckmarkCircle /> : <IoCloseCircle />}
                       {driver.isActive ? 'نشط' : 'غير نشط'}
                     </span>
+                    {live.byId.get(driver.id) && (
+                      <span style={{ marginInlineStart: 6 }}><ConnectionBadge state={live.byId.get(driver.id)!.state} /></span>
+                    )}
                   </div>
                 </div>
               </div>
@@ -221,24 +244,38 @@ const StoreDriversPage: React.FC = () => {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 13, color: C.muted, marginBottom: 16 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <IoMail style={{ color: C.blue, flexShrink: 0 }} />
-                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} dir="ltr">{driver.email}</span>
+                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} dir="ltr"><bdi>{driver.email}</bdi></span>
                 </div>
                 {driver.phone && (
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     <IoCall style={{ color: C.accent, flexShrink: 0 }} />
-                    <span dir="ltr">{driver.phone}</span>
+                    <span dir="ltr"><bdi>{driver.phone}</bdi></span>
+                  </div>
+                )}
+                {live.byId.get(driver.id) && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <IoLocation style={{ color: C.purple, flexShrink: 0 }} />
+                    <span>{connectionNote(live.byId.get(driver.id)!, live.now)}</span>
                   </div>
                 )}
               </div>
 
               <div style={{ display: 'flex', gap: 8, paddingTop: 12, borderTop: '1px solid ' + C.border }}>
+                {live.byId.has(driver.id) && (
+                  <button
+                    onClick={() => setTrackedId(driver.id)}
+                    style={{ flex: 1, padding: '8px 0', borderRadius: 12, fontSize: 13, fontWeight: 600, cursor: 'pointer', border: 'none', fontFamily: 'Cairo, sans-serif', background: 'rgba(var(--c-blue), 0.1)', color: C.blue }}
+                  >
+                    تتبّع
+                  </button>
+                )}
                 <button
                   onClick={() => toggleStatus(driver)}
                   style={{
                     flex: 1, padding: '8px 0', borderRadius: 12, fontSize: 13, fontWeight: 600, cursor: 'pointer', border: 'none', fontFamily: 'Cairo, sans-serif',
                     ...(driver.isActive
-                      ? { background: 'rgba(255,107,107,0.1)', color: C.red }
-                      : { background: 'rgba(200,226,53,0.1)', color: C.accent })
+                      ? { background: 'rgba(var(--c-red), 0.1)', color: C.red }
+                      : { background: 'rgba(var(--c-accent), 0.1)', color: C.accent })
                   }}
                 >
                   {driver.isActive ? 'تعطيل' : 'تفعيل'}
@@ -246,7 +283,7 @@ const StoreDriversPage: React.FC = () => {
                 <button
                   disabled={deletingId === driver.id}
                   onClick={() => deleteDriver(driver.id)}
-                  style={{ padding: '8px 12px', background: 'rgba(255,107,107,0.1)', color: C.red, border: 'none', borderRadius: 12, cursor: 'pointer', opacity: deletingId === driver.id ? 0.6 : 1 }}
+                  style={{ padding: '8px 12px', background: 'rgba(var(--c-red), 0.1)', color: C.red, border: 'none', borderRadius: 12, cursor: 'pointer', opacity: deletingId === driver.id ? 0.6 : 1 }}
                 >
                   <IoTrash />
                 </button>

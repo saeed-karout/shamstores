@@ -185,20 +185,24 @@ class SettingsService {
       // إعدادات الدفع
       enable_cash_on_delivery: true,
       enable_online_payment: false,
-      default_currency: 'SAR',
-      currency_symbol: 'ر.س',
+      // ⚠️ كان «SAR» و«ر.س» — عملة سعودية في منصّة سورية، وهي القيمة التي
+      // ترتدّ إليها الواجهة عند فشل جلب الإعدادات، فيرى التاجر الريال.
+      default_currency: 'SYP',
+      currency_symbol: 'ل.س',
       
       // إعدادات التوصيل
-      default_delivery_fee: 5,
-      free_delivery_threshold: 100,
+      default_delivery_fee: 0,
+      free_delivery_threshold: 0,
       estimated_delivery_time: 45,
       
       // إعدادات التواصل
-      contact_email: 'support@digitalmenu.com',
-      contact_phone: '+966 123456789',
-      support_whatsapp: '+966 123456789',
-      address: 'الرياض، المملكة العربية السعودية',
-      address_en: 'Riyadh, Saudi Arabia',
+      // ⚠️ كانت سعودية (`digitalmenu.com`، `+966…`، «الرياض») — وهي القيم
+      // التي ترتدّ إليها الواجهة عند فشل جلب الإعدادات.
+      contact_email: 'support@shamstores.com',
+      contact_phone: '+963 000 000 000',
+      support_whatsapp: '+963 000 000 000',
+      address: 'دمشق، سوريا',
+      address_en: 'Damascus, Syria',
       
       // إعدادات اجتماعية
       facebook_url: '',
@@ -224,7 +228,7 @@ class SettingsService {
       
       // إعدادات التطبيق
       default_language: 'ar',
-      default_timezone: 'Asia/Riyadh',
+      default_timezone: 'Asia/Damascus',
       date_format: 'YYYY-MM-DD',
       time_format: 'HH:mm',
       
@@ -496,14 +500,14 @@ site_description_en: 'Digital menu platform for restaurants and stores',
    * الحصول على العملة الافتراضية
    */
   async getDefaultCurrency(): Promise<string> {
-    return await this.getString('default_currency', 'SAR');
+    return await this.getString('default_currency', 'SYP');
   }
 
   /**
    * الحصول على رمز العملة
    */
   async getCurrencySymbol(): Promise<string> {
-    return await this.getString('currency_symbol', 'ر.س');
+    return await this.getString('currency_symbol', 'ل.س');
   }
 
   /**
@@ -538,7 +542,7 @@ site_description_en: 'Digital menu platform for restaurants and stores',
    * الحصول على المنطقة الزمنية الافتراضية
    */
   async getDefaultTimezone(): Promise<string> {
-    return await this.getString('default_timezone', 'Asia/Riyadh');
+    return await this.getString('default_timezone', 'Asia/Damascus');
   }
 
   /**

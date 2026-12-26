@@ -1,6 +1,6 @@
 // pages/Store/StoreDeliveryDashboard.tsx
 
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   IoLocation, IoCheckmarkCircle, IoTime, IoCar,
   IoPerson, IoCall, IoRefresh, IoClose, IoWallet,
@@ -8,23 +8,27 @@ import {
   IoCash, IoCard, IoCalendar
 } from 'react-icons/io5';
 import api from '../../services/api';
+import { useSocket } from '../../hooks/useSocket';
+import { useOrdersRefresh } from '@/hooks/useOrdersRefresh';
 import toast from 'react-hot-toast';
-import { format } from 'date-fns';
-import { arSA } from 'date-fns/locale';
+import { format, isToday } from 'date-fns';
+import { ar } from '@/utils/arLocale';
 import { motion } from 'framer-motion';
+import { formatPrice } from '@/utils/currency';
 
 const C = {
-  bg: '#082E24', card: '#112E23', surf: '#0F3D31', accent: '#C8E235',
-  text: '#E8F5E9', muted: '#9DC4AC', border: 'rgba(200,226,53,0.15)',
-  red: '#FF6B6B', blue: '#60A5FA', purple: '#A78BFA', orange: '#FB923C',
+  bg: 'rgb(var(--c-bg))', card: 'rgb(var(--c-card))', surf: 'rgb(var(--c-surf))', accent: 'rgb(var(--c-accent))',
+  text: 'rgb(var(--c-text))', muted: 'rgb(var(--c-muted))', border: 'rgba(var(--c-accent), 0.15)',
+  red: 'rgb(var(--c-red))', blue: 'rgb(var(--c-blue))', purple: 'rgb(var(--c-purple))', orange: 'rgb(var(--c-orange))',
 };
 
 interface Driver {
   id: string;
-  name: string;
-  email: string;
-  phone: string;
   isActive: boolean;
+  isOnline: boolean;
+  connection?: { state: 'online' | 'lost' | 'offline' };
+  /** بيانات الحساب متداخلة هكذا في ردّ `/store/drivers` */
+  user: { name: string; email?: string; phone?: string };
 }
 
 interface OrderItem {
@@ -40,14 +44,15 @@ interface DeliveryOrder {
   customerName: string;
   customerPhone: string;
   deliveryAddress?: string;
-  status: 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
+  status: 'pending' | 'preparing' | 'ready' | 'delivering' | 'delivered' | 'served' | 'cancelled';
+  orderType: string;
   total: number;
   deliveryFee?: number;
   notes?: string;
   createdAt: string;
   paymentMethod: 'cash' | 'card' | 'online';
   isPaid: boolean;
-  assignedDriver?: Driver;
+  assignedDriverId?: string | null;
   orderItems: OrderItem[];
 }
 
@@ -59,18 +64,31 @@ interface Stats {
   todaySales: number;
 }
 
+// الحالات كما في الخادم (`OrderStatus`). كانت هنا `processing` و`shipped` ولا
+// وجود لهما فيه: فلا يظهر طلبٌ بعد «قيد الانتظار»، ويُرفض كل تحديث.
 const statusConfig: Record<string, { label: string; color: string; bg: string }> = {
-  pending: { label: 'قيد الانتظار', color: '#FBBF24', bg: 'rgba(251,191,36,0.12)' },
-  processing: { label: 'قيد المعالجة', color: '#60A5FA', bg: 'rgba(96,165,250,0.12)' },
-  shipped: { label: 'تم الشحن', color: '#A78BFA', bg: 'rgba(167,139,250,0.12)' },
-  delivered: { label: 'تم التوصيل', color: '#C8E235', bg: 'rgba(200,226,53,0.12)' },
-  cancelled: { label: 'ملغي', color: '#FF6B6B', bg: 'rgba(255,107,107,0.12)' },
+  pending: { label: 'قيد الانتظار', color: 'rgb(var(--c-yellow))', bg: 'rgba(var(--c-yellow), 0.12)' },
+  preparing: { label: 'قيد التجهيز', color: 'rgb(var(--c-blue))', bg: 'rgba(var(--c-blue), 0.12)' },
+  ready: { label: 'جاهز للتوصيل', color: 'rgb(var(--c-accent))', bg: 'rgba(var(--c-accent), 0.12)' },
+  delivering: { label: 'في الطريق', color: 'rgb(var(--c-purple))', bg: 'rgba(var(--c-purple), 0.12)' },
+  delivered: { label: 'تم التوصيل', color: 'rgb(var(--c-accent))', bg: 'rgba(var(--c-accent), 0.12)' },
 };
 
+const ACTIVE_STATUSES = ['pending', 'preparing', 'ready', 'delivering'];
+
 const nextStatus: Record<string, string> = {
-  pending: 'processing',
-  processing: 'shipped',
-  shipped: 'delivered',
+  pending: 'preparing',
+  preparing: 'ready',
+  ready: 'delivering',
+  delivering: 'delivered',
+};
+
+const errorText = (error: any, fallback: string): string => error?.response?.data?.error || fallback;
+
+/** طلب اليوم بساعته، والأقدم بتاريخه — طلبٌ عمره أسبوع لا يُقرأ كأنه وصل الآن */
+const orderTime = (createdAt: string): string => {
+  const date = new Date(createdAt);
+  return format(date, isToday(date) ? 'HH:mm' : 'dd/MM HH:mm', { locale: ar });
 };
 
 const StoreDeliveryDashboard: React.FC = () => {
@@ -78,38 +96,38 @@ const StoreDeliveryDashboard: React.FC = () => {
   const [drivers, setDrivers] = useState<Driver[]>([]);
   const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState(true);
-  const [selectedOrder, setSelectedOrder] = useState<DeliveryOrder | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [updatingStatus, setUpdatingStatus] = useState<string | null>(null);
   const [assigningDriver, setAssigningDriver] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+
+  // من القائمة لا نسخةً عنها: كل تحديثٍ يصل النافذة المفتوحة، وتُغلق بنفسها متى سُلّم الطلب
+  const selectedOrder = orders.find((o) => o.id === selectedId) || null;
+  const driverOf = (order: DeliveryOrder) => drivers.find((d) => d.id === order.assignedDriverId);
 
   const fetchData = useCallback(async () => {
     try {
+      // `api.get` يفكّ الغلاف: ما يعود هو القائمة نفسها لا `{ data }`
       const [ordersRes, driversRes, statsRes] = await Promise.allSettled([
-        api.get('/store/orders?limit=100'),
-        api.get('/store/drivers'),
-        api.get('/store/orders/stats'),
+        api.get<DeliveryOrder[]>('/store/orders?limit=100'),
+        api.get<Driver[]>('/store/drivers'),
+        api.get<Stats>('/store/orders/stats'),
       ]);
 
       if (ordersRes.status === 'fulfilled') {
-        const raw = ordersRes.value;
-        const list = raw?.data || raw?.orders || [];
-        const deliveryOrders = list.filter((o: DeliveryOrder) =>
-          ['pending', 'processing', 'shipped'].includes(o.status)
-        );
-        setOrders(deliveryOrders);
+        const list = Array.isArray(ordersRes.value) ? ordersRes.value : [];
+        setOrders(list.filter((o) => o.orderType === 'delivery' && ACTIVE_STATUSES.includes(o.status)));
       }
+      // لا تُعرض «لا توجد طلبات» حين فشل الجلب — التاجر يظنّ أن لا عمل لديه
+      setLoadFailed(ordersRes.status === 'rejected');
 
       if (driversRes.status === 'fulfilled') {
-        const raw = driversRes.value;
-        setDrivers(raw?.data || raw?.drivers || []);
+        setDrivers(Array.isArray(driversRes.value) ? driversRes.value : []);
       }
 
-      if (statsRes.status === 'fulfilled') {
-        const raw = statsRes.value;
-        setStats(raw?.data || null);
-      }
+      if (statsRes.status === 'fulfilled') setStats(statsRes.value || null);
     } catch (error) {
       console.error('Error fetching delivery data:', error);
     } finally {
@@ -117,11 +135,11 @@ const StoreDeliveryDashboard: React.FC = () => {
     }
   }, []);
 
-  useEffect(() => {
-    fetchData();
-    const interval = setInterval(fetchData, 30000);
-    return () => clearInterval(interval);
-  }, [fetchData]);
+  const { socket } = useSocket({
+    token: localStorage.getItem('token'),
+    onOrderUpdated: () => { void fetchData(); }
+  });
+  useOrdersRefresh(fetchData, socket);
 
   const updateOrderStatus = async (orderId: string, newStatus: string) => {
     setUpdatingStatus(orderId);
@@ -129,11 +147,9 @@ const StoreDeliveryDashboard: React.FC = () => {
       await api.patch(`/store/orders/${orderId}/status`, { status: newStatus });
       toast.success('تم تحديث حالة الطلب');
       await fetchData();
-      if (selectedOrder?.id === orderId) {
-        setSelectedOrder(prev => prev ? { ...prev, status: newStatus as DeliveryOrder['status'] } : null);
-      }
     } catch (error) {
-      toast.error('فشل تحديث حالة الطلب');
+      const message = errorText(error, 'فشل تحديث حالة الطلب');
+      toast.error(message, { id: message });
     } finally {
       setUpdatingStatus(null);
     }
@@ -142,11 +158,12 @@ const StoreDeliveryDashboard: React.FC = () => {
   const assignDriver = async (orderId: string, driverId: string) => {
     setAssigningDriver(true);
     try {
-      await api.post('/orders/assign-driver', { orderId, driverId });
+      await api.post(`/delivery/orders/${orderId}/assign-driver`, { driverId });
       toast.success('تم تعيين السائق');
       await fetchData();
     } catch (error) {
-      toast.error('فشل تعيين السائق');
+      const message = errorText(error, 'فشل تعيين السائق');
+      toast.error(message, { id: message });
     } finally {
       setAssigningDriver(false);
     }
@@ -204,13 +221,13 @@ const StoreDeliveryDashboard: React.FC = () => {
 
       {/* Stats Cards */}
       {stats && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 16, marginBottom: 24 }}>
+        <div className="ss-kpis" style={{ marginBottom: 24 }}>
           {[
             { label: 'إجمالي الطلبات', value: stats.totalOrders, icon: IoReceipt, color: C.blue },
             { label: 'طلبات اليوم', value: stats.todayOrders, icon: IoCalendar, color: C.purple },
-            { label: 'قيد الانتظار', value: stats.pendingOrders, icon: IoTime, color: '#FBBF24' },
-            { label: 'مبيعات اليوم', value: `${stats.todaySales?.toLocaleString()} ل.س`, icon: IoCash, color: C.accent },
-            { label: 'إجمالي المبيعات', value: `${stats.totalSales?.toLocaleString()} ل.س`, icon: IoWallet, color: C.accent },
+            { label: 'قيد الانتظار', value: stats.pendingOrders, icon: IoTime, color: 'rgb(var(--c-yellow))' },
+            { label: 'مبيعات اليوم', value: formatPrice(stats.todaySales || 0), icon: IoCash, color: C.accent },
+            { label: 'إجمالي المبيعات', value: formatPrice(stats.totalSales || 0), icon: IoWallet, color: C.accent },
           ].map((card, i) => {
             const Icon = card.icon;
             return (
@@ -241,7 +258,7 @@ const StoreDeliveryDashboard: React.FC = () => {
           />
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          {['all', 'pending', 'processing', 'shipped'].map(s => (
+          {['all', ...ACTIVE_STATUSES].map(s => (
             <button
               key={s}
               onClick={() => setFilterStatus(s)}
@@ -262,7 +279,13 @@ const StoreDeliveryDashboard: React.FC = () => {
       {filtered.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '64px 0', color: C.muted }}>
           <IoCar style={{ fontSize: 64, display: 'block', margin: '0 auto 16px', opacity: 0.3 }} />
-          <p style={{ fontSize: 18 }}>لا توجد طلبات توصيل نشطة</p>
+          <p style={{ fontSize: 18 }}>
+            {loadFailed && orders.length === 0
+              ? 'تعذّر تحميل الطلبات — اضغط «تحديث» للمحاولة من جديد'
+              : orders.length > 0
+                ? 'لا طلبات تطابق البحث أو التصفية'
+                : 'لا توجد طلبات توصيل نشطة'}
+          </p>
         </div>
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 16 }}>
@@ -273,11 +296,11 @@ const StoreDeliveryDashboard: React.FC = () => {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 16, cursor: 'pointer' }}
-              onClick={() => setSelectedOrder(order)}
+              onClick={() => setSelectedId(order.id)}
             >
               <div style={{ padding: 16 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-                  <span style={{ color: C.text, fontWeight: 700 }}>#{order.orderNumber}</span>
+                  <span style={{ color: C.text, fontWeight: 700 }}><bdi>#{order.orderNumber}</bdi></span>
                   <span style={{
                     padding: '2px 8px', borderRadius: 20, fontSize: 12, fontWeight: 500,
                     background: statusConfig[order.status]?.bg,
@@ -294,7 +317,7 @@ const StoreDeliveryDashboard: React.FC = () => {
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: C.muted }}>
                     <IoCall style={{ color: C.blue, flexShrink: 0 }} />
-                    <span dir="ltr">{order.customerPhone}</span>
+                    <span dir="ltr"><bdi>{order.customerPhone}</bdi></span>
                   </div>
                   {order.deliveryAddress && (
                     <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, color: C.muted }}>
@@ -313,17 +336,17 @@ const StoreDeliveryDashboard: React.FC = () => {
                     ) : (
                       <IoCard style={{ color: C.blue }} />
                     )}
-                    <span style={{ color: C.accent, fontWeight: 700 }}>{order.total?.toLocaleString()} ل.س</span>
+                    <span style={{ color: C.accent, fontWeight: 700 }}>{formatPrice(order.total || 0)}</span>
                   </div>
                   <span style={{ color: C.muted, fontSize: 12 }}>
-                    {format(new Date(order.createdAt), 'HH:mm', { locale: arSA })}
+                    {orderTime(order.createdAt)}
                   </span>
                 </div>
 
-                {order.assignedDriver && (
+                {order.assignedDriverId && (
                   <div style={{ marginTop: 8, paddingTop: 8, borderTop: `1px solid ${C.border}`, display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: C.muted }}>
                     <IoCar style={{ color: C.purple }} />
-                    <span>{order.assignedDriver.name}</span>
+                    <span>{driverOf(order)?.user.name || 'سائق معيَّن'}</span>
                   </div>
                 )}
 
@@ -342,7 +365,7 @@ const StoreDeliveryDashboard: React.FC = () => {
                       opacity: updatingStatus === order.id ? 0.6 : 1,
                     }}
                   >
-                    {updatingStatus === order.id ? '...' : `→ ${statusConfig[nextStatus[order.status]]?.label}`}
+                    {updatingStatus === order.id ? '...' : `${statusConfig[nextStatus[order.status]]?.label} ←`}
                   </button>
                 )}
               </div>
@@ -364,9 +387,9 @@ const StoreDeliveryDashboard: React.FC = () => {
           >
             <div style={{ padding: 24 }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-                <h2 style={{ color: C.text, fontSize: 18, fontWeight: 700 }}>تفاصيل الطلب #{selectedOrder.orderNumber}</h2>
+                <h2 style={{ color: C.text, fontSize: 18, fontWeight: 700 }}>تفاصيل الطلب <bdi>#{selectedOrder.orderNumber}</bdi></h2>
                 <button
-                  onClick={() => setSelectedOrder(null)}
+                  onClick={() => setSelectedId(null)}
                   style={{ padding: 8, background: C.surf, border: 'none', borderRadius: 12, cursor: 'pointer', color: C.muted }}
                 >
                   <IoClose />
@@ -388,7 +411,7 @@ const StoreDeliveryDashboard: React.FC = () => {
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: C.text }}>
                   <IoCall style={{ color: C.blue }} />
-                  <span dir="ltr">{selectedOrder.customerPhone}</span>
+                  <span dir="ltr"><bdi>{selectedOrder.customerPhone}</bdi></span>
                 </div>
                 {selectedOrder.deliveryAddress && (
                   <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, color: C.text }}>
@@ -405,21 +428,36 @@ const StoreDeliveryDashboard: React.FC = () => {
                     <span style={{ color: C.text, fontSize: 14 }}>{item.product?.name || 'منتج'}</span>
                     <div style={{ display: 'flex', gap: 12, fontSize: 14, color: C.muted }}>
                       <span>×{item.quantity}</span>
-                      <span style={{ color: C.text, fontWeight: 500 }}>{(item.price * item.quantity).toLocaleString()} ل.س</span>
+                      <span style={{ color: C.text, fontWeight: 500 }}>{formatPrice(item.price * item.quantity)}</span>
                     </div>
                   </div>
                 ))}
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8, paddingTop: 8, fontWeight: 700 }}>
                   <span style={{ color: C.text }}>الإجمالي</span>
-                  <span style={{ color: C.accent }}>{selectedOrder.total?.toLocaleString()} ل.س</span>
+                  <span style={{ color: C.accent }}>{formatPrice(selectedOrder.total || 0)}</span>
                 </div>
               </div>
 
               {/* Assign Driver */}
-              {!selectedOrder.assignedDriver && drivers.length > 0 && selectedOrder.status !== 'delivered' && (
+              {selectedOrder.assignedDriverId && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16, padding: 12, background: 'rgba(var(--c-purple), 0.1)', borderRadius: 12 }}>
+                  <IoCar style={{ color: C.purple }} />
+                  <div>
+                    <p style={{ color: C.text, fontWeight: 500, fontSize: 14 }}>{driverOf(selectedOrder)?.user.name || 'سائق معيَّن'}</p>
+                    <p style={{ color: C.muted, fontSize: 12 }} dir="ltr">{driverOf(selectedOrder)?.user.phone}</p>
+                  </div>
+                </div>
+              )}
+
+              {/* بعد خروج الطلب لا يُبدَّل سائقه: التعيين يعيد الحالة إلى «جاهز» */}
+              {drivers.length > 0 && selectedOrder.status !== 'delivering' && (
                 <div style={{ marginBottom: 16 }}>
-                  <label style={{ display: 'block', fontSize: 14, fontWeight: 500, color: C.muted, marginBottom: 8 }}>تعيين سائق</label>
+                  <label htmlFor="delivery-driver" style={{ display: 'block', fontSize: 14, fontWeight: 500, color: C.muted, marginBottom: 8 }}>
+                    {selectedOrder.assignedDriverId ? 'تغيير السائق' : 'تعيين سائق'}
+                  </label>
                   <select
+                    id="delivery-driver"
+                    value=""
                     onChange={e => {
                       if (e.target.value) assignDriver(selectedOrder.id, e.target.value);
                     }}
@@ -431,20 +469,14 @@ const StoreDeliveryDashboard: React.FC = () => {
                     }}
                   >
                     <option value="">اختر سائقاً...</option>
-                    {drivers.filter(d => d.isActive).map(d => (
-                      <option key={d.id} value={d.id}>{d.name} - {d.phone}</option>
+                    {drivers.filter(d => d.isActive && d.id !== selectedOrder.assignedDriverId).map(d => (
+                      // الخادم يرفض غير المتّصل — يُعرض معطَّلاً كي يعرف التاجر السبب
+                      <option key={d.id} value={d.id} disabled={!d.isOnline}>
+                        {d.user.name}{d.user.phone ? ` - ${d.user.phone}` : ''}{!d.isOnline ? ' (غير متصل)' : d.connection?.state === 'lost' ? ' (انقطع اتصاله)' : ''}
+                      </option>
                     ))}
                   </select>
-                </div>
-              )}
-
-              {selectedOrder.assignedDriver && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16, padding: 12, background: 'rgba(167,139,250,0.1)', borderRadius: 12 }}>
-                  <IoCar style={{ color: C.purple }} />
-                  <div>
-                    <p style={{ color: C.text, fontWeight: 500, fontSize: 14 }}>{selectedOrder.assignedDriver.name}</p>
-                    <p style={{ color: C.muted, fontSize: 12 }} dir="ltr">{selectedOrder.assignedDriver.phone}</p>
-                  </div>
+                  <p style={{ color: C.muted, fontSize: 12, margin: '6px 0 0' }}>التعيين يجعل الطلب «جاهز للتوصيل» ويُنبّه السائق.</p>
                 </div>
               )}
 

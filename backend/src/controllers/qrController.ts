@@ -3,19 +3,17 @@
 import { Response } from 'express';
 import { AuthRequest } from '../types';
 import QRCode from 'qrcode';
-import Restaurant from '../models/Restaurant';
-import Store from '../models/Store';
-import Table from '../models/Table';
-import MenuItem from '../models/MenuItem';
-import Product from '../models/Product';
-import { Op } from 'sequelize';
+import prisma from '../services/prisma';
+
+// ✅ استخدام CLIENT_URL من متغيرات البيئة
+const CLIENT_URL = process.env.CLIENT_URL || 'https://shamstores.com';
 
 // دالة مساعدة للحصول على restaurantId
 const getRestaurantId = async (req: AuthRequest): Promise<string | null> => {
   if (req.user?.role === 'super_admin') {
     const targetRestaurantId = req.query.restaurantId as string || req.body.restaurantId;
     if (targetRestaurantId) return targetRestaurantId;
-    const restaurants = await Restaurant.findAll({ limit: 1 });
+    const restaurants = await prisma.restaurant.findMany({ take: 1 });
     return restaurants.length > 0 ? restaurants[0].id : null;
   }
   return req.user?.restaurantId || null;
@@ -26,15 +24,44 @@ const getStoreId = async (req: AuthRequest): Promise<string | null> => {
   if (req.user?.role === 'super_admin') {
     const targetStoreId = req.query.storeId as string || req.body.storeId;
     if (targetStoreId) return targetStoreId;
-    const stores = await Store.findAll({ limit: 1 });
+    const stores = await prisma.store.findMany({ take: 1 });
     return stores.length > 0 ? stores[0].id : null;
   }
   return req.user?.storeId || null;
 };
 
+// ✅ دالة للحصول على الرابط الصحيح للمطعم (مع subdomain أو customDomain)
+const getRestaurantUrl = (restaurant: any): string => {
+  // إذا كان هناك customDomain
+  // المُتحقَّق منه فقط: رمزٌ مطبوع لنطاقٍ لم يُربط بعد يقود إلى لا شيء
+  if (restaurant.customDomain && restaurant.customDomainVerified) {
+    return `https://${restaurant.customDomain}`;
+  }
+  // إذا كان هناك subdomain
+  if (restaurant.subdomain) {
+    return `https://${restaurant.subdomain}.shamstores.com`;
+  }
+  // الوضع العادي: domain/slug
+  return `${CLIENT_URL}/${restaurant.slug}`;
+};
+
+// ✅ دالة للحصول على الرابط الصحيح للمتجر (مع subdomain أو customDomain)
+const getStoreUrl = (store: any): string => {
+  // إذا كان هناك customDomain
+  // المُتحقَّق منه فقط: رمزٌ مطبوع لنطاقٍ لم يُربط بعد يقود إلى لا شيء
+  if (store.customDomain && store.customDomainVerified) {
+    return `https://${store.customDomain}`;
+  }
+  // إذا كان هناك subdomain
+  if (store.subdomain) {
+    return `https://${store.subdomain}.shamstores.com`;
+  }
+  // الوضع العادي: domain/slug
+  return `${CLIENT_URL}/${store.slug}`;
+};
+
 // دالة مساعدة لتوليد QR
 const generateQRData = async (url: string): Promise<{ png: string; svg: string }> => {
-  // توليد PNG
   const pngBuffer = await QRCode.toBuffer(url, {
     width: 400,
     margin: 2,
@@ -44,7 +71,6 @@ const generateQRData = async (url: string): Promise<{ png: string; svg: string }
     }
   });
   
-  // توليد SVG
   const svgString = await QRCode.toString(url, {
     type: 'svg',
     width: 400,
@@ -64,20 +90,24 @@ export const generateRestaurantQR = async (
   res: Response
 ): Promise<void> => {
   try {
-    let restaurant: Restaurant | null = null;
+    let restaurant = null;
     
     if (req.user?.role === 'super_admin') {
       const { restaurantId } = req.body;
       if (restaurantId) {
-        restaurant = await Restaurant.findByPk(restaurantId);
+        restaurant = await prisma.restaurant.findUnique({
+          where: { id: restaurantId }
+        });
       } else {
-        const restaurants = await Restaurant.findAll({ limit: 1 });
+        const restaurants = await prisma.restaurant.findMany({ take: 1 });
         restaurant = restaurants.length > 0 ? restaurants[0] : null;
       }
     } else {
       const restaurantId = await getRestaurantId(req);
       if (restaurantId) {
-        restaurant = await Restaurant.findByPk(restaurantId);
+        restaurant = await prisma.restaurant.findUnique({
+          where: { id: restaurantId }
+        });
       }
     }
     
@@ -86,8 +116,8 @@ export const generateRestaurantQR = async (
       return;
     }
 
-    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
-    const url = `${frontendUrl}/${restaurant.slug}`;
+    // ✅ استخدام الرابط الصحيح مع subdomain أو customDomain
+    const url = getRestaurantUrl(restaurant);
     const qrData = await generateQRData(url);
 
     res.json({
@@ -117,9 +147,8 @@ export const generateTableQR = async (
       return;
     }
 
-    const table = await Table.findOne({
-      where: { id: tableId, restaurantId },
-      include: [{ model: Restaurant, as: 'restaurant' }]
+    const table = await prisma.table.findFirst({
+      where: { id: tableId, restaurantId }
     });
 
     if (!table) {
@@ -127,9 +156,17 @@ export const generateTableQR = async (
       return;
     }
 
-    const restaurant = (table as any).restaurant;
-    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
-    const url = `${frontendUrl}/${restaurant.slug}/table/${table.id}`;
+    const restaurant = await prisma.restaurant.findUnique({
+      where: { id: restaurantId }
+    });
+
+    if (!restaurant) {
+      res.status(404).json({ success: false, error: 'المطعم غير موجود' });
+      return;
+    }
+
+    const baseUrl = getRestaurantUrl(restaurant);
+    const url = `${baseUrl}/table/${table.id}`;
     const qrData = await generateQRData(url);
 
     res.json({
@@ -159,17 +196,21 @@ export const generateItemQR = async (
       return;
     }
 
-    const item = await MenuItem.findOne({ where: { id: itemId, restaurantId } });
-    const restaurant = await Restaurant.findByPk(restaurantId);
+    const item = await prisma.menuItem.findFirst({
+      where: { id: itemId, restaurantId }
+    });
+    
+    const restaurant = await prisma.restaurant.findUnique({
+      where: { id: restaurantId }
+    });
 
     if (!item || !restaurant) {
       res.status(404).json({ success: false, error: 'العنصر غير موجود' });
       return;
     }
 
-    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
-    const token = item.shareToken || item.id;
-    const url = `${frontendUrl}/${restaurant.slug}/item/${token}`;
+    const baseUrl = getRestaurantUrl(restaurant);
+    const url = `${baseUrl}/item/${item.id}`;
     const qrData = await generateQRData(url);
 
     res.json({
@@ -193,20 +234,24 @@ export const generateStoreQR = async (
   res: Response
 ): Promise<void> => {
   try {
-    let store: Store | null = null;
+    let store = null;
     
     if (req.user?.role === 'super_admin') {
       const { storeId } = req.body;
       if (storeId) {
-        store = await Store.findByPk(storeId);
+        store = await prisma.store.findUnique({
+          where: { id: storeId }
+        });
       } else {
-        const stores = await Store.findAll({ limit: 1 });
+        const stores = await prisma.store.findMany({ take: 1 });
         store = stores.length > 0 ? stores[0] : null;
       }
     } else {
       const storeId = await getStoreId(req);
       if (storeId) {
-        store = await Store.findByPk(storeId);
+        store = await prisma.store.findUnique({
+          where: { id: storeId }
+        });
       }
     }
     
@@ -215,8 +260,8 @@ export const generateStoreQR = async (
       return;
     }
 
-    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
-    const url = `${frontendUrl}/${store.slug}`;
+    // ✅ استخدام الرابط الصحيح مع subdomain أو customDomain
+    const url = getStoreUrl(store);
     const qrData = await generateQRData(url);
 
     res.json({
@@ -246,16 +291,21 @@ export const generateStoreProductQR = async (
       return;
     }
 
-    const product = await Product.findOne({ where: { id: productId, storeId } });
-    const store = await Store.findByPk(storeId);
+    const product = await prisma.product.findFirst({
+      where: { id: productId, storeId }
+    });
+    
+    const store = await prisma.store.findUnique({
+      where: { id: storeId }
+    });
 
     if (!product || !store) {
       res.status(404).json({ success: false, error: 'المنتج غير موجود' });
       return;
     }
 
-    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
-    const url = `${frontendUrl}/${store.slug}/product/${product.id}`;
+    const baseUrl = getStoreUrl(store);
+    const url = `${baseUrl}/product/${product.id}`;
     const qrData = await generateQRData(url);
 
     res.json({
@@ -281,14 +331,16 @@ export const generateAdminRestaurantQR = async (
   try {
     const { restaurantId } = req.params;
     
-    const restaurant = await Restaurant.findByPk(restaurantId);
+    const restaurant = await prisma.restaurant.findUnique({
+      where: { id: restaurantId }
+    });
+    
     if (!restaurant) {
       res.status(404).json({ success: false, error: 'المطعم غير موجود' });
       return;
     }
 
-    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
-    const url = `${frontendUrl}/${restaurant.slug}`;
+    const url = getRestaurantUrl(restaurant);
     const qrData = await generateQRData(url);
 
     res.json({
@@ -312,14 +364,16 @@ export const generateAdminStoreQR = async (
   try {
     const { storeId } = req.params;
     
-    const store = await Store.findByPk(storeId);
+    const store = await prisma.store.findUnique({
+      where: { id: storeId }
+    });
+    
     if (!store) {
       res.status(404).json({ success: false, error: 'المتجر غير موجود' });
       return;
     }
 
-    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
-    const url = `${frontendUrl}/${store.slug}`;
+    const url = getStoreUrl(store);
     const qrData = await generateQRData(url);
 
     res.json({
@@ -348,18 +402,21 @@ export const generateAllTablesQR = async (
       return;
     }
 
-    const restaurant = await Restaurant.findByPk(restaurantId);
+    const restaurant = await prisma.restaurant.findUnique({
+      where: { id: restaurantId }
+    });
+    
     if (!restaurant) {
       res.status(404).json({ success: false, error: 'المطعم غير موجود' });
       return;
     }
 
-    const tables = await Table.findAll({ where: { restaurantId } });
-    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+    const tables = await prisma.table.findMany({ where: { restaurantId } });
+    const baseUrl = getRestaurantUrl(restaurant);
     const results = [];
 
     for (const table of tables) {
-      const url = `${frontendUrl}/${restaurant.slug}/table/${table.id}`;
+      const url = `${baseUrl}/table/${table.id}`;
       const qrData = await generateQRData(url);
       results.push({
         tableId: table.id,
@@ -378,5 +435,87 @@ export const generateAllTablesQR = async (
   } catch (error) {
     console.error('خطأ في إنشاء رموز QR:', error);
     res.status(500).json({ success: false, error: 'حدث خطأ في إنشاء رموز QR' });
+  }
+};
+
+// ==================== إحصائيات للمطاعم والمتاجر ====================
+
+export const getRestaurantStats = async (
+  req: AuthRequest,
+  res: Response
+): Promise<void> => {
+  try {
+    const { restaurantId } = req.params;
+    
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    
+    const weekAgo = new Date();
+    weekAgo.setDate(weekAgo.getDate() - 7);
+    
+    const monthAgo = new Date();
+    monthAgo.setMonth(monthAgo.getMonth() - 1);
+    
+    const [menuItemsCount, ordersCount, todayOrders, weekOrders, monthOrders] = await Promise.all([
+      prisma.menuItem.count({ where: { restaurantId } }),
+      prisma.order.count({ where: { restaurantId } }),
+      prisma.order.count({ where: { restaurantId, createdAt: { gte: today } } }),
+      prisma.order.count({ where: { restaurantId, createdAt: { gte: weekAgo } } }),
+      prisma.order.count({ where: { restaurantId, createdAt: { gte: monthAgo } } })
+    ]);
+    
+    res.json({
+      success: true,
+      data: {
+        menuItemsCount,
+        ordersCount,
+        todayOrders,
+        weekOrders,
+        monthOrders
+      }
+    });
+  } catch (error) {
+    console.error('Error getting restaurant stats:', error);
+    res.status(500).json({ success: false, error: 'حدث خطأ في جلب الإحصائيات' });
+  }
+};
+
+export const getStoreStats = async (
+  req: AuthRequest,
+  res: Response
+): Promise<void> => {
+  try {
+    const { storeId } = req.params;
+    
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    
+    const weekAgo = new Date();
+    weekAgo.setDate(weekAgo.getDate() - 7);
+    
+    const monthAgo = new Date();
+    monthAgo.setMonth(monthAgo.getMonth() - 1);
+    
+    const [productsCount, ordersCount, todayOrders, weekOrders, monthOrders] = await Promise.all([
+      prisma.product.count({ where: { storeId } }),
+      prisma.order.count({ where: { storeId } }),
+      prisma.order.count({ where: { storeId, createdAt: { gte: today } } }),
+      prisma.order.count({ where: { storeId, createdAt: { gte: weekAgo } } }),
+      prisma.order.count({ where: { storeId, createdAt: { gte: monthAgo } } })
+    ]);
+    
+    res.json({
+      success: true,
+      data: {
+        productsCount,
+        ordersCount,
+        todayOrders,
+        weekOrders,
+        monthOrders
+      }
+    });
+  } catch (error) {
+    console.error('Error getting store stats:', error);
+    res.status(500).json({ success: false, error: 'حدث خطأ في جلب الإحصائيات' });
   }
 };

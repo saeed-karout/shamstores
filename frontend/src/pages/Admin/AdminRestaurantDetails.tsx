@@ -14,9 +14,9 @@ import Button from '../../components/common/Button';
 import toast from 'react-hot-toast';
 
 const C = {
-  bg: '#082E24', card: '#112E23', surf: '#0F3D31', accent: '#C8E235',
-  text: '#E8F5E9', muted: '#9DC4AC', border: 'rgba(200,226,53,0.15)',
-  red: '#FF6B6B', blue: '#60A5FA', purple: '#A78BFA',
+  bg: 'rgb(var(--c-bg))', card: 'rgb(var(--c-card))', surf: 'rgb(var(--c-surf))', accent: 'rgb(var(--c-accent))',
+  text: 'rgb(var(--c-text))', muted: 'rgb(var(--c-muted))', border: 'rgba(var(--c-accent), 0.15)',
+  red: 'rgb(var(--c-red))', blue: 'rgb(var(--c-blue))', purple: 'rgb(var(--c-purple))',
 };
 
 interface Restaurant {
@@ -179,7 +179,7 @@ const AdminRestaurantDetails: React.FC = () => {
     checkSlugAvailability(slug);
   };
 
-  if (loading) return <Loader fullScreen />;
+  if (loading) return <Loader fullScreen variant="detail" />;
   if (!restaurant) return <div style={{ color: C.text, padding: 24 }}>المطعم غير موجود</div>;
 
   const inputStyle: React.CSSProperties = {
@@ -212,7 +212,7 @@ const AdminRestaurantDetails: React.FC = () => {
         <h1 style={{ color: C.text, fontWeight: 700, fontSize: 22, margin: 0 }}>{restaurant.name}</h1>
         <span style={{
           padding: '2px 12px', borderRadius: 999, fontSize: 12,
-          background: restaurant.isActive ? 'rgba(200,226,53,0.12)' : 'rgba(255,107,107,0.12)',
+          background: restaurant.isActive ? 'rgba(var(--c-accent), 0.12)' : 'rgba(var(--c-red), 0.12)',
           color: restaurant.isActive ? C.accent : C.red,
         }}>
           {restaurant.isActive ? 'نشط' : 'غير نشط'}
@@ -221,7 +221,7 @@ const AdminRestaurantDetails: React.FC = () => {
         <button
           onClick={() => navigate(`/admin/business/restaurant/${id}/marketing`)}
           style={{
-            background: 'rgba(96,165,250,0.12)', color: C.blue,
+            background: 'rgba(var(--c-blue), 0.12)', color: C.blue,
             padding: '6px 14px', borderRadius: 10, fontSize: 13,
             border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6,
             fontFamily: 'Cairo, sans-serif'
@@ -242,7 +242,7 @@ const AdminRestaurantDetails: React.FC = () => {
                 {!editing ? (
                   <button
                     onClick={() => setEditing(true)}
-                    style={{ background: C.blue, color: '#fff', padding: '8px 16px', borderRadius: 10, border: 'none', cursor: 'pointer', fontFamily: 'Cairo, sans-serif' }}
+                    style={{ background: C.blue, color: 'rgb(var(--c-on-accent))', padding: '8px 16px', borderRadius: 10, border: 'none', cursor: 'pointer', fontFamily: 'Cairo, sans-serif' }}
                   >
                     تعديل
                   </button>
@@ -265,7 +265,7 @@ const AdminRestaurantDetails: React.FC = () => {
                 )}
                 <button
                   onClick={handleDelete}
-                  style={{ background: C.red, color: '#fff', padding: '8px 16px', borderRadius: 10, border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8, fontFamily: 'Cairo, sans-serif' }}
+                  style={{ background: C.red, color: 'rgb(var(--c-on-accent))', padding: '8px 16px', borderRadius: 10, border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8, fontFamily: 'Cairo, sans-serif' }}
                 >
                   <IoTrash size={18} />
                   حذف
@@ -306,7 +306,7 @@ const AdminRestaurantDetails: React.FC = () => {
                           ...inputStyle,
                           flex: 1,
                           border: `1px solid ${!slugAvailable && formData.slug !== restaurant.slug ? C.red : C.border}`,
-                          background: !slugAvailable && formData.slug !== restaurant.slug ? 'rgba(255,107,107,0.08)' : C.surf,
+                          background: !slugAvailable && formData.slug !== restaurant.slug ? 'rgba(var(--c-red), 0.08)' : C.surf,
                         }}
                         placeholder="my-restaurant"
                         dir="ltr"
@@ -357,7 +357,7 @@ const AdminRestaurantDetails: React.FC = () => {
                     style={inputStyle}
                   />
                 ) : (
-                  <p style={{ color: C.text, margin: 0 }}>{restaurant.email}</p>
+                  <p style={{ color: C.text, margin: 0 }}><bdi>{restaurant.email}</bdi></p>
                 )}
               </div>
 
@@ -373,7 +373,7 @@ const AdminRestaurantDetails: React.FC = () => {
                       style={inputStyle}
                     />
                   ) : (
-                    <p style={{ color: C.text, margin: 0 }}>{restaurant.phone || '-'}</p>
+                    <p style={{ color: C.text, margin: 0 }}><bdi>{restaurant.phone || '-'}</bdi></p>
                   )}
                 </div>
                 <div>
@@ -502,7 +502,7 @@ const AdminRestaurantDetails: React.FC = () => {
               <h2 style={{ color: C.text, fontWeight: 700, fontSize: 18, marginTop: 0, marginBottom: 16 }}>الخطة</h2>
               <p style={{ color: C.text, margin: '0 0 8px' }}><span style={{ color: C.muted }}>الخطة:</span> {restaurant.plan?.name || '-'}</p>
               <p style={{ color: C.text, margin: '0 0 8px' }}><span style={{ color: C.muted }}>السعر:</span> {restaurant.plan?.price || 0} ل.س/شهر</p>
-              <p style={{ color: C.text, margin: 0 }}><span style={{ color: C.muted }}>تاريخ التسجيل:</span> {new Date(restaurant.createdAt).toLocaleDateString('ar-SA')}</p>
+              <p style={{ color: C.text, margin: 0 }}><span style={{ color: C.muted }}>تاريخ التسجيل:</span> {new Date(restaurant.createdAt).toLocaleDateString('ar-SY-u-nu-latn')}</p>
             </div>
 
             {/* إعادة تعيين كلمة المرور */}

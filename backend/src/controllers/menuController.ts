@@ -1,35 +1,45 @@
+// backend/src/controllers/menuController.ts
 import { Request, Response } from 'express';
 import { AuthRequest } from '../types';
-import Category from '../models/Category';
-import MenuItem from '../models/MenuItem';
-import Restaurant from '../models/Restaurant';
-import { Op } from 'sequelize';
+import prisma from '../services/prisma';
+import { auditChanges } from '../services/audit.service';
 import crypto from 'crypto';
-import { QueryTypes } from 'sequelize';
-import sequelize from '../config/database';
+import { applyUsdPriceInput } from '../services/usdPricing.service';
 
 // دالة مساعدة للحصول على restaurantId
 const getRestaurantId = async (req: AuthRequest): Promise<string | null> => {
-  // إذا كان سوبر ادمن
+  const targetRestaurantId = req.query.restaurantId as string || req.body.restaurantId;
+
   if (req.user?.role === 'super_admin') {
-    // يمكنه تحديد restaurantId من query أو body
-    const targetRestaurantId = req.query.restaurantId as string || req.body.restaurantId;
-    
-    if (targetRestaurantId) {
-      return targetRestaurantId;
-    }
-    
-    // إذا لم يحدد، جلب أول مطعم في قاعدة البيانات
-    const restaurants = await Restaurant.findAll({ limit: 1 });
-    if (restaurants.length > 0) {
-      return restaurants[0].id;
-    }
-    
-    return null;
+    if (targetRestaurantId) return targetRestaurantId;
+    const restaurants = await prisma.restaurant.findMany({ take: 1 });
+    return restaurants.length > 0 ? restaurants[0].id : null;
   }
-  
-  // للمالك والموظفين
+
+  if (req.user?.role === 'owner' && req.user?.id && targetRestaurantId) {
+    const ownedRestaurant = await prisma.restaurant.findFirst({
+      where: { id: targetRestaurantId, userId: req.user.id },
+      select: { id: true }
+    });
+    if (ownedRestaurant) return ownedRestaurant.id;
+  }
+
   return req.user?.restaurantId || null;
+};
+
+/**
+ * معرض صور الصنف: حتى 8 روابط نصّية غير مكرّرة (رابط R2 أو مسار رفعٍ نسبيّ،
+ * ويُرفض ما يحمل مخطّطاً خطراً كـ javascript: أو data:). `undefined` حين لا
+ * يُرسَل المعرض — فيبقى القديم ولا يُمسح بالخطأ.
+ */
+const MAX_ITEM_IMAGES = 8;
+const normalizeGallery = (images: unknown, _cover?: unknown): string[] | undefined => {
+  if (!Array.isArray(images)) return undefined;
+  const list = images
+    .filter((u): u is string => typeof u === 'string')
+    .map((u) => u.trim())
+    .filter((u) => u && u.length <= 1024 && !/^(javascript|data|vbscript):/i.test(u));
+  return Array.from(new Set(list)).slice(0, MAX_ITEM_IMAGES);
 };
 
 // ==================== الفئات ====================
@@ -42,29 +52,28 @@ export const getCategories = async (
     const restaurantId = await getRestaurantId(req);
     
     if (!restaurantId) {
-      res.status(400).json({ 
-        success: false,
-        error: 'معرف المطعم غير موجود' 
-      });
+      res.status(400).json({ success: false, error: 'معرف المطعم غير موجود' });
       return;
     }
 
-    const categories = await Category.findAll({
-      where: { restaurantId },
-      order: [['sortOrder', 'ASC']],
-      include: [{ model: MenuItem, as: 'menuItems' }]
+    const categories = await prisma.category.findMany({
+      where: { restaurantId, isActive: true },
+      orderBy: { position: 'asc' }
     });
 
-    res.json({
-      success: true,
-      data: categories
-    });
+    // جلب عناصر القائمة لكل فئة بشكل منفصل
+    const categoriesWithItems = await Promise.all(categories.map(async (category) => {
+      const menuItems = await prisma.menuItem.findMany({
+        where: { categoryId: category.id, restaurantId, isAvailable: true },
+        orderBy: { position: 'asc' }
+      });
+      return { ...category, menuItems };
+    }));
+
+    res.json({ success: true, data: categoriesWithItems });
   } catch (error) {
     console.error('خطأ في جلب الفئات:', error);
-    res.status(500).json({ 
-      success: false,
-      error: 'حدث خطأ في جلب البيانات' 
-    });
+    res.status(500).json({ success: false, error: 'حدث خطأ في جلب البيانات' });
   }
 };
 
@@ -76,34 +85,24 @@ export const createCategory = async (
     const restaurantId = await getRestaurantId(req);
     
     if (!restaurantId) {
-      res.status(400).json({ 
-        success: false,
-        error: 'معرف المطعم غير موجود' 
-      });
+      res.status(400).json({ success: false, error: 'معرف المطعم غير موجود' });
       return;
     }
 
-    const { name, nameEn, description, descriptionEn, image, sortOrder } = req.body;
+    const { name, nameEn, description, descriptionEn, image, position } = req.body;
 
-    console.log('📝 Creating category with data:', {
-      restaurantId,
-      name,
-      nameEn,
-      description,
-      descriptionEn,
-      image,
-      sortOrder
+    const category = await prisma.category.create({
+      data: {
+        restaurantId,
+        name,
+        nameEn: nameEn || null,
+        description: description || null,
+        descriptionEn: descriptionEn || null,
+        image: image || null,
+        position: position || 0,
+        isActive: true
+      }
     });
-
-    const category = await Category.create({
-      restaurantId,
-      name,
-      nameEn,
-      description,
-      descriptionEn,
-      image,
-      sortOrder: sortOrder || 0
-    } as any);
 
     res.status(201).json({
       success: true,
@@ -112,10 +111,7 @@ export const createCategory = async (
     });
   } catch (error) {
     console.error('خطأ في إنشاء الفئة:', error);
-    res.status(500).json({ 
-      success: false,
-      error: 'حدث خطأ في إنشاء الفئة' 
-    });
+    res.status(500).json({ success: false, error: 'حدث خطأ في إنشاء الفئة' });
   }
 };
 
@@ -127,52 +123,43 @@ export const updateCategory = async (
     const restaurantId = await getRestaurantId(req);
     
     if (!restaurantId) {
-      res.status(400).json({ 
-        success: false,
-        error: 'معرف المطعم غير موجود' 
-      });
+      res.status(400).json({ success: false, error: 'معرف المطعم غير موجود' });
       return;
     }
 
     const { id } = req.params;
-    const { name, nameEn, description, descriptionEn, image, sortOrder, isActive } = req.body;
+    const { name, nameEn, description, descriptionEn, image, position, isActive } = req.body;
 
-    const category = await Category.findOne({
-      where: { 
-        id,
-        restaurantId 
-      }
+    const category = await prisma.category.findFirst({
+      where: { id, restaurantId }
     });
 
     if (!category) {
-      res.status(404).json({ 
-        success: false,
-        error: 'الفئة غير موجودة' 
-      });
+      res.status(404).json({ success: false, error: 'الفئة غير موجودة' });
       return;
     }
 
-    await category.update({
-      name: name || category.name,
-      nameEn: nameEn !== undefined ? nameEn : category.nameEn,
-      description: description !== undefined ? description : category.description,
-      descriptionEn: descriptionEn !== undefined ? descriptionEn : category.descriptionEn,
-      image: image !== undefined ? image : category.image,
-      sortOrder: sortOrder !== undefined ? sortOrder : category.sortOrder,
-      isActive: isActive !== undefined ? isActive : category.isActive
+    const updatedCategory = await prisma.category.update({
+      where: { id },
+      data: {
+        name: name !== undefined ? name : category.name,
+        nameEn: nameEn !== undefined ? nameEn || null : category.nameEn,
+        description: description !== undefined ? description : category.description,
+        descriptionEn: descriptionEn !== undefined ? descriptionEn : category.descriptionEn,
+        image: image !== undefined ? image || null : category.image,
+        position: position !== undefined ? position : category.position,
+        isActive: isActive !== undefined ? isActive : category.isActive
+      }
     });
 
     res.json({
       success: true,
       message: 'تم تحديث الفئة بنجاح',
-      data: category
+      data: updatedCategory
     });
   } catch (error) {
     console.error('خطأ في تحديث الفئة:', error);
-    res.status(500).json({ 
-      success: false,
-      error: 'حدث خطأ في تحديث الفئة' 
-    });
+    res.status(500).json({ success: false, error: 'حدث خطأ في تحديث الفئة' });
   }
 };
 
@@ -184,52 +171,33 @@ export const deleteCategory = async (
     const restaurantId = await getRestaurantId(req);
     
     if (!restaurantId) {
-      res.status(400).json({ 
-        success: false,
-        error: 'معرف المطعم غير موجود' 
-      });
+      res.status(400).json({ success: false, error: 'معرف المطعم غير موجود' });
       return;
     }
 
     const { id } = req.params;
 
-    const category = await Category.findOne({
-      where: { 
-        id,
-        restaurantId 
-      }
+    const category = await prisma.category.findFirst({
+      where: { id, restaurantId }
     });
 
     if (!category) {
-      res.status(404).json({ 
-        success: false,
-        error: 'الفئة غير موجودة' 
-      });
+      res.status(404).json({ success: false, error: 'الفئة غير موجودة' });
       return;
     }
 
-    // التحقق من وجود عناصر تابعة
-    const itemsCount = await MenuItem.count({ where: { categoryId: id } });
+    const itemsCount = await prisma.menuItem.count({ where: { categoryId: id } });
     if (itemsCount > 0) {
-      res.status(400).json({ 
-        success: false,
-        error: 'لا يمكن حذف فئة تحتوي على عناصر' 
-      });
+      res.status(400).json({ success: false, error: 'لا يمكن حذف فئة تحتوي على عناصر' });
       return;
     }
 
-    await category.destroy();
+    await prisma.category.delete({ where: { id } });
 
-    res.json({
-      success: true,
-      message: 'تم حذف الفئة بنجاح'
-    });
+    res.json({ success: true, message: 'تم حذف الفئة بنجاح' });
   } catch (error) {
     console.error('خطأ في حذف الفئة:', error);
-    res.status(500).json({ 
-      success: false,
-      error: 'حدث خطأ في حذف الفئة' 
-    });
+    res.status(500).json({ success: false, error: 'حدث خطأ في حذف الفئة' });
   }
 };
 
@@ -243,33 +211,114 @@ export const getMenuItems = async (
     const restaurantId = await getRestaurantId(req);
     
     if (!restaurantId) {
-      res.status(400).json({ 
-        success: false,
-        error: 'معرف المطعم غير موجود' 
-      });
+      res.status(400).json({ success: false, error: 'معرف المطعم غير موجود' });
       return;
     }
 
-    const items = await MenuItem.findAll({
+    const items = await prisma.menuItem.findMany({
       where: { restaurantId },
-      include: [{ model: Category, as: 'category' }],
-      order: [
-        ['category', 'sortOrder', 'ASC'],
-        ['sortOrder', 'ASC']
-      ]
+      orderBy: { position: 'asc' }
     });
 
-    res.json({
-      success: true,
-      data: items
-    });
+    // جلب أسماء الفئات بشكل منفصل
+    const itemsWithCategory = await Promise.all(items.map(async (item) => {
+      let category = null;
+      if (item.categoryId) {
+        category = await prisma.category.findUnique({
+          where: { id: item.categoryId },
+          select: { id: true, name: true }
+        });
+      }
+      return { ...item, category };
+    }));
+
+    res.json({ success: true, data: itemsWithCategory });
   } catch (error) {
     console.error('خطأ في جلب عناصر القائمة:', error);
-    res.status(500).json({ 
-      success: false,
-      error: 'حدث خطأ في جلب البيانات' 
-    });
+    res.status(500).json({ success: false, error: 'حدث خطأ في جلب البيانات' });
   }
+};
+
+/**
+ * يُطبّع رمز الصنف (SKU) ويتحقّق أنه غير مستعمل داخل المطعم نفسه.
+ *
+ * **الفراغ يعني «بلا رمز» لا نصّاً فارغاً:** حقلٌ نصّي فارغ في نموذج الويب
+ * يصل `''` لا `undefined`. ولو خُزّن كما هو لصار لعشرات الأصناف «رمزٌ»
+ * واحد هو الفراغ، فيرجع مسحُ الباركود أوّلَ صنفٍ صادفه.
+ *
+ * **التفرّد داخل المطعم لا عبر المنصّة:** مطعمان يبيعان نفس عبوة المشروب
+ * لها باركود مطبوع واحد — وذلك ليس تعارضاً. (بخلاف `Product.sku` في المتاجر
+ * وهو فريدٌ عالمياً في المخطّط، وهو قيدٌ أضيق ممّا يلزم.)
+ *
+ * @returns النصّ المطبّع، أو `null` للفراغ، أو رسالة خطأ عند التعارض.
+ */
+const normalizeMenuItemSku = async (
+  raw: unknown,
+  restaurantId: string,
+  excludeItemId?: string
+): Promise<{ value: string | null } | { error: string }> => {
+  if (raw === undefined || raw === null) return { value: null };
+
+  const sku = String(raw).trim();
+  if (!sku) return { value: null };
+
+  if (sku.length > 64) {
+    return { error: 'رمز الصنف أطول من ٦٤ محرفاً' };
+  }
+
+  const clash = await prisma.menuItem.findFirst({
+    where: {
+      restaurantId,
+      sku,
+      ...(excludeItemId ? { id: { not: excludeItemId } } : {})
+    },
+    select: { name: true }
+  });
+
+  if (clash) {
+    return { error: `الرمز «${sku}» مستعمل للصنف «${clash.name}»` };
+  }
+
+  return { value: sku };
+};
+
+/**
+ * يطبّع حقول المخزون.
+ *
+ * **إطفاء التتبّع يمحو الرصيد إلى `null` لا يتركه صفراً.** الصفر يعني
+ * «نفد» فيُخفي الصنف عن الزبائن؛ والـ`null` يعني «لا يُتتبَّع» وهو المقصود.
+ * وترك الصفر عند الإطفاء كان سيُخفي كل صنفٍ أُلغي تتبّعه.
+ */
+const normalizeStock = (
+  trackStock: unknown,
+  stock: unknown,
+  minStockLevel: unknown
+): { trackStock: boolean; stock: number | null; minStockLevel: number | null } => {
+  const tracked = trackStock === true || trackStock === 'true';
+  if (!tracked) return { trackStock: false, stock: null, minStockLevel: null };
+
+  const qty = Number(stock);
+  const min = Number(minStockLevel);
+  return {
+    trackStock: true,
+    stock: Number.isFinite(qty) ? Math.max(0, Math.round(qty)) : 0,
+    minStockLevel: Number.isFinite(min) && min > 0 ? Math.round(min) : 5
+  };
+};
+
+/**
+ * الحقول النصّية الاختيارية: الاسم والوصف بالإنجليزية وعنوان محرّكات البحث.
+ *
+ * ما لم يُرسَل لا يُلمس (تعديل السعر وحده لا يمسح الترجمة)، والمُرسَل فارغاً
+ * يُمسح عمداً.
+ */
+const pickTranslatedText = (body: any): Record<string, string | null> => {
+  const out: Record<string, string | null> = {};
+  const limits: Record<string, number> = { nameEn: 150, descriptionEn: 1500, seoTitle: 90 };
+  for (const [key, max] of Object.entries(limits)) {
+    if (body?.[key] !== undefined) out[key] = String(body[key] ?? '').trim().slice(0, max) || null;
+  }
+  return out;
 };
 
 export const createMenuItem = async (
@@ -280,68 +329,56 @@ export const createMenuItem = async (
     const restaurantId = await getRestaurantId(req);
     
     if (!restaurantId) {
-      res.status(400).json({ 
-        success: false,
-        error: 'معرف المطعم غير موجود' 
-      });
+      res.status(400).json({ success: false, error: 'معرف المطعم غير موجود' });
       return;
     }
 
-    const {
-      categoryId, name, nameEn, description, descriptionEn,
-      price, discountedPrice, image, preparationTime, calories,
-      hasSizes, hasAddons, sizes, addons
-    } = req.body;
+    const { categoryId, name, description, price, originalPrice, image, position, sku, trackStock, stock, minStockLevel } = req.body;
+    const gallery = normalizeGallery(req.body?.images, image);
 
     // التحقق من وجود الفئة
-    const category = await Category.findOne({
-      where: { 
-        id: categoryId,
-        restaurantId
-      }
+    const category = await prisma.category.findFirst({
+      where: { id: categoryId, restaurantId }
     });
 
     if (!category) {
-      res.status(404).json({ 
-        success: false,
-        error: 'الفئة غير موجودة' 
-      });
+      res.status(404).json({ success: false, error: 'الفئة غير موجودة' });
       return;
     }
 
-    // إنشاء رمز مشاركة فريد
-    let shareToken;
-    let isUnique = false;
-    
-    while (!isUnique) {
-      shareToken = 'item-' + crypto.randomBytes(16).toString('hex');
-      const existing = await MenuItem.findOne({ where: { shareToken } });
-      isUnique = !existing;
+    const skuResult = await normalizeMenuItemSku(sku, restaurantId);
+    if ('error' in skuResult) {
+      res.status(400).json({ success: false, error: skuResult.error });
+      return;
     }
 
-    console.log('🔑 Generated shareToken:', shareToken);
+    // مطعمٌ يسعّر بالدولار: `price` يُحسب على الخادم من `priceUsd`
+    const usdPricing: Record<string, any> = {};
+    const usdCheck = await applyUsdPriceInput('restaurant', restaurantId, req.body, usdPricing);
+    if (usdCheck.error) {
+      res.status(400).json({ success: false, error: usdCheck.error });
+      return;
+    }
 
-    const item = await MenuItem.create({
-      restaurantId,
-      categoryId,
-      name,
-      nameEn,
-      description,
-      descriptionEn,
-      price,
-      discountedPrice: discountedPrice || null,
-      image,
-      preparationTime: preparationTime || null,
-      calories: calories || null,
-      hasSizes: hasSizes || false,
-      hasAddons: hasAddons || false,
-      sizes: sizes || null,
-      addons: addons || null,
-      shareToken
-    } as any);
-
-    console.log('✅ Item created with ID:', item.id);
-    console.log('✅ Item shareToken:', item.shareToken);
+    const item = await prisma.menuItem.create({
+      data: {
+        restaurantId,
+        categoryId,
+        name,
+        description: description || null,
+        // الاسم والوصف الإنجليزيان كانا يُرسَلان من النموذج ويُهمَلان هنا
+        ...pickTranslatedText(req.body),
+        price,
+        originalPrice: originalPrice || null,
+        image: gallery ? gallery[0] ?? null : image || null,
+        ...(gallery ? { images: gallery } : {}),
+        position: position || 0,
+        sku: skuResult.value,
+        ...normalizeStock(trackStock, stock, minStockLevel),
+        isAvailable: true,
+        ...usdPricing
+      }
+    });
 
     res.status(201).json({
       success: true,
@@ -350,96 +387,7 @@ export const createMenuItem = async (
     });
   } catch (error) {
     console.error('خطأ في إنشاء العنصر:', error);
-    res.status(500).json({ 
-      success: false,
-      error: 'حدث خطأ في إنشاء العنصر' 
-    });
-  }
-};
-
-export const fixMissingShareTokens = async (
-  req: AuthRequest,
-  res: Response
-): Promise<void> => {
-  try {
-    const restaurantId = await getRestaurantId(req);
-    
-    if (!restaurantId) {
-      res.status(400).json({ 
-        success: false,
-        error: 'معرف المطعم غير موجود' 
-      });
-      return;
-    }
-
-    // جلب العناصر التي share_token فارغ
-    const items = await sequelize.query(
-      `SELECT id, name FROM menu_items 
-       WHERE restaurant_id = ? 
-       AND (share_token IS NULL OR share_token = '')`,
-      {
-        replacements: [restaurantId],
-        type: QueryTypes.SELECT
-      }
-    );
-
-    console.log(`🔍 Found ${items.length} items with missing share tokens`);
-
-    if (items.length === 0) {
-      res.json({
-        success: true,
-        message: 'لا توجد عناصر تحتاج إلى تحديث',
-        data: { fixedCount: 0 }
-      });
-      return;
-    }
-
-    let fixedCount = 0;
-    const fixedItems = [];
-
-    for (const item of items as any[]) {
-      // إنشاء token فريد
-      let shareToken;
-      let isUnique = false;
-      let attempts = 0;
-      
-      while (!isUnique && attempts < 10) {
-        shareToken = 'item-' + crypto.randomBytes(16).toString('hex');
-        const existing = await MenuItem.findOne({ where: { shareToken } });
-        isUnique = !existing;
-        attempts++;
-      }
-      
-      if (isUnique) {
-        await MenuItem.update(
-          { shareToken },
-          { where: { id: item.id }, individualHooks: true }
-        );
-        fixedCount++;
-        fixedItems.push({
-          id: item.id,
-          name: item.name,
-          shareToken
-        });
-      }
-    }
-
-    console.log(`✅ Fixed ${fixedCount} items`);
-
-    res.json({
-      success: true,
-      message: `تم تحديث ${fixedCount} عنصر بنجاح`,
-      data: { 
-        fixedCount,
-        items: fixedItems 
-      }
-    });
-  } catch (error) {
-    console.error('❌ Error fixing share tokens:', error);
-    res.status(500).json({ 
-      success: false,
-      error: 'حدث خطأ في تحديث الرموز' 
-    });
+    res.status(500).json({ success: false, error: 'حدث خطأ في إنشاء العنصر' });
   }
 };
 
@@ -452,39 +400,32 @@ export const getMenuItem = async (
     const restaurantId = await getRestaurantId(req);
     
     if (!restaurantId) {
-      res.status(400).json({ 
-        success: false,
-        error: 'معرف المطعم غير موجود' 
-      });
+      res.status(400).json({ success: false, error: 'معرف المطعم غير موجود' });
       return;
     }
 
-    const item = await MenuItem.findOne({
-      where: { 
-        id,
-        restaurantId
-      },
-      include: [{ model: Category, as: 'category' }]
+    const item = await prisma.menuItem.findFirst({
+      where: { id, restaurantId }
     });
 
     if (!item) {
-      res.status(404).json({ 
-        success: false,
-        error: 'العنصر غير موجود' 
-      });
+      res.status(404).json({ success: false, error: 'العنصر غير موجود' });
       return;
     }
 
-    res.json({
-      success: true,
-      data: item
-    });
+    // جلب الفئة بشكل منفصل
+    let category = null;
+    if (item.categoryId) {
+      category = await prisma.category.findUnique({
+        where: { id: item.categoryId },
+        select: { id: true, name: true }
+      });
+    }
+
+    res.json({ success: true, data: { ...item, category } });
   } catch (error) {
     console.error('خطأ في جلب العنصر:', error);
-    res.status(500).json({ 
-      success: false,
-      error: 'حدث خطأ في جلب البيانات' 
-    });
+    res.status(500).json({ success: false, error: 'حدث خطأ في جلب البيانات' });
   }
 };
 
@@ -497,66 +438,89 @@ export const updateMenuItem = async (
     const restaurantId = await getRestaurantId(req);
     
     if (!restaurantId) {
-      res.status(400).json({ 
-        success: false,
-        error: 'معرف المطعم غير موجود' 
-      });
+      res.status(400).json({ success: false, error: 'معرف المطعم غير موجود' });
       return;
     }
 
-    const {
-      categoryId, name, nameEn, description, descriptionEn,
-      price, discountedPrice, image, isAvailable, isFeatured,
-      sortOrder, preparationTime, calories, hasSizes, hasAddons,
-      sizes, addons
-    } = req.body;
+    const { categoryId, name, description, price, originalPrice, image, position, isAvailable, sku, trackStock, stock, minStockLevel } = req.body;
+    const gallery = normalizeGallery(req.body?.images, image);
 
-    const item = await MenuItem.findOne({
-      where: { 
-        id,
-        restaurantId
-      }
+    const item = await prisma.menuItem.findFirst({
+      where: { id, restaurantId }
     });
 
     if (!item) {
-      res.status(404).json({ 
-        success: false,
-        error: 'العنصر غير موجود' 
-      });
+      res.status(404).json({ success: false, error: 'العنصر غير موجود' });
       return;
     }
 
-    await item.update({
-      categoryId: categoryId || item.categoryId,
-      name: name || item.name,
-      nameEn: nameEn !== undefined ? nameEn : item.nameEn,
-      description: description !== undefined ? description : item.description,
-      descriptionEn: descriptionEn !== undefined ? descriptionEn : item.descriptionEn,
-      price: price || item.price,
-      discountedPrice: discountedPrice !== undefined ? discountedPrice : item.discountedPrice,
-      image: image !== undefined ? image : item.image,
-      isAvailable: isAvailable !== undefined ? isAvailable : item.isAvailable,
-      isFeatured: isFeatured !== undefined ? isFeatured : item.isFeatured,
-      sortOrder: sortOrder !== undefined ? sortOrder : item.sortOrder,
-      preparationTime: preparationTime !== undefined ? preparationTime : item.preparationTime,
-      calories: calories !== undefined ? calories : item.calories,
-      hasSizes: hasSizes !== undefined ? hasSizes : item.hasSizes,
-      hasAddons: hasAddons !== undefined ? hasAddons : item.hasAddons,
-      sizes: sizes !== undefined ? sizes : item.sizes,
-      addons: addons !== undefined ? addons : item.addons
+    // إذا تم تغيير الفئة، تحقق من وجودها
+    if (categoryId && categoryId !== item.categoryId) {
+      const category = await prisma.category.findFirst({
+        where: { id: categoryId, restaurantId }
+      });
+      if (!category) {
+        res.status(404).json({ success: false, error: 'الفئة الجديدة غير موجودة' });
+        return;
+      }
+    }
+
+    // `sku` غير المُرسَل يترك القديم؛ والمُرسَل فارغاً يمسحه عمداً — وهما
+    // حالتان مختلفتان لا يجوز خلطهما، وإلا تعذّر مسح رمزٍ خاطئ أبداً.
+    let nextSku = item.sku;
+    if (sku !== undefined) {
+      const skuResult = await normalizeMenuItemSku(sku, restaurantId, id);
+      if ('error' in skuResult) {
+        res.status(400).json({ success: false, error: skuResult.error });
+        return;
+      }
+      nextSku = skuResult.value;
+    }
+
+    const usdPricing: Record<string, any> = {};
+    const usdCheck = await applyUsdPriceInput('restaurant', item.restaurantId, req.body, usdPricing);
+    if (usdCheck.error) {
+      res.status(400).json({ success: false, error: usdCheck.error });
+      return;
+    }
+
+    const updatedItem = await prisma.menuItem.update({
+      where: { id },
+      data: {
+        sku: nextSku,
+        ...(trackStock !== undefined || stock !== undefined || minStockLevel !== undefined
+          ? normalizeStock(
+              trackStock !== undefined ? trackStock : item.trackStock,
+              stock !== undefined ? stock : item.stock,
+              minStockLevel !== undefined ? minStockLevel : item.minStockLevel
+            )
+          : {}),
+        categoryId: categoryId !== undefined ? categoryId : item.categoryId,
+        name: name || item.name,
+        description: description !== undefined ? description : item.description,
+        ...pickTranslatedText(req.body),
+        price: price || item.price,
+        originalPrice: originalPrice !== undefined ? originalPrice : item.originalPrice,
+        // المعرض إن أُرسل هو المرجع، والغلاف أوّل صوره — كما في منتجات المتجر
+        ...(gallery
+          ? { images: gallery, image: gallery[0] ?? null }
+          : { image: image !== undefined ? image : item.image }),
+        position: position !== undefined ? position : item.position,
+        isAvailable: isAvailable !== undefined ? isAvailable : item.isAvailable,
+        // آخِراً: في وضع الدولار يكتب السعر المحسوب فوق المُرسَل
+        ...usdPricing
+      }
     });
+    auditChanges(req, { businessType: 'restaurant', businessId: restaurantId, action: 'menu_item.update', entityType: 'menu_item', entityId: id }, item, updatedItem, ['price', 'originalPrice', 'isAvailable']);
 
     res.json({
       success: true,
       message: 'تم تحديث العنصر بنجاح',
-      data: item
+      data: updatedItem
     });
   } catch (error) {
     console.error('خطأ في تحديث العنصر:', error);
-    res.status(500).json({ 
-      success: false,
-      error: 'حدث خطأ في تحديث العنصر' 
-    });
+    res.status(500).json({ success: false, error: 'حدث خطأ في تحديث العنصر' });
   }
 };
 
@@ -569,40 +533,25 @@ export const deleteMenuItem = async (
     const restaurantId = await getRestaurantId(req);
     
     if (!restaurantId) {
-      res.status(400).json({ 
-        success: false,
-        error: 'معرف المطعم غير موجود' 
-      });
+      res.status(400).json({ success: false, error: 'معرف المطعم غير موجود' });
       return;
     }
 
-    const item = await MenuItem.findOne({
-      where: { 
-        id,
-        restaurantId
-      }
+    const item = await prisma.menuItem.findFirst({
+      where: { id, restaurantId }
     });
 
     if (!item) {
-      res.status(404).json({ 
-        success: false,
-        error: 'العنصر غير موجود' 
-      });
+      res.status(404).json({ success: false, error: 'العنصر غير موجود' });
       return;
     }
 
-    await item.destroy();
+    await prisma.menuItem.delete({ where: { id } });
 
-    res.json({
-      success: true,
-      message: 'تم حذف العنصر بنجاح'
-    });
+    res.json({ success: true, message: 'تم حذف العنصر بنجاح' });
   } catch (error) {
     console.error('خطأ في حذف العنصر:', error);
-    res.status(500).json({ 
-      success: false,
-      error: 'حدث خطأ في حذف العنصر' 
-    });
+    res.status(500).json({ success: false, error: 'حدث خطأ في حذف العنصر' });
   }
 };
 
@@ -615,41 +564,32 @@ export const toggleAvailability = async (
     const restaurantId = await getRestaurantId(req);
     
     if (!restaurantId) {
-      res.status(400).json({ 
-        success: false,
-        error: 'معرف المطعم غير موجود' 
-      });
+      res.status(400).json({ success: false, error: 'معرف المطعم غير موجود' });
       return;
     }
 
-    const item = await MenuItem.findOne({
-      where: { 
-        id,
-        restaurantId
-      }
+    const item = await prisma.menuItem.findFirst({
+      where: { id, restaurantId }
     });
 
     if (!item) {
-      res.status(404).json({ 
-        success: false,
-        error: 'العنصر غير موجود' 
-      });
+      res.status(404).json({ success: false, error: 'العنصر غير موجود' });
       return;
     }
 
-    await item.update({ isAvailable: !item.isAvailable });
+    const updatedItem = await prisma.menuItem.update({
+      where: { id },
+      data: { isAvailable: !item.isAvailable }
+    });
 
     res.json({
       success: true,
-      message: item.isAvailable ? 'العنصر متاح الآن' : 'العنصر غير متاح الآن',
-      data: { isAvailable: item.isAvailable }
+      message: updatedItem.isAvailable ? 'العنصر متاح الآن' : 'العنصر غير متاح الآن',
+      data: { isAvailable: updatedItem.isAvailable }
     });
   } catch (error) {
     console.error('خطأ في تغيير حالة العنصر:', error);
-    res.status(500).json({ 
-      success: false,
-      error: 'حدث خطأ في تغيير حالة العنصر' 
-    });
+    res.status(500).json({ success: false, error: 'حدث خطأ في تغيير حالة العنصر' });
   }
 };
 
@@ -662,58 +602,52 @@ export const getPublicMenu = async (
   try {
     const { slug } = req.params;
 
-    const restaurant = await Restaurant.findOne({
+    const restaurant = await prisma.restaurant.findFirst({
       where: { slug, isActive: true }
     });
 
     if (!restaurant) {
-      res.status(404).json({ 
-        success: false,
-        error: 'المطعم غير موجود' 
-      });
+      res.status(404).json({ success: false, error: 'المطعم غير موجود' });
       return;
     }
 
-    const categories = await Category.findAll({
-      where: { 
-        restaurantId: restaurant.id,
-        isActive: true 
-      },
-      order: [['sortOrder', 'ASC']],
-      include: [{
-        model: MenuItem,
-        as: 'menuItems',
-        where: { isAvailable: true },
-        required: false,
-        order: [['sortOrder', 'ASC']]
-      }]
+    const categories = await prisma.category.findMany({
+      where: { restaurantId: restaurant.id, isActive: true },
+      orderBy: { position: 'asc' }
     });
+
+    const menuItems = await prisma.menuItem.findMany({
+      where: { restaurantId: restaurant.id, isAvailable: true },
+      orderBy: { position: 'asc' }
+    });
+
+    // تجميع العناصر حسب الفئة
+    const categoriesWithItems = categories.map(category => ({
+      ...category,
+      menuItems: menuItems.filter(item => item.categoryId === category.id)
+    }));
 
     res.json({
       success: true,
       data: {
         restaurant: {
+          id: restaurant.id,
           name: restaurant.name,
+          slug: restaurant.slug,
           logo: restaurant.logo,
           coverImage: restaurant.coverImage,
           description: restaurant.description,
           phone: restaurant.phone,
           whatsapp: restaurant.whatsapp,
           primaryColor: restaurant.primaryColor,
-          secondaryColor: restaurant.secondaryColor,
-          backgroundColor: restaurant.backgroundColor,
-          textColor: restaurant.textColor,
-          fontFamily: restaurant.fontFamily
+          secondaryColor: restaurant.secondaryColor
         },
-        categories
+        categories: categoriesWithItems
       }
     });
   } catch (error) {
     console.error('خطأ في جلب القائمة العامة:', error);
-    res.status(500).json({ 
-      success: false,
-      error: 'حدث خطأ في جلب البيانات' 
-    });
+    res.status(500).json({ success: false, error: 'حدث خطأ في جلب البيانات' });
   }
 };
 
@@ -724,35 +658,37 @@ export const getMenuItemByShare = async (
   try {
     const { token } = req.params;
     
-    const item = await MenuItem.findOne({
-      where: { shareToken: token },
-      include: [
-        { model: Restaurant, as: 'restaurant' },
-        { model: Category, as: 'category' }
-      ]
+    const item = await prisma.menuItem.findFirst({
+      where: { id: token, isAvailable: true }
     });
 
     if (!item) {
-      res.status(404).json({ 
-        success: false,
-        error: 'العنصر غير موجود' 
-      });
+      res.status(404).json({ success: false, error: 'العنصر غير موجود' });
       return;
     }
 
-    // زيادة عدد المشاهدات
-    await item.increment('viewsCount');
-
-    res.json({
-      success: true,
-      data: item
+    // جلب بيانات المطعم والفئة بشكل منفصل
+    const restaurant = await prisma.restaurant.findUnique({
+      where: { id: item.restaurantId },
+      select: { id: true, name: true, slug: true, logo: true }
     });
+
+    let category = null;
+    if (item.categoryId) {
+      category = await prisma.category.findUnique({
+        where: { id: item.categoryId },
+        select: { id: true, name: true }
+      });
+    }
+
+    // لا يُمسّ `ordersCount` هنا: هو عدّاد **الطلبات** وعليه يُرتَّب «الأكثر
+    // طلباً». كان كلّ فتحٍ للرابط يزيده، فيرفع أيّ زائرٍ صنفاً بتحديث الصفحة.
+    // والمشاهدات تُحصى في `/public/events`.
+    const { cost: _cost, ...visible } = item as typeof item & { cost?: unknown };
+    res.json({ success: true, data: { ...visible, restaurant, category } });
   } catch (error) {
     console.error('❌ Error in getMenuItemByShare:', error);
-    res.status(500).json({ 
-      success: false,
-      error: 'حدث خطأ في جلب البيانات' 
-    });
+    res.status(500).json({ success: false, error: 'حدث خطأ في جلب البيانات' });
   }
 };
 
@@ -765,37 +701,55 @@ export const getMenuItemById = async (
     const restaurantId = await getRestaurantId(req);
     
     if (!restaurantId) {
-      res.status(400).json({ 
-        success: false,
-        error: 'معرف المطعم غير موجود' 
-      });
+      res.status(400).json({ success: false, error: 'معرف المطعم غير موجود' });
       return;
     }
 
-    const item = await MenuItem.findOne({
-      where: { 
-        id,
-        restaurantId
-      }
+    const item = await prisma.menuItem.findFirst({
+      where: { id, restaurantId }
     });
 
     if (!item) {
-      res.status(404).json({ 
-        success: false,
-        error: 'العنصر غير موجود' 
+      res.status(404).json({ success: false, error: 'العنصر غير موجود' });
+      return;
+    }
+
+    // جلب الفئة بشكل منفصل
+    let category = null;
+    if (item.categoryId) {
+      category = await prisma.category.findUnique({
+        where: { id: item.categoryId },
+        select: { id: true, name: true }
       });
+    }
+
+    res.json({ success: true, data: { ...item, category } });
+  } catch (error) {
+    console.error('خطأ في جلب العنصر:', error);
+    res.status(500).json({ success: false, error: 'حدث خطأ في جلب البيانات' });
+  }
+};
+
+// إصلاح share tokens (مبسط)
+export const fixMissingShareTokens = async (
+  req: AuthRequest,
+  res: Response
+): Promise<void> => {
+  try {
+    const restaurantId = await getRestaurantId(req);
+    
+    if (!restaurantId) {
+      res.status(400).json({ success: false, error: 'معرف المطعم غير موجود' });
       return;
     }
 
     res.json({
       success: true,
-      data: item
+      message: 'الرموز تعمل بشكل طبيعي',
+      data: { fixedCount: 0 }
     });
   } catch (error) {
-    console.error('خطأ في جلب العنصر:', error);
-    res.status(500).json({ 
-      success: false,
-      error: 'حدث خطأ في جلب البيانات' 
-    });
+    console.error('❌ Error:', error);
+    res.status(500).json({ success: false, error: 'حدث خطأ' });
   }
 };

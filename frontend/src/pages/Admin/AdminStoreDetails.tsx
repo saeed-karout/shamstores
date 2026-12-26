@@ -15,9 +15,9 @@ import { useAuth } from '@/hooks/useAuth';
 import { getImageUrl } from '@/utils/imageHelpers';
 
 const C = {
-  bg: '#082E24', card: '#112E23', surf: '#0F3D31', accent: '#C8E235',
-  text: '#E8F5E9', muted: '#9DC4AC', border: 'rgba(200,226,53,0.15)',
-  red: '#FF6B6B', blue: '#60A5FA', purple: '#A78BFA',
+  bg: 'rgb(var(--c-bg))', card: 'rgb(var(--c-card))', surf: 'rgb(var(--c-surf))', accent: 'rgb(var(--c-accent))',
+  text: 'rgb(var(--c-text))', muted: 'rgb(var(--c-muted))', border: 'rgba(var(--c-accent), 0.15)',
+  red: 'rgb(var(--c-red))', blue: 'rgb(var(--c-blue))', purple: 'rgb(var(--c-purple))',
 };
 
 interface StoreOwner {
@@ -105,63 +105,77 @@ const AdminStoreDetails: React.FC = () => {
     fetchStore();
   }, [id]);
 
-  const fetchStore = async () => {
-    try {
-      const response = await api.get(`/admin/stores/${id}`);
-      const storeData = response.data || response;
+  // pages/Admin/AdminStoreDetails.tsx - الجزء المصحح من fetchStore
 
-      console.log('✅ Store data received:', storeData);
-
-      setStore(storeData);
-
-      let parsedSettings = {
-        enableDelivery: true,
-        deliveryFee: 5,
-        freeDeliveryAbove: 100,
-        estimatedTime: 45
-      };
-
-      if (storeData.settings) {
-        try {
-          if (typeof storeData.settings === 'string') {
-            let cleanSettings = storeData.settings;
-            if (cleanSettings.includes('"0":"{"')) {
-              const match = cleanSettings.match(/(\{.*\})/);
-              if (match) {
-                cleanSettings = match[1];
-              }
-            }
-            parsedSettings = JSON.parse(cleanSettings);
-          } else {
-            parsedSettings = storeData.settings;
-          }
-        } catch (error) {
-          console.error('Error parsing settings:', error);
-        }
-      }
-
-      setFormData({
-        name: storeData.name || '',
-        slug: storeData.slug || '',
-        email: storeData.email || '',
-        phone: storeData.phone || '',
-        whatsapp: storeData.whatsapp || '',
-        address: storeData.address || '',
-        description: storeData.description || '',
-        latitude: storeData.latitude?.toString() || '',
-        longitude: storeData.longitude?.toString() || '',
-        primaryColor: storeData.primaryColor || '#3B82F6',
-        secondaryColor: storeData.secondaryColor || '#10B981',
-        isActive: storeData.isActive,
-        settings: parsedSettings
-      });
-    } catch (error) {
-      console.error('Error fetching store:', error);
-      toast.error('فشل تحميل بيانات المتجر');
-    } finally {
-      setLoading(false);
+const fetchStore = async () => {
+  try {
+    const response = await api.get(`/admin/stores/${id}`);
+    
+    // ✅ التصحيح: استخراج البيانات من response بشكل صحيح
+    let storeData;
+    
+    if (response?.data?.data) {
+      storeData = response.data.data;
+    } else if (response?.data) {
+      storeData = response.data;
+    } else {
+      storeData = response;
     }
-  };
+
+    console.log('✅ Store data received:', storeData);
+    console.log('✅ Store stats:', storeData.stats);
+    console.log('✅ Store owner:', storeData.owner);
+
+    setStore(storeData);
+
+    let parsedSettings = {
+      enableDelivery: true,
+      deliveryFee: 5,
+      freeDeliveryAbove: 100,
+      estimatedTime: 45
+    };
+
+    if (storeData.settings) {
+      try {
+        if (typeof storeData.settings === 'string') {
+          let cleanSettings = storeData.settings;
+          if (cleanSettings.includes('"0":"{')) {
+            const match = cleanSettings.match(/(\{.*\})/);
+            if (match) {
+              cleanSettings = match[1];
+            }
+          }
+          parsedSettings = JSON.parse(cleanSettings);
+        } else {
+          parsedSettings = storeData.settings;
+        }
+      } catch (error) {
+        console.error('Error parsing settings:', error);
+      }
+    }
+
+    setFormData({
+      name: storeData.name || '',
+      slug: storeData.slug || '',
+      email: storeData.email || '',
+      phone: storeData.phone || '',
+      whatsapp: storeData.whatsapp || '',
+      address: storeData.address || '',
+      description: storeData.description || '',
+      latitude: storeData.latitude?.toString() || '',
+      longitude: storeData.longitude?.toString() || '',
+      primaryColor: storeData.primaryColor || '#3B82F6',
+      secondaryColor: storeData.secondaryColor || '#10B981',
+      isActive: storeData.isActive ?? true,
+      settings: parsedSettings
+    });
+  } catch (error) {
+    console.error('Error fetching store:', error);
+    toast.error('فشل تحميل بيانات المتجر');
+  } finally {
+    setLoading(false);
+  }
+};
 
   const checkSlugAvailability = async (slug: string) => {
     if (!slug || slug === store?.slug) {
@@ -283,7 +297,7 @@ const AdminStoreDetails: React.FC = () => {
     }
   };
 
-  if (loading) return <Loader fullScreen />;
+  if (loading) return <Loader fullScreen variant="detail" />;
   if (!store) return <div style={{ color: C.text, padding: 24, textAlign: 'center' }}>المتجر غير موجود</div>;
 
   const inputStyle: React.CSSProperties = {
@@ -323,7 +337,7 @@ const AdminStoreDetails: React.FC = () => {
           ) : (
             <div style={{
               width: 48, height: 48,
-              background: 'linear-gradient(135deg, #A78BFA, #7C3AED)',
+              background: 'linear-gradient(135deg, rgb(var(--c-purple)), rgb(var(--c-purple)))',
               borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center'
             }}>
               <IoStorefront style={{ color: '#fff', fontSize: 20 }} />
@@ -336,7 +350,7 @@ const AdminStoreDetails: React.FC = () => {
         </div>
         <span style={{
           padding: '2px 12px', borderRadius: 999, fontSize: 12,
-          background: store.isActive ? 'rgba(200,226,53,0.12)' : 'rgba(255,107,107,0.12)',
+          background: store.isActive ? 'rgba(var(--c-accent), 0.12)' : 'rgba(var(--c-red), 0.12)',
           color: store.isActive ? C.accent : C.red,
         }}>
           {store.isActive ? 'نشط' : 'غير نشط'}
@@ -346,7 +360,7 @@ const AdminStoreDetails: React.FC = () => {
           <button
             onClick={() => navigate(`/admin/business/store/${id}/marketing`)}
             style={{
-              background: 'rgba(96,165,250,0.12)', color: C.blue,
+              background: 'rgba(var(--c-blue), 0.12)', color: C.blue,
               padding: '6px 14px', borderRadius: 10, fontSize: 13,
               border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6,
               fontFamily: 'Cairo, sans-serif'
@@ -360,7 +374,7 @@ const AdminStoreDetails: React.FC = () => {
             style={{
               padding: '6px 14px', borderRadius: 10, fontSize: 13, border: 'none', cursor: 'pointer',
               fontFamily: 'Cairo, sans-serif',
-              background: store.isActive ? 'rgba(200,226,53,0.12)' : 'rgba(200,226,53,0.12)',
+              background: store.isActive ? 'rgba(var(--c-accent), 0.12)' : 'rgba(var(--c-accent), 0.12)',
               color: store.isActive ? C.muted : C.accent,
             }}
           >
@@ -369,7 +383,7 @@ const AdminStoreDetails: React.FC = () => {
           <button
             onClick={handleDelete}
             style={{
-              background: C.red, color: '#fff',
+              background: C.red, color: 'rgb(var(--c-on-accent))',
               padding: '6px 14px', borderRadius: 10, fontSize: 13,
               border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6,
               fontFamily: 'Cairo, sans-serif'
@@ -382,7 +396,7 @@ const AdminStoreDetails: React.FC = () => {
       </div>
 
       {/* Stats Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 16, marginBottom: 24 }}>
+      <div className="ss-kpis" style={{ marginBottom: 24 }}>
         <div style={{ background: C.card, border: '1px solid ' + C.border, borderRadius: 16, padding: 16 }}>
           <p style={{ color: C.muted, fontSize: 13, margin: 0 }}>المنتجات</p>
           <p style={{ color: C.purple, fontSize: 26, fontWeight: 700, margin: '4px 0 0' }}>{store.stats?.productsCount || 0}</p>
@@ -494,7 +508,7 @@ const AdminStoreDetails: React.FC = () => {
                         style={{
                           ...inputStyle, flex: 1,
                           border: `1px solid ${!slugAvailable && formData.slug !== store.slug ? C.red : C.border}`,
-                          background: !slugAvailable && formData.slug !== store.slug ? 'rgba(255,107,107,0.08)' : C.surf,
+                          background: !slugAvailable && formData.slug !== store.slug ? 'rgba(var(--c-red), 0.08)' : C.surf,
                         }}
                         placeholder="my-store"
                         dir="ltr"
@@ -540,7 +554,7 @@ const AdminStoreDetails: React.FC = () => {
                   style={inputStyle}
                 />
               ) : (
-                <p style={{ color: C.text, margin: 0 }}>{store.email}</p>
+                <p style={{ color: C.text, margin: 0 }}><bdi>{store.email}</bdi></p>
               )}
             </div>
 
@@ -557,7 +571,7 @@ const AdminStoreDetails: React.FC = () => {
                   style={inputStyle}
                 />
               ) : (
-                <p style={{ color: C.text, margin: 0 }}>{store.phone || '-'}</p>
+                <p style={{ color: C.text, margin: 0 }}><bdi>{store.phone || '-'}</bdi></p>
               )}
             </div>
 
@@ -727,20 +741,20 @@ const AdminStoreDetails: React.FC = () => {
           </div>
 
           {/* معلومات المالك */}
-          <div style={{ marginTop: 24, padding: 16, background: 'rgba(167,139,250,0.06)', border: '1px solid rgba(167,139,250,0.15)', borderRadius: 12 }}>
+          <div style={{ marginTop: 24, padding: 16, background: 'rgba(var(--c-purple), 0.06)', border: '1px solid rgba(var(--c-purple), 0.15)', borderRadius: 12 }}>
             <h3 style={{ color: C.text, fontWeight: 700, marginBottom: 12, marginTop: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
               <IoKey size={18} style={{ color: C.purple }} />
               معلومات المالك
             </h3>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12 }}>
               <div><span style={{ color: C.muted }}>الاسم:</span> <span style={{ color: C.text }}>{store.storeOwner?.name || '-'}</span></div>
-              <div><span style={{ color: C.muted }}>البريد:</span> <span style={{ color: C.text }}>{store.storeOwner?.email || '-'}</span></div>
-              <div><span style={{ color: C.muted }}>الهاتف:</span> <span style={{ color: C.text }}>{store.storeOwner?.phone || '-'}</span></div>
+              <div><span style={{ color: C.muted }}>البريد:</span> <span style={{ color: C.text }}><bdi>{store.storeOwner?.email || '-'}</bdi></span></div>
+              <div><span style={{ color: C.muted }}>الهاتف:</span> <span style={{ color: C.text }}><bdi>{store.storeOwner?.phone || '-'}</bdi></span></div>
             </div>
           </div>
 
           {/* إعادة تعيين كلمة المرور */}
-          <div style={{ marginTop: 24, padding: 16, background: 'rgba(200,226,53,0.06)', border: '1px solid ' + C.border, borderRadius: 12 }}>
+          <div style={{ marginTop: 24, padding: 16, background: 'rgba(var(--c-accent), 0.06)', border: '1px solid ' + C.border, borderRadius: 12 }}>
             <h3 style={{ color: C.text, fontWeight: 700, marginBottom: 12, marginTop: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
               <IoKey size={18} style={{ color: C.accent }} />
               إعادة تعيين كلمة المرور

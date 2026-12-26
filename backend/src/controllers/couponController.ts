@@ -1,81 +1,9 @@
 // backend/src/controllers/couponController.ts
-
 import { Response } from 'express';
 import { AuthRequest } from '../types';
-import Coupon from '../models/Coupon';
-import Table from '../models/Table';
-import Restaurant from '../models/Restaurant';
-import Store from '../models/Store';
-import { Op, QueryTypes } from 'sequelize';
-import sequelize from '../config/database';
+import prisma from '../services/prisma';
 
-
-const getBusinessFromXSubdomain = async (req: AuthRequest): Promise<{ type: 'restaurant' | 'store', id: string, data: any } | null> => {
-  const xSubdomain = req.headers['x-subdomain'] as string;
-  
-  if (!xSubdomain) return null;
-  
-  console.log('🌐 Looking for business with X-Subdomain:', xSubdomain);
-  
-  // البحث عن متجر أولاً
-  let store = await Store.findOne({ 
-    where: { subdomain: xSubdomain, isActive: true }
-  });
-  
-  if (store) {
-    console.log('🛒 Found store by X-Subdomain:', store.name);
-    return { type: 'store', id: store.id, data: store };
-  }
-  
-  // ثم البحث عن مطعم
-  let restaurant = await Restaurant.findOne({ 
-    where: { subdomain: xSubdomain, isActive: true }
-  });
-  
-  if (restaurant) {
-    console.log('🍽️ Found restaurant by X-Subdomain:', restaurant.name);
-    return { type: 'restaurant', id: restaurant.id, data: restaurant };
-  }
-  
-  return null;
-};
-
-
-// دالة مساعدة للحصول على restaurantId أو storeId من الطلب (للمستخدمين المسجلين)
-const getBusinessIdFromAuth = async (req: AuthRequest): Promise<{ type: 'restaurant' | 'store', id: string } | null> => {
-  // للسوبر أدمن
-  if (req.user?.role === 'super_admin') {
-    const targetRestaurantId = req.query.restaurantId as string;
-    if (targetRestaurantId) return { type: 'restaurant', id: targetRestaurantId };
-    
-    const targetStoreId = req.query.storeId as string;
-    if (targetStoreId) return { type: 'store', id: targetStoreId };
-    
-    // جلب أول مطعم أو متجر
-    const restaurants = await Restaurant.findAll({ limit: 1 });
-    if (restaurants.length > 0) return { type: 'restaurant', id: restaurants[0].id };
-    
-    const stores = await Store.findAll({ limit: 1 });
-    if (stores.length > 0) return { type: 'store', id: stores[0].id };
-    
-    return null;
-  }
-  
-  // للمالك أو الموظف
-  if (req.user?.restaurantId) return { type: 'restaurant', id: req.user.restaurantId };
-  if (req.user?.storeId) return { type: 'store', id: req.user.storeId };
-  
-  // ✅ لسائق التوصيل (delivery_driver) - نحتاج إلى إيجاد طريقة أخرى
-  // سائق التوصيل مرتبط بمطعم أو متجر عبر restaurantId أو storeId في التوكن
-  if (req.user?.role === 'delivery_driver') {
-    // محاولة الحصول من header أو host
-    const fromHost = await getBusinessFromHost(req);
-    if (fromHost) return { type: fromHost.type, id: fromHost.id };
-  }
-  
-  return null;
-};
-// دالة مساعدة للحصول على business من subdomain أو host (للمستخدمين غير المسجلين)
+// دالة مساعدة للحصول على business من subdomain أو host
 const getBusinessFromHost = async (req: AuthRequest): Promise<{ type: 'restaurant' | 'store', id: string, data: any } | null> => {
   const host = req.get('host');
   if (!host) return null;
@@ -83,7 +11,6 @@ const getBusinessFromHost = async (req: AuthRequest): Promise<{ type: 'restauran
   const hostWithoutPort = host.split(':')[0];
   console.log('🌐 Getting business from host:', hostWithoutPort);
   
-  // استخدام X-Subdomain أولاً إذا كان موجوداً
   const xSubdomain = req.headers['x-subdomain'] as string;
   if (xSubdomain) {
     return getBusinessFromXSubdomain(req);
@@ -92,7 +19,6 @@ const getBusinessFromHost = async (req: AuthRequest): Promise<{ type: 'restauran
   const parts = hostWithoutPort.split('.');
   let subdomain: string | null = null;
   
-  // استخراج subdomain من host
   if (hostWithoutPort.includes('localhost') || hostWithoutPort.includes('127.0.0.1')) {
     if (parts.length >= 2 && parts[0] !== 'localhost' && parts[0] !== 'www') {
       subdomain = parts[0];
@@ -108,8 +34,7 @@ const getBusinessFromHost = async (req: AuthRequest): Promise<{ type: 'restauran
   
   console.log('🌐 Extracted subdomain from host:', subdomain);
   
-  // البحث عن متجر أولاً
-  let store = await Store.findOne({ 
+  let store = await prisma.store.findFirst({
     where: { subdomain, isActive: true }
   });
   
@@ -118,8 +43,7 @@ const getBusinessFromHost = async (req: AuthRequest): Promise<{ type: 'restauran
     return { type: 'store', id: store.id, data: store };
   }
   
-  // ثم البحث عن مطعم
-  let restaurant = await Restaurant.findOne({ 
+  let restaurant = await prisma.restaurant.findFirst({
     where: { subdomain, isActive: true }
   });
   
@@ -130,6 +54,66 @@ const getBusinessFromHost = async (req: AuthRequest): Promise<{ type: 'restauran
   
   return null;
 };
+
+// دالة مساعدة للحصول على business من X-Subdomain header
+const getBusinessFromXSubdomain = async (req: AuthRequest): Promise<{ type: 'restaurant' | 'store', id: string, data: any } | null> => {
+  const xSubdomain = req.headers['x-subdomain'] as string;
+  
+  if (!xSubdomain) return null;
+  
+  console.log('🌐 Looking for business with X-Subdomain:', xSubdomain);
+  
+  let store = await prisma.store.findFirst({
+    where: { subdomain: xSubdomain, isActive: true }
+  });
+  
+  if (store) {
+    console.log('🛒 Found store by X-Subdomain:', store.name);
+    return { type: 'store', id: store.id, data: store };
+  }
+  
+  let restaurant = await prisma.restaurant.findFirst({
+    where: { subdomain: xSubdomain, isActive: true }
+  });
+  
+  if (restaurant) {
+    console.log('🍽️ Found restaurant by X-Subdomain:', restaurant.name);
+    return { type: 'restaurant', id: restaurant.id, data: restaurant };
+  }
+  
+  return null;
+};
+
+// دالة مساعدة للحصول على businessId من الطلب (للمستخدمين المسجلين)
+const getBusinessIdFromAuth = async (req: AuthRequest): Promise<{ type: 'restaurant' | 'store', id: string } | null> => {
+  if (req.user?.role === 'super_admin') {
+    const targetRestaurantId = req.query.restaurantId as string;
+    if (targetRestaurantId) return { type: 'restaurant', id: targetRestaurantId };
+    
+    const targetStoreId = req.query.storeId as string;
+    if (targetStoreId) return { type: 'store', id: targetStoreId };
+    
+    const restaurants = await prisma.restaurant.findMany({ take: 1 });
+    if (restaurants.length > 0) return { type: 'restaurant', id: restaurants[0].id };
+    
+    const stores = await prisma.store.findMany({ take: 1 });
+    if (stores.length > 0) return { type: 'store', id: stores[0].id };
+    
+    return null;
+  }
+  
+  if (req.user?.restaurantId) return { type: 'restaurant', id: req.user.restaurantId };
+  if (req.user?.storeId) return { type: 'store', id: req.user.storeId };
+  
+  if (req.user?.role === 'delivery_driver') {
+    const fromHost = await getBusinessFromHost(req);
+    if (fromHost) return { type: fromHost.type, id: fromHost.id };
+  }
+  
+  return null;
+};
+
+// ==================== جلب الكوبونات ====================
 
 export const getCoupons = async (
   req: AuthRequest,
@@ -150,14 +134,14 @@ export const getCoupons = async (
 
     let coupons;
     if (business.type === 'restaurant') {
-      coupons = await Coupon.findAll({
+      coupons = await prisma.coupon.findMany({
         where: { restaurantId: business.id },
-        order: [['createdAt', 'DESC']]
+        orderBy: { createdAt: 'desc' }
       });
     } else {
-      coupons = await Coupon.findAll({
+      coupons = await prisma.coupon.findMany({
         where: { storeId: business.id },
-        order: [['createdAt', 'DESC']]
+        orderBy: { createdAt: 'desc' }
       });
     }
 
@@ -167,6 +151,8 @@ export const getCoupons = async (
     res.status(500).json({ success: false, error: 'حدث خطأ في جلب الكوبونات' });
   }
 };
+
+// ==================== جلب كوبون واحد ====================
 
 export const getCoupon = async (
   req: AuthRequest,
@@ -186,11 +172,11 @@ export const getCoupon = async (
 
     let coupon;
     if (business.type === 'restaurant') {
-      coupon = await Coupon.findOne({
+      coupon = await prisma.coupon.findFirst({
         where: { id, restaurantId: business.id }
       });
     } else {
-      coupon = await Coupon.findOne({
+      coupon = await prisma.coupon.findFirst({
         where: { id, storeId: business.id }
       });
     }
@@ -203,10 +189,7 @@ export const getCoupon = async (
       return;
     }
 
-    res.json({
-      success: true,
-      data: coupon
-    });
+    res.json({ success: true, data: coupon });
   } catch (error) {
     console.error('Error fetching coupon:', error);
     res.status(500).json({ 
@@ -216,6 +199,8 @@ export const getCoupon = async (
   }
 };
 
+// ==================== إنشاء كوبون جديد ====================
+
 export const createCoupon = async (
   req: AuthRequest,
   res: Response
@@ -223,7 +208,7 @@ export const createCoupon = async (
   try {
     const {
       code, description, discountType, discountValue,
-      minOrder, usageLimit, startDate, endDate,
+      minOrderAmount, usageLimit, validFrom, validUntil,
       isStoreOnly
     } = req.body;
 
@@ -242,25 +227,43 @@ export const createCoupon = async (
       description,
       discountType,
       discountValue,
-      minOrder,
+      minOrderAmount,
       usageLimit,
-      startDate,
-      endDate,
+      validFrom,
+      validUntil,
       isStoreOnly,
       business
     });
 
+    if (!code || !String(code).trim()) {
+      res.status(400).json({ success: false, error: 'رمز الكوبون مطلوب' });
+      return;
+    }
+    if (!['percentage', 'fixed'].includes(String(discountType))) {
+      res.status(400).json({ success: false, error: 'نوع الخصم غير صالح' });
+      return;
+    }
+    const numericValue = Number(discountValue);
+    if (!Number.isFinite(numericValue) || numericValue <= 0) {
+      res.status(400).json({ success: false, error: 'قيمة الخصم غير صالحة' });
+      return;
+    }
+    if (String(discountType) === 'percentage' && numericValue > 100) {
+      res.status(400).json({ success: false, error: 'نسبة الخصم لا يمكن أن تتجاوز 100%' });
+      return;
+    }
+
     // التحقق من وجود كوبون بنفس الكود
     let existingCoupon;
     if (business.type === 'restaurant') {
-      existingCoupon = await Coupon.findOne({
+      existingCoupon = await prisma.coupon.findFirst({
         where: { 
           code: code.toUpperCase(),
           restaurantId: business.id
         }
       });
     } else {
-      existingCoupon = await Coupon.findOne({
+      existingCoupon = await prisma.coupon.findFirst({
         where: { 
           code: code.toUpperCase(),
           storeId: business.id
@@ -276,28 +279,27 @@ export const createCoupon = async (
       return;
     }
 
+    // ملاحظة: كانت هذه الدالة تكتب أعمدة غير موجودة في المخطط
+    // (description / usedCount / validFrom / validUntil / createdBy /
+    // isStoreOnly / isRestaurantOnly) فيرمي Prisma ويفشل إنشاء أي كوبون.
     const couponData: any = {
-      code: code.toUpperCase(),
-      description,
+      code: String(code).toUpperCase(),
       discountType,
-      discountValue,
-      minOrder: minOrder || 0,
-      usageLimit: usageLimit || 1,
-      usedCount: 0,
-      startDate,
-      endDate,
+      discountValue: Number(discountValue),
+      minOrderAmount: minOrderAmount ? Number(minOrderAmount) : 0,
+      usageLimit: usageLimit ? Number(usageLimit) : null,
+      startDate: validFrom ? new Date(validFrom) : new Date(),
+      endDate: validUntil ? new Date(validUntil) : null,
       isActive: true
     };
 
     if (business.type === 'restaurant') {
       couponData.restaurantId = business.id;
-      couponData.isRestaurantOnly = true;
     } else {
       couponData.storeId = business.id;
-      couponData.isStoreOnly = true;
     }
 
-    const coupon = await Coupon.create(couponData);
+    const coupon = await prisma.coupon.create({ data: couponData });
 
     console.log('✅ Coupon created:', coupon.id);
 
@@ -315,6 +317,8 @@ export const createCoupon = async (
   }
 };
 
+// ==================== تحديث كوبون ====================
+
 export const updateCoupon = async (
   req: AuthRequest,
   res: Response
@@ -323,7 +327,7 @@ export const updateCoupon = async (
     const { id } = req.params;
     const {
       code, description, discountType, discountValue,
-      minOrder, usageLimit, startDate, endDate, isActive
+      minOrderAmount, usageLimit, validFrom, validUntil, isActive
     } = req.body;
 
     const business = await getBusinessIdFromAuth(req);
@@ -338,11 +342,11 @@ export const updateCoupon = async (
 
     let coupon;
     if (business.type === 'restaurant') {
-      coupon = await Coupon.findOne({
+      coupon = await prisma.coupon.findFirst({
         where: { id, restaurantId: business.id }
       });
     } else {
-      coupon = await Coupon.findOne({
+      coupon = await prisma.coupon.findFirst({
         where: { id, storeId: business.id }
       });
     }
@@ -355,22 +359,22 @@ export const updateCoupon = async (
       return;
     }
 
-    if (code && code !== coupon.code) {
+    if (code && code.toUpperCase() !== coupon.code) {
       let existingCoupon;
       if (business.type === 'restaurant') {
-        existingCoupon = await Coupon.findOne({
+        existingCoupon = await prisma.coupon.findFirst({
           where: { 
             code: code.toUpperCase(),
             restaurantId: business.id,
-            id: { [Op.ne]: id }
+            NOT: { id }
           }
         });
       } else {
-        existingCoupon = await Coupon.findOne({
+        existingCoupon = await prisma.coupon.findFirst({
           where: { 
             code: code.toUpperCase(),
             storeId: business.id,
-            id: { [Op.ne]: id }
+            NOT: { id }
           }
         });
       }
@@ -384,22 +388,25 @@ export const updateCoupon = async (
       }
     }
 
-    await coupon.update({
-      code: code ? code.toUpperCase() : coupon.code,
-      description: description !== undefined ? description : coupon.description,
-      discountType: discountType || coupon.discountType,
-      discountValue: discountValue || coupon.discountValue,
-      minOrder: minOrder !== undefined ? minOrder : coupon.minOrder,
-      usageLimit: usageLimit || coupon.usageLimit,
-      startDate: startDate || coupon.startDate,
-      endDate: endDate || coupon.endDate,
-      isActive: isActive !== undefined ? isActive : coupon.isActive
+    const updateData: any = {};
+    if (code !== undefined) updateData.code = code.toUpperCase();
+    if (discountType !== undefined) updateData.discountType = discountType;
+    if (discountValue !== undefined) updateData.discountValue = Number(discountValue);
+    if (minOrderAmount !== undefined) updateData.minOrderAmount = Number(minOrderAmount);
+    if (usageLimit !== undefined) updateData.usageLimit = usageLimit ? Number(usageLimit) : null;
+    if (validFrom !== undefined) updateData.startDate = new Date(validFrom);
+    if (validUntil !== undefined) updateData.endDate = validUntil ? new Date(validUntil) : null;
+    if (isActive !== undefined) updateData.isActive = isActive;
+
+    const updatedCoupon = await prisma.coupon.update({
+      where: { id },
+      data: updateData
     });
 
     res.json({
       success: true,
       message: 'تم تحديث الكوبون بنجاح',
-      data: coupon
+      data: updatedCoupon
     });
   } catch (error) {
     console.error('Error updating coupon:', error);
@@ -409,6 +416,8 @@ export const updateCoupon = async (
     });
   }
 };
+
+// ==================== حذف كوبون ====================
 
 export const deleteCoupon = async (
   req: AuthRequest,
@@ -428,11 +437,11 @@ export const deleteCoupon = async (
 
     let coupon;
     if (business.type === 'restaurant') {
-      coupon = await Coupon.findOne({
+      coupon = await prisma.coupon.findFirst({
         where: { id, restaurantId: business.id }
       });
     } else {
-      coupon = await Coupon.findOne({
+      coupon = await prisma.coupon.findFirst({
         where: { id, storeId: business.id }
       });
     }
@@ -445,7 +454,7 @@ export const deleteCoupon = async (
       return;
     }
 
-    await coupon.destroy();
+    await prisma.coupon.delete({ where: { id } });
 
     res.json({
       success: true,
@@ -460,7 +469,7 @@ export const deleteCoupon = async (
   }
 };
 
-// ==================== دالة التحقق من صحة الكوبون (للمستخدمين غير المسجلين في المتاجر) ====================
+// ==================== التحقق من صحة الكوبون (للمستخدمين غير المسجلين) ====================
 
 export const validateCoupon = async (
   req: AuthRequest,
@@ -472,7 +481,6 @@ export const validateCoupon = async (
 
     console.log('🔍 Validating coupon:', { code, orderTotal, tableId, slug });
 
-    // تحويل orderTotal إلى رقم مع التحقق من الصحة
     const total = Number(orderTotal);
     if (isNaN(total) || total <= 0) {
       res.status(400).json({ 
@@ -482,15 +490,31 @@ export const validateCoupon = async (
       return;
     }
 
-    // محاولة الحصول على business من مصادر مختلفة
     let business: { type: 'restaurant' | 'store'; id: string; data?: any } | null = null;
 
-    // 1. من X-Subdomain header (الأولوية القصوى)
-    business = await getBusinessFromXSubdomain(req);
-    
+    // ============================================================
+    // ⚠️ ثغرة أُغلقت هنا: ترتيب تحديد النشاط.
+    //
+    // كان `X-Subdomain` **أوّلاً** وهو ترويسة **يتحكّم بها العميل**. فكان أي زائر يرسل
+    // `X-Subdomain: victim` فيُعاد إليه كائن كوبون ذلك النشاط **كاملاً**.
+    //
+    // والترتيب الصحيح: هوية المستدعي المسجَّل أوّلاً (لا يمكن تزويرها)،
+    // ثم الـslug، ثم المضيف. والترويسة آخراً ودائماً.
+    //
+    // **وحتى مع الترتيب الصحيح، هذا المسار عامّ** — فلا يكفي منع الترويسة:
+    // `?slug=victim` يُغني عنها. لذلك اقتُطع الردّ أيضاً (انظر أسفل) فلا
+    // يعود `usageCount` ولا `id` ولا تواريخ الإنشاء.
+    // ============================================================
+
+    // 1. من المستخدم المصادق — أعلى سلطة، ولا يُزيَّف
+    const fromAuth = await getBusinessIdFromAuth(req);
+    if (fromAuth) {
+      business = fromAuth;
+    }
+
     // 2. من slug في query
     if (!business && slug) {
-      const restaurant = await Restaurant.findOne({
+      const restaurant = await prisma.restaurant.findFirst({
         where: { slug: slug as string }
       });
       if (restaurant) {
@@ -498,7 +522,7 @@ export const validateCoupon = async (
       }
       
       if (!business) {
-        const store = await Store.findOne({
+        const store = await prisma.store.findFirst({
           where: { slug: slug as string }
         });
         if (store) {
@@ -511,17 +535,14 @@ export const validateCoupon = async (
     if (!business) {
       business = await getBusinessFromHost(req);
     }
-    
-    // 4. من المستخدم المصادق (للمالك أو الموظف)
+
+    // 4. من X-Subdomain — آخراً، لأن العميل يتحكّم بالترويسة
     if (!business) {
-      const fromAuth = await getBusinessIdFromAuth(req);
-      if (fromAuth) {
-        business = fromAuth;
-      }
+      business = await getBusinessFromXSubdomain(req);
     }
 
     if (!business) {
-      console.log('❌ Could not determine business (restaurant or store)');
+      console.log('❌ Could not determine business');
       res.status(400).json({ 
         success: false,
         error: 'لم نتمكن من تحديد المتجر أو المطعم' 
@@ -531,26 +552,27 @@ export const validateCoupon = async (
 
     console.log(`✅ ${business.type === 'restaurant' ? 'Restaurant' : 'Store'} found:`, business.id);
 
-    // البحث عن الكوبون حسب نوع العمل
     let coupon;
     if (business.type === 'restaurant') {
-      coupon = await Coupon.findOne({
+      coupon = await prisma.coupon.findFirst({
         where: { 
           code: code.toUpperCase(),
           restaurantId: business.id,
           isActive: true,
-          startDate: { [Op.lte]: new Date() },
-          endDate: { [Op.gte]: new Date() }
+          startDate: { lte: new Date() },
+          // كوبون بلا تاريخ انتهاء يجب أن يبقى صالحاً
+          OR: [{ endDate: null }, { endDate: { gte: new Date() } }]
         }
       });
     } else {
-      coupon = await Coupon.findOne({
+      coupon = await prisma.coupon.findFirst({
         where: { 
           code: code.toUpperCase(),
           storeId: business.id,
           isActive: true,
-          startDate: { [Op.lte]: new Date() },
-          endDate: { [Op.gte]: new Date() }
+          startDate: { lte: new Date() },
+          // كوبون بلا تاريخ انتهاء يجب أن يبقى صالحاً
+          OR: [{ endDate: null }, { endDate: { gte: new Date() } }]
         }
       });
     }
@@ -563,8 +585,7 @@ export const validateCoupon = async (
       return;
     }
 
-    // التحقق من عدد الاستخدامات
-    if (coupon.usedCount >= coupon.usageLimit) {
+    if (coupon.usageLimit && coupon.usageCount >= coupon.usageLimit) {
       res.status(400).json({ 
         success: false,
         error: 'تم استنفاذ عدد استخدامات هذا الكوبون' 
@@ -572,16 +593,17 @@ export const validateCoupon = async (
       return;
     }
 
-    // التحقق من الحد الأدنى للطلب
-    if (total < Number(coupon.minOrder)) {
+    const minOrder = Number(coupon.minOrderAmount);
+    if (total < minOrder) {
       res.status(400).json({ 
         success: false,
-        error: `الحد الأدنى للطلب هو ${coupon.minOrder} ر.س` 
+        // بلا رمز عملة مكتوب: كان «ر.س» (ريال سعودي) في منتج سوري — والرمز
+        // الصحيح يختلف بعملة عرض كل نشاط، فتركُه للواجهة أسلم.
+        error: `الحد الأدنى للطلب هو ${minOrder}` 
       });
       return;
     }
 
-    // حساب قيمة الخصم
     let discountAmount = 0;
     if (coupon.discountType === 'percentage') {
       discountAmount = (total * Number(coupon.discountValue)) / 100;
@@ -597,10 +619,17 @@ export const validateCoupon = async (
       businessType: business.type
     });
 
+    // ⚠️ كان الردّ `...coupon` — أي كائن الكوبون **كاملاً**: المعرّف،
+    // وعدّاد الاستخدام، وحدّه، وتواريخ الإنشاء والتعديل، وارتباطه بالنشاط.
+    // وهذا مسار عامّ (بلا مصادقة)، فكان تعداد الأكواد يكشف بنية تسعير
+    // النشاط وحدود كوبوناته. الواجهة لا تحتاج إلا ما يلي.
     res.json({
       success: true,
       data: {
-        ...coupon.toJSON(),
+        code: coupon.code,
+        discountType: coupon.discountType,
+        discountValue: coupon.discountValue,
+        minOrderAmount: coupon.minOrderAmount,
         discountAmount: Math.round(discountAmount * 100) / 100
       }
     });

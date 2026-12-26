@@ -21,7 +21,8 @@ interface Props {
 const typeColors: Record<MarketingSectionType, string> = {
   announcement: 'from-purple-500 to-purple-600',
   banner: 'from-blue-500 to-blue-600',
-  offer: 'from-orange-500 to-orange-600'
+  offer: 'from-orange-500 to-orange-600',
+  popup: 'from-amber-500 to-amber-600'
 };
 
 const MarketingSectionList: React.FC<Props> = ({

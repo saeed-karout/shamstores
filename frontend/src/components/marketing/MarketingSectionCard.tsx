@@ -22,7 +22,8 @@ interface Props {
 const sectionTypeLabels: Record<MarketingSectionType, { label: string; color: string }> = {
   announcement: { label: '📢 إعلان', color: 'bg-blue-100 text-blue-800' },
   banner: { label: '🎨 بانر', color: 'bg-purple-100 text-purple-800' },
-  offer: { label: '🏷️ عرض', color: 'bg-orange-100 text-orange-800' }
+  offer: { label: '🏷️ عرض', color: 'bg-orange-100 text-orange-800' },
+  popup: { label: '🪟 نافذة منبثقة', color: 'bg-emerald-100 text-emerald-800' }
 };
 
 const MarketingSectionCard: React.FC<Props> = ({
@@ -70,7 +71,7 @@ const MarketingSectionCard: React.FC<Props> = ({
           <div className="flex items-center gap-2">
             <button
               onClick={() => onToggleActive(section.id, section.isActive)}
-              className="p-1.5 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-100"
+              className="p-1.5 text-gray-500 hover:text-gray-600 rounded-lg hover:bg-gray-100"
               title={section.isActive ? 'تعطيل' : 'تفعيل'}
             >
               {section.isActive ? (
@@ -129,16 +130,16 @@ const MarketingSectionCard: React.FC<Props> = ({
           <div className="mb-3 text-sm text-gray-600">
             {section.description && <p>{section.description}</p>}
             {section.descriptionEn && (
-              <p className="text-gray-400 text-xs mt-1">{section.descriptionEn}</p>
+              <p className="text-gray-500 text-xs mt-1">{section.descriptionEn}</p>
             )}
           </div>
         )}
 
         {/* Link */}
         {section.linkUrl && (
-          <div className="flex items-center gap-2 text-sm text-blue-500 mb-3">
+          <div className="flex items-center gap-2 text-sm text-blue-600 mb-3">
             <IoLink className="w-4 h-4" />
-            <a href={section.linkUrl} target="_blank" rel="noopener noreferrer" className="hover:underline truncate">
+            <a href={section.linkUrl} target="_blank" rel="noopener noreferrer" dir="ltr" className="hover:underline truncate py-3">
               {section.linkUrl}
             </a>
           </div>
@@ -149,16 +150,16 @@ const MarketingSectionCard: React.FC<Props> = ({
           <div className="flex items-center gap-4 text-xs text-gray-500 pt-2 border-t border-gray-100">
             <IoCalendar className="w-4 h-4" />
             {section.startAt && (
-              <span>من: {new Date(section.startAt).toLocaleDateString('ar-SA')}</span>
+              <span>من: {new Date(section.startAt).toLocaleDateString('ar-SY-u-nu-latn')}</span>
             )}
             {section.endAt && (
-              <span>إلى: {new Date(section.endAt).toLocaleDateString('ar-SA')}</span>
+              <span>إلى: {new Date(section.endAt).toLocaleDateString('ar-SY-u-nu-latn')}</span>
             )}
           </div>
         )}
 
         {/* Sort order */}
-        <div className="mt-2 text-xs text-gray-400">
+        <div className="mt-2 text-xs text-gray-500">
           ترتيب العرض: {section.sortOrder}
         </div>
       </div>

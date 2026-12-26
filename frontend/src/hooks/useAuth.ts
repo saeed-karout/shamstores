@@ -9,9 +9,10 @@ import axios from 'axios';
 import settingsService from '../services/settingsService';
 
 export const useAuth = () => {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [initialized, setInitialized] = useState(false);
+  // مستخدمٌ أُكِّد قبل لحظة في هذا التبويب يُعرض فوراً ويُراجَع في الخلفية
+  const [user, setUser] = useState<User | null>(() => authService.sessionUser());
+  const [loading, setLoading] = useState(!user);
+  const [initialized, setInitialized] = useState(!!user);
   const [maintenanceMode, setMaintenanceMode] = useState(false);
   const [settingsLoaded, setSettingsLoaded] = useState(false);
   const navigate = useNavigate();
@@ -80,6 +81,7 @@ export const useAuth = () => {
         console.log('🔍 Token exists, user already loaded');
         setLoading(false);
         setInitialized(true);
+        if (authService.sessionAge() > 5_000) void revalidateUser();
       }
     } else {
       console.log('🔍 No token, setting loading false');
@@ -89,10 +91,23 @@ export const useAuth = () => {
     }
   }, [location.pathname, maintenanceMode, settingsLoaded]);
 
+  // دورٌ تبدّل أو حسابٌ أُوقف منذ آخر صفحة — يسري بلا شاشة تحميل
+  const revalidateUser = async () => {
+    const fresh = await authService.getCurrentUser().catch(() => null);
+    if (fresh) {
+      setUser((previous) => (JSON.stringify(previous) === JSON.stringify(fresh) ? previous : fresh));
+    } else if (!authService.getToken()) {
+      setUser(null);
+    }
+  };
+
   const loadUser = async () => {
     try {
       console.log('🔍 Loading user...');
-      const currentUser = await authService.getCurrentUser();
+      // تعثّرٌ عابر (شبكةٌ أو خادمٌ يُعاد تشغيله) ليس خروجاً: الجلسة المرفوضة فعلاً
+      // (401) يُسحب رمزها هناك، وما بقي رمزه يُكمل بحسابه المحفوظ ويُراجَع بعد قليل
+      const currentUser =
+        (await authService.getCurrentUser()) || (authService.getToken() ? authService.getUser() : null);
       
       if (!currentUser) {
         throw new Error('No user data');
@@ -156,7 +171,14 @@ export const useAuth = () => {
       const requireEmailVerification = await settingsService.requireEmailVerification();
       if (requireEmailVerification && response.user?.isEmailVerified === false) {
         toast.error('يرجى تفعيل حسابك عبر البريد الإلكتروني أولاً');
+        authService.logout();
         setLoading(false);
+        const accountType = location.pathname.startsWith('/user/')
+          ? 'user'
+          : location.pathname.startsWith('/delivery/')
+            ? 'delivery'
+            : 'owner';
+        navigate('/auth/email-verification', { state: { email, accountType } });
         throw new Error('Email not verified');
       }
       
@@ -180,13 +202,15 @@ export const useAuth = () => {
         navigate('/admin', { replace: true });
       } else if (response.user.role === 'owner') {
         if (response.user.restaurantId) {
-          console.log('🔍 Redirecting to restaurant dashboard');
+          const destination = response.user.restaurant?.setupCompleted === false ? '/settings' : '/dashboard';
+          console.log('🔍 Redirecting restaurant owner to:', destination);
           setLoading(false);
-          navigate('/dashboard', { replace: true });
+          navigate(destination, { replace: true });
         } else if (response.user.storeId) {
-          console.log('🔍 Redirecting to store dashboard');
+          const destination = response.user.store?.setupCompleted === false ? '/store/settings' : '/dashboard';
+          console.log('🔍 Redirecting store owner to:', destination);
           setLoading(false);
-          navigate('/dashboard', { replace: true });
+          navigate(destination, { replace: true });
         } else {
           console.log('🔍 Redirecting to /');
           setLoading(false);
@@ -207,6 +231,19 @@ export const useAuth = () => {
     } catch (error: any) {
       console.error('❌ Login error:', error);
       setLoading(false);
+      const errorMessage = error.response?.data?.error || error.message;
+      const isEmailVerificationError = typeof errorMessage === 'string' &&
+        errorMessage.includes('تفعيل حسابك عبر البريد الإلكتروني');
+      if (isEmailVerificationError) {
+        const accountType = location.pathname.startsWith('/user/')
+          ? 'user'
+          : location.pathname.startsWith('/delivery/')
+            ? 'delivery'
+            : 'owner';
+        toast.error('يرجى تفعيل حسابك عبر البريد الإلكتروني أولاً');
+        navigate('/auth/email-verification', { state: { email, accountType } });
+        throw error;
+      }
       if (error.message !== 'Maintenance mode' && error.message !== 'Email not verified') {
         toast.error(error.response?.data?.error || 'فشل تسجيل الدخول');
       }
@@ -223,6 +260,7 @@ export const useAuth = () => {
   }) => {
     try {
       setLoading(true);
+      console.log('📝 Register start:', { email: data.email, hasRestaurantName: !!data.restaurantName });
       
       // ✅ التحقق من وضع الصيانة
       const isMaintenance = await settingsService.isMaintenanceMode();
@@ -241,20 +279,24 @@ export const useAuth = () => {
       }
       
       const response = await authService.register(data);
-      
+      const requireEmailVerification = response.requiresEmailVerification ?? await settingsService.requireEmailVerification();
+      console.log('📝 Register response:', { requiresEmailVerification: requireEmailVerification, hasToken: !!response.token });
+
+      // ✅ رسالة مختلفة إذا كان التفعيل مطلوباً
+      if (requireEmailVerification) {
+        toast.success('تم إنشاء الحساب. يرجى تفعيل بريدك الإلكتروني');
+        authService.logout();
+        setLoading(false);
+        console.log('📝 Register requires verification, skipping session set');
+        return response;
+      }
+
       if (response.user && !response.user.role) {
         response.user.role = 'user';
       }
       
       setUser(response.user);
-      
-      // ✅ رسالة مختلفة إذا كان التفعيل مطلوباً
-      const requireEmailVerification = await settingsService.requireEmailVerification();
-      if (requireEmailVerification) {
-        toast.success('تم إنشاء الحساب. يرجى تفعيل بريدك الإلكتروني');
-      } else {
-        toast.success('✅ تم إنشاء الحساب بنجاح');
-      }
+      toast.success('✅ تم إنشاء الحساب بنجاح');
       
       const redirectTo = localStorage.getItem('redirectAfterLogin');
       
@@ -279,6 +321,24 @@ export const useAuth = () => {
       }
       throw error;
     }
+  };
+
+  // ✅ دالة setAuthData - لتخزين بيانات المصادقة مباشرة (مستخدمة مع Firebase)
+  const setAuthData = (token: string, userData: User) => {
+    console.log('✅ setAuthData - storing token and user');
+    
+    // تخزين التوكن
+    localStorage.setItem('token', token);
+    
+    // تخزين بيانات المستخدم
+    localStorage.setItem('user', JSON.stringify(userData));
+    
+    // تحديث الحالة
+    setUser(userData);
+    setLoading(false);
+    setInitialized(true);
+    
+    console.log('✅ User data stored:', userData);
   };
 
   const logout = () => {
@@ -309,6 +369,7 @@ export const useAuth = () => {
     login,
     register,
     logout,
+    setAuthData, // ✅ دالة تخزين بيانات المصادقة
     isAuthenticated: !!user,
     isSuperAdmin,
     isOwner,

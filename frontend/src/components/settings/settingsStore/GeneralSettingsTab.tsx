@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { IoStorefront, IoCall, IoLogoWhatsapp, IoLocation, IoMap, IoTime, IoCash, IoLanguage, IoLocate, IoRefresh } from 'react-icons/io5';
 import Button from '@/components/common/Button';
 import toast from 'react-hot-toast';
+import { BusyDots } from '../../common/Skeleton';
 
 interface GeneralSettingsTabProps {
   initialData: any;
@@ -14,6 +15,7 @@ interface GeneralSettingsTabProps {
 const GeneralSettingsTab: React.FC<GeneralSettingsTabProps> = ({ initialData, onSave, saving }) => {
   const [formData, setFormData] = useState({
     name: '',
+    pwaShortName: '',
     email: '',
     phone: '',
     whatsapp: '',
@@ -33,6 +35,7 @@ const GeneralSettingsTab: React.FC<GeneralSettingsTabProps> = ({ initialData, on
     if (initialData) {
       setFormData({
         name: initialData.name || '',
+        pwaShortName: initialData.pwaShortName || '',
         email: initialData.email || '',
         phone: initialData.phone || '',
         whatsapp: initialData.whatsapp || '',
@@ -245,6 +248,24 @@ const GeneralSettingsTab: React.FC<GeneralSettingsTabProps> = ({ initialData, on
         </div>
 
         <div>
+          <label className="block text-sm font-medium mb-1">اسم التطبيق المختصر</label>
+          <input
+            type="text"
+            maxLength={24}
+            value={formData.pwaShortName || ''}
+            onChange={(e) => setFormData({ ...formData, pwaShortName: e.target.value })}
+            className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-green-500"
+            placeholder={formData.name || 'اسم قصير'}
+          />
+          {/* شاشة الهاتف تعرض نحو ١٢ محرفاً ثمّ تقطع. والاختيار للتاجر
+              لأنه وحده يعرف أي جزءٍ من اسمه يميّزه */}
+          <p className="text-xs text-gray-500 mt-1 leading-relaxed">
+            يظهر تحت أيقونة متجرك على شاشة هاتف الزبون. اتركه فارغاً
+            لاستعمال الاسم الكامل — لكن الشاشة تعرض نحو ١٢ محرفاً ثم تقطع.
+          </p>
+        </div>
+
+        <div>
           <label className="block text-sm font-medium mb-1">البريد الإلكتروني *</label>
           <input
             type="email"
@@ -305,7 +326,7 @@ const GeneralSettingsTab: React.FC<GeneralSettingsTabProps> = ({ initialData, on
               title="البحث عن الإحداثيات من العنوان"
             >
               {addressLoading ? (
-                <div className="animate-spin rounded-full h-5 w-5 border-2 border-white border-t-transparent" />
+                <BusyDots />
               ) : (
                 <IoRefresh size={18} />
               )}
@@ -338,7 +359,7 @@ const GeneralSettingsTab: React.FC<GeneralSettingsTabProps> = ({ initialData, on
                 className="flex items-center gap-2 px-3 py-1.5 bg-green-500 text-white text-sm rounded-lg hover:bg-green-600 transition disabled:opacity-50"
               >
                 {locationLoading ? (
-                  <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent" />
+                  <BusyDots />
                 ) : (
                   <IoLocate size={14} />
                 )}

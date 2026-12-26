@@ -1,208 +1,238 @@
-import React from 'react';
+// frontend/src/components/public/PublicMarketingSections.tsx
+//
+// المحتوى التسويقي للنشاط في واجهته: إعلانٌ قصير، وبانراتٌ متحرّكة، وعروض.
+//
+// **بألوان التاجر لا بألوان ثابتة.** كانت البطاقات مرسومةً بلوحة المنصّة
+// الداكنة (نصٌّ فاتح شبه أبيض) فوق واجهاتٍ أغلبها فاتحة — فيختفي عنوان
+// العرض في خلفيته. الآن متغيّرات الواجهة `sf` نفسها التي ترسم المنتجات.
+//
+// **والبانرات شرائح لا بطاقات.** البانر صورةٌ عريضة تُقلَّب بالإصبع؛ ثلاث
+// بطاقات متجاورة بعنوان «بانرات» كانت تبدو قائمةً لا إعلاناً.
+
+import React, { useLayoutEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { IoMegaphoneOutline, IoPricetagOutline, IoArrowBack } from 'react-icons/io5';
 import { getImageUrl } from '@/utils/imageHelpers';
+import { readThenRefresh } from '@/services/storefrontData';
+import BannerCarousel from '@/components/storefront/BannerCarousel';
+import { sf } from '@/utils/storefrontTheme';
+import { sd } from '@/utils/storefrontDesign';
+import { useT } from '@/i18n/storefront';
+import { SkeletonScope, SkeletonBlock } from '../common/Skeleton';
 
-export type MarketingSectionType = 'announcement' | 'banner' | 'offer';
+type SectionType = 'announcement' | 'banner' | 'offer';
 
-export interface PublicMarketingSection {
+export interface MarketingSection {
   id: string;
-  sectionType: MarketingSectionType;
-  title?: string | null;
-  titleEn?: string | null;
-  description?: string | null;
-  descriptionEn?: string | null;
-  imageUrl?: string | null;
-  linkUrl?: string | null;
+  businessType: string;
+  businessId: string;
+  sectionType: SectionType;
+  title?: string;
+  titleEn?: string;
+  description?: string;
+  descriptionEn?: string;
+  imageUrl?: string;
+  linkUrl?: string;
+  isActive: boolean;
+  sortOrder: number;
+  startAt?: string;
+  endAt?: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
-export interface PublicMarketingData {
-  sectionOrder?: MarketingSectionType[];
-  announcements?: PublicMarketingSection[];
-  banners?: PublicMarketingSection[];
-  offers?: PublicMarketingSection[];
+export interface MarketingData {
+  sectionOrder: SectionType[];
+  sections: MarketingSection[];
 }
 
 interface PublicMarketingSectionsProps {
-  marketing?: PublicMarketingData;
+  businessId?: string;
+  businessType?: 'restaurant' | 'store';
   className?: string;
+  limitPerSection?: number;
+  /**
+   * أيّ الأنواع يُعرض هنا — الصفحة قد تضع البانرات أعلاها والعروض أسفلها.
+   * غيابه يعني الكلّ بالترتيب الذي اختاره التاجر.
+   */
+  only?: SectionType[];
 }
 
-const DEFAULT_ORDER: MarketingSectionType[] = ['announcement', 'banner', 'offer'];
+/** رابطٌ داخليّ يفتح في الصفحة نفسها، والخارجيّ في تبويب جديد */
+const isInternal = (url: string) => url.startsWith('/');
 
-const getSectionTitle = (type: MarketingSectionType): string => {
-  switch (type) {
-    case 'announcement':
-      return 'إعلانات مهمة';
-    case 'banner':
-      return 'بنرات ترويجية';
-    case 'offer':
-      return 'عروض خاصة';
-    default:
-      return '';
-  }
-};
+const PublicMarketingSections: React.FC<PublicMarketingSectionsProps> = ({
+  businessId,
+  businessType,
+  className = '',
+  limitPerSection = 10,
+  only
+}) => {
+  const { t, lang } = useT();
+  const [marketing, setMarketing] = useState<MarketingData | null>(null);
+  const [loading, setLoading] = useState(!!(businessId && businessType));
 
-const displayText = (ar?: string | null, en?: string | null): string => ar || en || '';
-
-const maybeLink = (section: PublicMarketingSection) => {
-  if (!section.linkUrl) {
-    return undefined;
-  }
-
-  return section.linkUrl;
-};
-
-const PublicMarketingSections: React.FC<PublicMarketingSectionsProps> = ({ marketing, className = '' }) => {
-  const announcements = marketing?.announcements || [];
-  const banners = marketing?.banners || [];
-  const offers = marketing?.offers || [];
-  const sectionOrder = marketing?.sectionOrder?.length ? marketing.sectionOrder : DEFAULT_ORDER;
-
-  if (announcements.length === 0 && banners.length === 0 && offers.length === 0) {
-    return null;
-  }
-
-  const renderAnnouncements = () => {
-    if (announcements.length === 0) {
-      return null;
+  useLayoutEffect(() => {
+    if (!businessId || !businessType) {
+      setLoading(false);
+      return;
     }
+    // طلبٌ واحد ولو رُكّب المكوّن مرّتين (أعلى وأسفل)، ومحفوظٌ دقيقة
+    return readThenRefresh(`/marketing/public?businessType=${businessType}&businessId=${businessId}`, {
+      freshFor: 60_000,
+      onData: (data) => {
+        setMarketing(data?.sections ? (data as MarketingData) : null);
+        setLoading(false);
+      },
+      onError: (err) => {
+        console.error('Error fetching marketing data:', err);
+        setLoading(false);
+      }
+    });
+  }, [businessId, businessType]);
 
+  const pick = (section: MarketingSection, field: 'title' | 'description') =>
+    (lang === 'en' && section[`${field}En` as const]) || section[field] || section[`${field}En` as const] || '';
+
+  if (loading) {
+    // ظلّ شريحةٍ عريضة — المساحة محجوزة فلا تقفز الصفحة حين تصل الصور
     return (
-      <section className="space-y-2">
-        <h3 className="text-lg font-bold">{getSectionTitle('announcement')}</h3>
-        <div className="space-y-2">
-          {announcements.map((item) => (
-            <div key={item.id} className="bg-amber-50 border border-amber-200 rounded-xl p-3">
-              <p className="font-semibold text-amber-900">{displayText(item.title, item.titleEn)}</p>
-              {displayText(item.description, item.descriptionEn) && (
-                <p className="text-sm text-amber-800 mt-1">{displayText(item.description, item.descriptionEn)}</p>
-              )}
-              {maybeLink(item) && (
-                <a
-                  href={maybeLink(item)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-block mt-2 text-sm text-amber-700 underline"
-                >
-                  عرض التفاصيل
-                </a>
-              )}
-            </div>
-          ))}
-        </div>
-      </section>
+      <SkeletonScope className={className} style={{ padding: '8px 0' }}>
+        <SkeletonBlock h={0} r={16} style={{ height: 'auto', aspectRatio: '21 / 9' }} />
+      </SkeletonScope>
     );
-  };
+  }
 
-  const renderBanners = () => {
-    if (banners.length === 0) {
-      return null;
-    }
+  if (!marketing?.sections?.length) return null;
 
-    return (
-      <section className="space-y-2">
-        <h3 className="text-lg font-bold">{getSectionTitle('banner')}</h3>
-        <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide">
-          {banners.map((item) => {
-            const content = (
-              <div className="min-w-[280px] max-w-[360px] bg-white rounded-xl border shadow-sm overflow-hidden">
-                {item.imageUrl && (
-                  <img
-                    src={getImageUrl(item.imageUrl)}
-                    alt={displayText(item.title, item.titleEn) || 'banner'}
-                    className="w-full h-40 object-cover"
-                  />
-                )}
-                <div className="p-3">
-                  {displayText(item.title, item.titleEn) && (
-                    <p className="font-semibold">{displayText(item.title, item.titleEn)}</p>
-                  )}
-                  {displayText(item.description, item.descriptionEn) && (
-                    <p className="text-sm text-gray-600 mt-1">{displayText(item.description, item.descriptionEn)}</p>
+  const order = (marketing.sectionOrder?.length ? marketing.sectionOrder : ['announcement', 'banner', 'offer']) as SectionType[];
+  const types = order.filter((type) => !only || only.includes(type));
+
+  const blocks = types
+    .map((type) => {
+      const items = marketing.sections
+        .filter((section) => section.sectionType === type && section.isActive)
+        .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0))
+        .slice(0, limitPerSection);
+      if (items.length === 0) return null;
+
+      if (type === 'announcement') {
+        return (
+          <div key={type} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {items.map((section) => (
+              <div
+                key={section.id}
+                role="note"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 10,
+                  padding: '10px 14px',
+                  borderRadius: sd.rCard,
+                  background: sf.primarySoft,
+                  border: `${sd.borderW} solid ${sf.border}`,
+                  color: sf.text
+                }}
+              >
+                <IoMegaphoneOutline size={20} style={{ color: sf.primary, flexShrink: 0 }} />
+                <div style={{ minWidth: 0, lineHeight: 1.6 }}>
+                  <strong style={{ fontSize: 14 }}>{pick(section, 'title')}</strong>
+                  {pick(section, 'description') && (
+                    <span style={{ fontSize: 13, color: sf.muted }}> — {pick(section, 'description')}</span>
                   )}
                 </div>
               </div>
-            );
+            ))}
+          </div>
+        );
+      }
 
-            if (maybeLink(item)) {
-              return (
-                <a key={item.id} href={maybeLink(item)} target="_blank" rel="noreferrer" className="block">
-                  {content}
-                </a>
-              );
-            }
+      if (type === 'banner') {
+        return (
+          <BannerCarousel
+            key={type}
+            ariaLabel={t('عروض وإعلانات')}
+            slides={items
+              .filter((section) => section.imageUrl)
+              .map((section) => ({
+                id: section.id,
+                imageUrl: getImageUrl(section.imageUrl!),
+                title: pick(section, 'title'),
+                subtitle: pick(section, 'description'),
+                linkUrl: section.linkUrl || null
+              }))}
+          />
+        );
+      }
 
-            return <div key={item.id}>{content}</div>;
-          })}
-        </div>
-      </section>
-    );
-  };
-
-  const renderOffers = () => {
-    if (offers.length === 0) {
-      return null;
-    }
-
-    return (
-      <section className="space-y-2">
-        <h3 className="text-lg font-bold">{getSectionTitle('offer')}</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {offers.map((item) => {
-            const content = (
-              <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 flex gap-3">
-                {item.imageUrl && (
-                  <img
-                    src={getImageUrl(item.imageUrl)}
-                    alt={displayText(item.title, item.titleEn) || 'offer'}
-                    className="w-20 h-20 rounded-lg object-cover flex-shrink-0"
-                  />
-                )}
-                <div>
-                  <p className="font-semibold text-emerald-900">{displayText(item.title, item.titleEn)}</p>
-                  {displayText(item.description, item.descriptionEn) && (
-                    <p className="text-sm text-emerald-800 mt-1">{displayText(item.description, item.descriptionEn)}</p>
+      return (
+        <section key={type} aria-label={t('عروض خاصة')}>
+          <h2 style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '0 0 12px', fontSize: 18, fontWeight: 800, color: sf.text }}>
+            <IoPricetagOutline size={19} style={{ color: sf.accent }} />
+            {t('عروض خاصة')}
+          </h2>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 260px), 1fr))',
+              gap: 14
+            }}
+          >
+            {items.map((section) => {
+              const body = (
+                <>
+                  {section.imageUrl && (
+                    <img
+                      src={getImageUrl(section.imageUrl)}
+                      alt=""
+                      loading="lazy"
+                      style={{ width: '100%', aspectRatio: '16 / 9', objectFit: 'cover', display: 'block' }}
+                    />
                   )}
-                </div>
-              </div>
-            );
-
-            if (maybeLink(item)) {
-              return (
-                <a key={item.id} href={maybeLink(item)} target="_blank" rel="noreferrer">
-                  {content}
-                </a>
+                  <div style={{ padding: 14 }}>
+                    <h3 style={{ margin: '0 0 6px', fontSize: 15, fontWeight: 800, color: sf.text, lineHeight: 1.5 }}>
+                      {pick(section, 'title')}
+                    </h3>
+                    {pick(section, 'description') && (
+                      <p style={{ margin: 0, fontSize: 13, color: sf.muted, lineHeight: 1.7 }}>{pick(section, 'description')}</p>
+                    )}
+                    {section.linkUrl && (
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 10, fontSize: 13, fontWeight: 700, color: sf.accent }}>
+                        {t('عرض التفاصيل')}
+                        <IoArrowBack size={14} />
+                      </span>
+                    )}
+                  </div>
+                </>
               );
-            }
+              const cardStyle: React.CSSProperties = {
+                display: 'block',
+                borderRadius: sd.rCard,
+                overflow: 'hidden',
+                background: sf.card,
+                border: `${sd.borderW} solid ${sf.border}`,
+                boxShadow: sd.shadowCard,
+                textDecoration: 'none',
+                color: 'inherit'
+              };
+              if (!section.linkUrl) return <div key={section.id} style={cardStyle}>{body}</div>;
+              return isInternal(section.linkUrl) ? (
+                <Link key={section.id} to={section.linkUrl} style={cardStyle}>{body}</Link>
+              ) : (
+                <a key={section.id} href={section.linkUrl} target="_blank" rel="noopener noreferrer" style={cardStyle}>{body}</a>
+              );
+            })}
+          </div>
+        </section>
+      );
+    })
+    .filter(Boolean);
 
-            return <div key={item.id}>{content}</div>;
-          })}
-        </div>
-      </section>
-    );
-  };
-
-  const renderByType = (type: MarketingSectionType) => {
-    switch (type) {
-      case 'announcement':
-        return renderAnnouncements();
-      case 'banner':
-        return renderBanners();
-      case 'offer':
-        return renderOffers();
-      default:
-        return null;
-    }
-  };
+  if (blocks.length === 0) return null;
 
   return (
-    <div className={`space-y-5 ${className}`}>
-      {sectionOrder.map((type) => (
-        <React.Fragment key={type}>{renderByType(type)}</React.Fragment>
-      ))}
-      <style>{`
-        .scrollbar-hide::-webkit-scrollbar { display: none; }
-        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
-      `}</style>
+    <div className={className} dir={lang === 'en' ? 'ltr' : 'rtl'} style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+      {blocks}
     </div>
   );
 };

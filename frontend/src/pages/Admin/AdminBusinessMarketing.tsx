@@ -38,11 +38,12 @@ import {
 } from '../../types/marketing';
 import MarketingSectionList from '../../components/marketing/MarketingSectionList';
 import MarketingSectionForm from '../../components/marketing/MarketingSectionForm';
+import Loader from '../../components/common/Loader';
 
 const C = {
-  bg: '#082E24', card: '#112E23', surf: '#0F3D31', accent: '#C8E235',
-  text: '#E8F5E9', muted: '#9DC4AC', border: 'rgba(200,226,53,0.15)',
-  red: '#FF6B6B', blue: '#60A5FA', purple: '#A78BFA',
+  bg: 'rgb(var(--c-bg))', card: 'rgb(var(--c-card))', surf: 'rgb(var(--c-surf))', accent: 'rgb(var(--c-accent))',
+  text: 'rgb(var(--c-text))', muted: 'rgb(var(--c-muted))', border: 'rgba(var(--c-accent), 0.15)',
+  red: 'rgb(var(--c-red))', blue: 'rgb(var(--c-blue))', purple: 'rgb(var(--c-purple))',
 };
 
 const sectionTypeNames: Record<MarketingSectionType, { title: string; icon: JSX.Element; description: string }> = {
@@ -60,6 +61,11 @@ const sectionTypeNames: Record<MarketingSectionType, { title: string; icon: JSX.
     title: 'العروض',
     icon: <IoPricetag style={{ width: 20, height: 20 }} />,
     description: 'عروض خاصة وخصومات'
+  },
+  popup: {
+    title: 'النوافذ المنبثقة',
+    icon: <IoMegaphone style={{ width: 20, height: 20 }} />,
+    description: 'عرضٌ يظهر للزبون حين يفتح المتجر'
   }
 };
 
@@ -109,7 +115,7 @@ const AdminBusinessMarketing: React.FC = () => {
 
   const handleUpdateSectionOrder = async (newOrder: MarketingSectionType[]) => {
     try {
-      await marketingService.updateSectionOrder(type!, id!, newOrder);
+      await marketingService.updateSectionOrder(type!, id!, newOrder as any);
       setSectionOrder(newOrder);
       toast.success('تم تحديث ترتيب الأقسام بنجاح');
     } catch (error) {
@@ -194,16 +200,7 @@ const AdminBusinessMarketing: React.FC = () => {
 
   if (loading) {
     return (
-      <div style={{ background: C.bg, minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Cairo, sans-serif' }}>
-        <div style={{ textAlign: 'center' }}>
-          <div style={{
-            width: 64, height: 64, border: `4px solid ${C.accent}`,
-            borderTopColor: 'transparent', borderRadius: '50%',
-            animation: 'spin 1s linear infinite', margin: '0 auto 16px'
-          }} />
-          <p style={{ color: C.muted }}>جاري تحميل بيانات التسويق...</p>
-        </div>
-      </div>
+      <Loader fullScreen variant="list" label="جاري تحميل بيانات التسويق..." />
     );
   }
 
@@ -241,8 +238,8 @@ const AdminBusinessMarketing: React.FC = () => {
         {/* Admin Info Banner */}
         <div style={{
           marginBottom: 24, padding: 16,
-          background: 'rgba(96,165,250,0.08)',
-          border: '1px solid rgba(96,165,250,0.2)',
+          background: 'rgba(var(--c-blue), 0.08)',
+          border: '1px solid rgba(var(--c-blue), 0.2)',
           borderRadius: 12, display: 'flex', alignItems: 'flex-start', gap: 12
         }}>
           <IoMegaphone style={{ width: 20, height: 20, color: C.blue, flexShrink: 0, marginTop: 2 }} />
@@ -286,9 +283,9 @@ const AdminBusinessMarketing: React.FC = () => {
                               padding: '8px 16px', borderRadius: 10, cursor: 'move',
                               border: `2px solid ${snapshot.isDragging ? C.accent : (isAdminOnly ? C.purple : C.border)}`,
                               background: snapshot.isDragging
-                                ? 'rgba(200,226,53,0.08)'
+                                ? 'rgba(var(--c-accent), 0.08)'
                                 : isAdminOnly
-                                ? 'rgba(167,139,250,0.08)'
+                                ? 'rgba(var(--c-purple), 0.08)'
                                 : C.surf,
                               color: C.text,
                               ...provided.draggableProps.style,
@@ -298,7 +295,7 @@ const AdminBusinessMarketing: React.FC = () => {
                             <span style={{ fontWeight: 600, fontSize: 14 }}>{info.title}</span>
                             {isAdminOnly && (
                               <span style={{
-                                fontSize: 11, background: 'rgba(167,139,250,0.2)',
+                                fontSize: 11, background: 'rgba(var(--c-purple), 0.2)',
                                 color: C.purple, padding: '2px 8px', borderRadius: 999
                               }}>
                                 للمدير فقط

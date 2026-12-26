@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { MenuItem } from '../services/types';
-import Loader from '../components/common/Loader';
+import { ProductSkeleton } from '@/components/storefront/StorefrontSkeleton';
+import ItemComments from '@/components/storefront/ItemComments';
 import Button from '../components/common/Button';
 import Modal from '../components/common/Modal';
 import { useCart } from '../hooks/useCart';
@@ -25,7 +26,9 @@ import {
 import { Helmet } from 'react-helmet-async';
 import toast from 'react-hot-toast';
 import { getImageUrl } from '@/utils/imageHelpers';
+import ProductGallery from '@/components/storefront/ProductGallery';
 import { motion, AnimatePresence } from 'framer-motion';
+import { idFromParam, encodedProductParam } from '@/utils/productSlug';
 
 const C = {
   bg: '#082E24', card: '#112E23', surf: '#0F3D31', accent: '#C8E235',
@@ -36,10 +39,11 @@ const C = {
 const PublicItem: React.FC = () => {
   const { slug, itemId } = useParams<{ slug: string; itemId: string }>();
   const navigate = useNavigate();
-  const { addToCart } = useCart();
   const { isAuthenticated } = useAuth();
 
   const [item, setItem] = useState<MenuItem | null>(null);
+  // سلّة مطعم هذا الصنف — لا سلّة مشتركة للمنصّة
+  const { addToCart } = useCart((item as any)?.restaurantId || (item as any)?.restaurant?.id || null);
   const [loading, setLoading] = useState(true);
   const [quantity, setQuantity] = useState(1);
   const [selectedSize, setSelectedSize] = useState<string>('');
@@ -48,6 +52,7 @@ const PublicItem: React.FC = () => {
   const [showAddedToCart, setShowAddedToCart] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
   const [imageLoaded, setImageLoaded] = useState(false);
+  const [imageIndex, setImageIndex] = useState(0);
   const [isFavorite, setIsFavorite] = useState(false);
 
   useEffect(() => {
@@ -62,7 +67,7 @@ const PublicItem: React.FC = () => {
       setLoading(true);
       console.log('🔍 Fetching item with ID/token:', itemId);
 
-      const data = await api.get<MenuItem>(`/menu/share/${itemId}`);
+      const data = await api.get<MenuItem>(`/menu/share/${encodeURIComponent(idFromParam(itemId))}`);
       console.log('✅ Item data:', data);
 
       // معالجة المقاسات والإضافات
@@ -88,14 +93,11 @@ const PublicItem: React.FC = () => {
   };
 
   const shareItem = () => {
-    console.log('Item shareToken:', item?.shareToken);
+    // الرابط من المعرّف واسم الصنف — `shareToken` لا وجود له في قاعدة
+    // البيانات، فكان النسخ يفشل دائماً برسالة «رمز المشاركة غير متوفر»
+    if (!item) return;
 
-    if (!item?.shareToken) {
-      toast.error('رمز المشاركة غير متوفر لهذا العنصر');
-      return;
-    }
-
-    const url = `${window.location.origin}/${slug}/item/${item.shareToken}`;
+    const url = `${window.location.origin}/${slug}/item/${encodedProductParam(item.id, item.name)}`;
     navigator.clipboard.writeText(url);
     toast.success('✅ تم نسخ الرابط');
     setShowShareModal(false);
@@ -103,8 +105,7 @@ const PublicItem: React.FC = () => {
 
   const shareViaWhatsApp = () => {
     if (!item) return;
-    const shareToken = item.shareToken || item.id;
-    const url = `${window.location.origin}/${slug}/item/${shareToken}`;
+    const url = `${window.location.origin}/${slug}/item/${encodedProductParam(item.id, item.name)}`;
     const text = `تفحص هذا العنصر: ${item.name} - ${url}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
     setShowShareModal(false);
@@ -228,13 +229,7 @@ const PublicItem: React.FC = () => {
     return price.toFixed(2);
   };
 
-  if (loading) {
-    return (
-      <div style={{ minHeight: '100vh', background: C.bg }}>
-        <Loader fullScreen />
-      </div>
-    );
-  }
+  if (loading) return <ProductSkeleton />;
 
   if (!item) {
     return (
@@ -267,18 +262,36 @@ const PublicItem: React.FC = () => {
   const { unitPrice, originalPrice, totalPrice } = calculatePrice();
   const restaurant = item.restaurant as any;
   const basePrice = item.discountedPrice ? Number(item.discountedPrice) : Number(item.price);
+  /** كل صور الصنف، الغلاف أولاً — `images` يصل مصفوفةً أو نصّ JSON */
+  const itemImages = ((): string[] => {
+    const raw = (item as any).images;
+    let list: string[] = [];
+    if (Array.isArray(raw)) list = raw.filter(Boolean).map(String);
+    else if (typeof raw === 'string' && raw.trim()) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) list = parsed.filter(Boolean).map(String);
+      } catch {
+        /* نصٌّ ليس JSON — الغلاف وحده يكفي */
+      }
+    }
+    if (item.image && !list.includes(item.image)) list = [item.image, ...list];
+    return list;
+  })();
 
   return (
     <>
       <Helmet>
-        <title>{item.name} | {restaurant?.name || 'قائمة طعام'}</title>
+        <title>{(item as any).seoTitle?.trim() || `${item.name} | ${restaurant?.name || 'قائمة طعام'}`}</title>
         <meta name="description" content={item.description || `اطلب ${item.name} الآن`} />
         <meta property="og:title" content={item.name} />
         <meta property="og:description" content={item.description || ''} />
         {item.image && <meta property="og:image" content={getImageUrl(item.image)} />}
         <meta property="og:type" content="product" />
         <meta property="product:price:amount" content={item.price.toString()} />
-        <meta property="product:price:currency" content="SAR" />
+        {/* ⚠️ كانت "SAR" — تظهر في معاينة الرابط على واتساب وفيسبوك، وهي
+            القناة الأولى التي يتشارك بها السوريون روابط المنتجات. */}
+        <meta property="product:price:currency" content="SYP" />
       </Helmet>
 
       <div style={{ minHeight: '100vh', background: C.bg, fontFamily: 'Cairo, sans-serif' }} dir="rtl">
@@ -305,6 +318,8 @@ const PublicItem: React.FC = () => {
                   onClick={() => setIsFavorite(!isFavorite)}
                   style={{ padding: 8, background: 'transparent', border: 'none', cursor: 'pointer', borderRadius: '50%' }}
                   title="المفضلة"
+                  aria-label={isFavorite ? 'إزالة من المفضلة' : 'إضافة إلى المفضلة'}
+                  aria-pressed={isFavorite}
                 >
                   {isFavorite ? (
                     <IoHeart style={{ color: C.red, fontSize: 22 }} />
@@ -319,6 +334,7 @@ const PublicItem: React.FC = () => {
                   onClick={() => setShowShareModal(true)}
                   style={{ padding: 8, background: 'transparent', border: 'none', cursor: 'pointer', borderRadius: '50%' }}
                   title="مشاركة"
+                  aria-label="مشاركة"
                 >
                   <IoShare style={{ fontSize: 22, color: C.muted }} />
                 </motion.button>
@@ -348,17 +364,39 @@ const PublicItem: React.FC = () => {
               <div style={{ position: 'sticky', top: 96 }}>
                 {item.image ? (
                   <div style={{ position: 'relative', borderRadius: 24, overflow: 'hidden', boxShadow: '0 20px 60px rgba(0,0,0,0.4)', background: C.card, border: `1px solid ${C.border}` }}>
-                    {!imageLoaded && (
-                      <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        <Loader />
-                      </div>
+                    {/* ظلٌّ لامع مكان الصورة حتى تصل — لا دائرة تحميل */}
+                    {!imageLoaded && itemImages.length < 2 && (
+                      <div
+                        aria-hidden="true"
+                        style={{
+                          position: 'absolute',
+                          inset: 0,
+                          background: `linear-gradient(90deg, ${C.card} 25%, rgba(255,255,255,0.06) 50%, ${C.card} 75%)`,
+                          backgroundSize: '200% 100%',
+                          animation: 'sf-shimmer 1.4s ease-in-out infinite'
+                        }}
+                      />
                     )}
-                    <img
-                      src={getImageUrl(item.image)}
-                      alt={item.name}
-                      onLoad={() => setImageLoaded(true)}
-                      style={{ width: '100%', height: 'auto', objectFit: 'cover', display: 'block', opacity: imageLoaded ? 1 : 0, transition: 'opacity 0.5s' }}
-                    />
+                    <style>{`@keyframes sf-shimmer { 0% { background-position: 100% 0 } 100% { background-position: -100% 0 } }`}</style>
+                    {/* صنفٌ بأكثر من صورة يُعرض معرضاً يُسحب ويُكبَّر — وبصورةٍ واحدة كما كان */}
+                    {itemImages.length > 1 ? (
+                      <ProductGallery
+                        images={itemImages}
+                        index={imageIndex}
+                        onIndexChange={setImageIndex}
+                        alt={item.name}
+                        height={400}
+                        radius={0}
+                        accent={C.accent}
+                      />
+                    ) : (
+                      <img
+                        src={getImageUrl(item.image)}
+                        alt={item.name}
+                        onLoad={() => setImageLoaded(true)}
+                        style={{ width: '100%', height: 'auto', objectFit: 'cover', display: 'block', opacity: imageLoaded ? 1 : 0, transition: 'opacity 0.5s' }}
+                      />
+                    )}
 
                     {/* علامة الخصم */}
                     {item.discountedPrice && (
@@ -378,7 +416,8 @@ const PublicItem: React.FC = () => {
                   initial={{ scale: 0 }}
                   animate={{ scale: 1 }}
                   transition={{ delay: 0.3, type: 'spring' }}
-                  style={{ position: 'absolute', bottom: -16, left: -16, background: '#16A34A', color: '#fff', borderRadius: 16, padding: '12px 24px', boxShadow: '0 8px 24px rgba(0,0,0,0.3)' }}
+                  // مع المعرض ينتقل إلى أعلى الصورة — أسفلها صارت المصغّرات
+                  style={{ position: 'absolute', ...(itemImages.length > 1 ? { top: 12, left: 12 } : { bottom: -16, left: -16 }), zIndex: 3, background: '#16A34A', color: '#fff', borderRadius: 16, padding: '12px 24px', boxShadow: '0 8px 24px rgba(0,0,0,0.3)' }}
                 >
                   <div style={{ fontSize: 12, opacity: 0.9 }}>السعر</div>
                   <div style={{ fontSize: 22, fontWeight: 700 }}>{formatPrice(totalPrice)} ل.س</div>
@@ -574,12 +613,14 @@ const PublicItem: React.FC = () => {
                       whileHover={{ scale: 1.1 }}
                       whileTap={{ scale: 0.9 }}
                       onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                      aria-label="إنقاص الكمية"
                       style={{ width: 40, height: 40, borderRadius: '50%', background: 'rgba(200,226,53,0.2)', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: C.text }}
                     >
                       <IoRemove size={20} />
                     </motion.button>
                     <span style={{ fontWeight: 700, fontSize: 20, width: 32, textAlign: 'center' }}>{quantity}</span>
                     <motion.button
+                      aria-label="زيادة الكمية"
                       whileHover={{ scale: 1.1 }}
                       whileTap={{ scale: 0.9 }}
                       onClick={() => setQuantity(quantity + 1)}
@@ -632,6 +673,11 @@ const PublicItem: React.FC = () => {
                 )}
               </motion.div>
             </motion.div>
+          </div>
+
+          {/* تعليقات الزبائن على الوجبة */}
+          <div style={{ maxWidth: 880, margin: '0 auto', padding: '0 16px 40px' }}>
+            <ItemComments kind="menuItem" itemId={item.id} />
           </div>
         </div>
 

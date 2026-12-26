@@ -5,8 +5,25 @@ import { ApiResponse } from './types';
 import toast from 'react-hot-toast';
 import { getCurrentSubdomain, isMainDomain } from '../utils/subdomain';
 
-// ✅ ثابت واحد للـ base URL مع /api دائماً
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+// ==================== تحديد رابط الـ API ====================
+// أولوية VITE_API_URL. عند غيابها:
+//   - في التطوير: خادم محلي على 5000
+//   - في الإنتاج: نفس الأصل (/api) — يعمل مباشرة مع النشر بتطبيق واحد
+//     وعلى النطاقات المخصصة بلا أي إعداد إضافي.
+const resolveApiUrl = (): string => {
+  const configured = import.meta.env.VITE_API_URL as string | undefined;
+  if (configured && configured.trim()) return configured.trim().replace(/\/+$/, '');
+
+  if (typeof window !== 'undefined') {
+    const host = window.location.hostname;
+    const isLocal = host === 'localhost' || host === '127.0.0.1' || host.endsWith('.localhost');
+    if (isLocal) return 'http://localhost:5000/api';
+  }
+
+  return '/api';
+};
+
+const API_URL = resolveApiUrl();
 
 // ==================== Re-export subdomain utilities ====================
 export { getCurrentSubdomain, isMainDomain };
@@ -15,6 +32,20 @@ export { getCurrentSubdomain, isMainDomain };
 export const getApiBaseUrl = (): string => {
   return API_URL;
 };
+
+/**
+ * كتاباتٌ لا تمسّ بيانات الحساب: أصنافٌ وطلباتٌ وإشعارات وما شابهها.
+ *
+ * **قائمة سماح:** كل كتابةٍ سواها (متجرٌ جديد، خطّة، فريق، إعدادات…) تُعدّ
+ * تغييراً في الحساب، فتُطرح نسخته المحفوظة ويُسأل الخادم قبل رسم الصفحة
+ * التالية. فمسارٌ يُضاف غداً يكون أبطأ بلحظة لا خاطئاً.
+ */
+const ACCOUNT_NEUTRAL_WRITES =
+  /^\/(?:store\/(?:products|categories|orders|inventory|public)|menu|orders|notifications|upload|customers|public|comments|coupons|inventory|pos|cod|colors|tables|ai|pricing|loyalty|reservations|support|marketing|advertisements)(?:[/?]|$)/;
+
+let accountChangedAt = 0;
+/** آخر لحظةٍ كُتب فيها ما قد يغيّر المستخدم أو متجره أو خطّته */
+export const getAccountChangedAt = (): number => accountChangedAt;
 
 class ApiService {
   private api: AxiosInstance;
@@ -32,6 +63,7 @@ class ApiService {
     '/orders/track',
     '/delivery/login',
     '/public',      // للمسار العام
+    '/store/public',
   ];
 
   private protectedPaths = [
@@ -52,11 +84,24 @@ class ApiService {
     '/orders/stats',
     '/menu/items',
     '/store/inventory/stats',
+    // قسمٌ مقيَّدٌ بالخطة: 403 هنا حالةٌ متوقّعة تُعرض بلوحةِ ترقية،
+    // لا خطأٌ يُصرخ به في وجه من لم يشترك بعد
+    '/analytics/visits',
+    // الكاشير يعرض أخطاء البيع بنفسه — وطابور «دون اتصال» يعيد المحاولة
+    // في الخلفية، ففقاعة «خطأ في الاتصال» مع كل محاولة ضجيجٌ لا معلومة
+    // (يطابق `/pos/sales/…` أيضاً، وشاشة المرتجع تعرض خطأها بنفسها)
+    '/pos/sale',
+    // دون اتصال تُعرض أصناف الجهاز المحفوظة — فقاعة خطأٍ مع كل حرفٍ بحث ضجيج
+    '/pos/products',
+    // المساعد الذكي يعرض الحصّة والترقية بنفسه — 403 للخطة المجانية حالةٌ
+    // متوقّعة لا خطأ، ولا يجوز أن تُعيد التاجر إلى الرئيسية وسط المراجعة
+    '/ai/',
+    // تسوية التحصيل مقيّدة بالخطة: بطاقتها في تفاصيل الطلب تختفي بصمت عند
+    // 403، وشاشتها تعرض الترقية والأخطاء بنفسها
+    '/cod/',
   ];
 
   constructor() {
-    console.log('🌐 API Base URL:', API_URL);
-    
     this.api = axios.create({
       baseURL: API_URL,
       headers: {
@@ -104,10 +149,14 @@ class ApiService {
       (error) => Promise.reject(error)
     );
 
-    // Interceptor للردود (نفس الكود القديم بدون تغيير جوهري)
+    // Interceptor للردود
     this.api.interceptors.response.use(
       (response) => {
         console.log('✅ Response received:', response.config.url);
+        const method = (response.config.method || 'get').toLowerCase();
+        if (method !== 'get' && !ACCOUNT_NEUTRAL_WRITES.test(response.config.url || '')) {
+          accountChangedAt = Date.now();
+        }
         return response;
       },
       (error: AxiosError<ApiResponse>) => {
@@ -137,7 +186,9 @@ class ApiService {
 
         if (error.response?.status === 403) {
           const errorMessage = error.response?.data?.error || 'لا تملك صلاحية الوصول';
-          toast.error(errorMessage);
+          // المعرّف = النصّ: طلباتٌ متوازية تُرفض للسبب نفسه كانت تكدّس
+          // الرسالة ذاتها مرّاتٍ فوق بعضها (شاشة الكاشير: ثلاث)
+          toast.error(errorMessage, { id: errorMessage });
           
           if (originalRequest?.url?.includes('/store/') && !localStorage.getItem('user')?.includes('storeId')) {
             window.location.href = '/dashboard';
@@ -208,15 +259,34 @@ class ApiService {
           });
         }
         
-        if (error.response?.data?.error && !isSilentPath && error.response.status !== 401 && error.response.status !== 404) {
-          toast.error(error.response.data.error);
-        } else if (error.response?.status !== 401 && !isSilentPath && !isPublicPath && error.response?.status !== 403 && error.response?.status !== 404) {
-          toast.error('حدث خطأ في الاتصال بالخادم');
+        // 410 = المورد كان موجوداً وأُوقف. الصفحة تعرض الحالة بنفسها
+        // بشرح كامل، فرسالة حمراء عائمة فوقها تكرارٌ يوحي بعطل لا بحالة.
+        const handledByPage = error.response?.status === 410;
+
+        if (
+          error.response?.data?.error &&
+          !isSilentPath &&
+          !handledByPage &&
+          error.response.status !== 401 &&
+          error.response.status !== 404
+        ) {
+          toast.error(error.response.data.error, { id: error.response.data.error });
+        } else if (!handledByPage && error.response?.status !== 401 && !isSilentPath && !isPublicPath && error.response?.status !== 403 && error.response?.status !== 404) {
+          toast.error('حدث خطأ في الاتصال بالخادم', { id: 'network-error' });
         }
         
         return Promise.reject(error);
       }
     );
+  }
+
+  // ==================== الوصول إلى نسخة axios ====================
+  /**
+   * للحالات التي تحتاج غلاف الرد كاملاً (success / error / data)
+   * بدل قيمة data المستخرجة فقط.
+   */
+  get client(): AxiosInstance {
+    return this.api;
   }
 
   // ==================== دوال عامة ====================
@@ -303,28 +373,74 @@ class ApiService {
     }
   }
 
-
-async upload<T>(url: string, file: File, type: string = 'general'): Promise<T> {
-  try {
-    console.log('📤 Upload request:', url, type);
-    const formData = new FormData();
-    formData.append('image', file);
-    formData.append('type', type);
-
-    const response = await this.api.post<ApiResponse<T>>(url, formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
-    });
-    
-    console.log('📥 Upload response:', response.data);
-    return response.data.data as T;
-  } catch (error) {
-    console.error('❌ Upload error:', error);
-    throw error;
+  /**
+   * ينزّل ملفّاً من مسارٍ محروس.
+   *
+   * **لماذا طريقةٌ خاصّة:** `get` يفكّ الغلاف عن `response.data.data`
+   * ويمرّر وسيطه الثاني كمعاملات استعلام — فلا سبيل لطلب `blob` ولا
+   * لتفادي الفكّ. والرابط المباشر في `<a href>` لا يحمل ترويسة المصادقة،
+   * فيرتدّ بـ401 أو — أسوأ — يُنزّل ملفّاً محتواه رسالة الخطأ.
+   */
+  async downloadBlob(url: string): Promise<Blob> {
+    const response = await this.api.get(url, { responseType: 'blob' });
+    return response.data as Blob;
   }
+
+  /**
+   * يرسل جسماً خامّاً بنوعٍ محدَّد — لاستيراد CSV.
+   *
+   * `post` يرسل JSON دائماً، وتغليف ملفٍّ بميغابايت في سلسلة JSON يهرّب
+   * علامات التنصيص مرّتين ويتجاوز حدّ الجسم العامّ على الخادم.
+   */
+  async postRaw<T>(url: string, body: string, contentType: string): Promise<T> {
+    const response = await this.api.post<ApiResponse<T>>(url, body, {
+      headers: { 'Content-Type': contentType }
+    });
+    return response.data.data as T;
+  }
+
+  async upload<T>(url: string, file: File, type: string = 'general'): Promise<T> {
+    try {
+      console.log('📤 Upload request:', url, type);
+      const formData = new FormData();
+      formData.append('image', file);
+      formData.append('type', type);
+
+      const response = await this.api.post<ApiResponse<T>>(url, formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+      
+      console.log('📥 Upload response:', response.data);
+      return response.data.data as T;
+    } catch (error) {
+      console.error('❌ Upload error:', error);
+      throw error;
+    }
+  }
+
+  // في ApiService class
+getApiBaseUrl(): string {
+  return API_URL;
 }
 
+ async getPublicBusiness(identifier?: string): Promise<any> {
+  // استخدام المعرف الممرر، أو استخراج الـ subdomain من الـ URL
+  const id = identifier || getCurrentSubdomain();
+  
+  // التحقق: إذا لم يتم العثور على معرف، لا ترسل الطلب وأعد خطأ مفهوم
+  if (!id) {
+    console.warn('⚠️ Cannot fetch public business: No identifier or subdomain found.');
+    return Promise.reject(new Error('No business identifier found.'));
+  }
+  
+  console.log('🌐 Fetching public business for identifier:', id);
+  // أرسل الطلب إلى المسار الصحيح فقط
+  const response = await this.get(`/public/${id}`);
+  return response;
+}
+  
   // ==================== دوال المصادقة ====================
   async login(email: string, password: string): Promise<any> {
     return this.post('/auth/login', { email, password });
@@ -387,6 +503,9 @@ async upload<T>(url: string, file: File, type: string = 'general'): Promise<T> {
   async updateStoreProfile(data: any): Promise<any> {
     return this.put('/store/profile', data);
   }
+  async createStoreBranch(data: any): Promise<any> {
+    return this.post('/store/branches', data);
+  }
   async getStoreProducts(): Promise<any[]> {
     return this.get('/store/products');
   }
@@ -407,17 +526,18 @@ async upload<T>(url: string, file: File, type: string = 'general'): Promise<T> {
   }
 
   // ==================== دوال الصفحات العامة (Subdomain) ====================
-  async getPublicBusiness(): Promise<any> {
-    return this.get('/public');
-  }
+  // ✅ تم تصحيح هذه الدوال
   async getPublicCategories(): Promise<any[]> {
-    return this.get('/public/categories');
+    const business = await this.getPublicBusiness();
+    return business.categories || [];
   }
   async getPublicMenuItems(): Promise<any[]> {
-    return this.get('/public/menu-items');
+    const business = await this.getPublicBusiness();
+    return business.menuItems || [];
   }
   async getPublicProducts(): Promise<any[]> {
-    return this.get('/public/products');
+    const business = await this.getPublicBusiness();
+    return business.products || [];
   }
   async getPublicTable(tableId: string): Promise<any> {
     return this.get(`/public/table/${tableId}`);
