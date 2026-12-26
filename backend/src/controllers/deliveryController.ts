@@ -1668,7 +1668,8 @@ export const uploadDeliveryProof = async (
       where: {
         id: orderId,
         assignedDriverId: driverId,
-        status: { in: ['delivering'] }
+        // بعد التسليم أيضاً: على شبكةٍ ضعيفة يصل التسليم أولاً وتلحقه الصورة
+        status: { in: ['delivering', 'delivered'] }
       }
     });
 
@@ -1676,6 +1677,16 @@ export const uploadDeliveryProof = async (
       res.status(404).json({
         success: false,
         error: 'الطلب غير موجود أو غير قيد التوصيل'
+      });
+      return;
+    }
+
+    // إثباتٌ وصل لا يُستبدل بعد التسليم. وإعادة إرسالٍ ضاع ردّها تلقى نجاحاً
+    if (order.status === 'delivered' && (order.deliveryProofImage || order.deliveryProofSignature)) {
+      res.json({
+        success: true,
+        message: 'إثبات التسليم محفوظ بالفعل',
+        data: { proofType: order.deliveryProofType, takenAt: order.proofTakenAt }
       });
       return;
     }
