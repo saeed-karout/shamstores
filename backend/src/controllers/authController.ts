@@ -449,8 +449,10 @@ export const login = async (
       return;
     }
 
+    // حساب المندوب ينشئه صاحب المحلّ أو المشرف ويسلّمه كلمة المرور، وقد يكون
+    // بريده وهمياً: اشتراط رمزٍ عليه يُقفل التطبيق في وجهه بلا مخرج
     const { requireEmailVerification, smtpConfigured, shouldRequireEmailVerification } = await getEmailVerificationRequirement();
-    if (shouldRequireEmailVerification && !user.isEmailVerified) {
+    if (shouldRequireEmailVerification && !user.isEmailVerified && user.role !== 'delivery_driver') {
       let emailSent = false;
       if (smtpConfigured) {
         const emailService = require('../services/emailService').default;

@@ -36,6 +36,9 @@ interface DeliveryOrder {
   couponCode?: string;
   isPaid: boolean;
   paymentMethod: string;
+  paymentCollectedAt?: string | null;
+  depositAmount?: number | string | null;
+  depositPaidAt?: string | null;
   createdAt: string;
   notes?: string;
   restaurantName: string;
@@ -44,6 +47,20 @@ interface DeliveryOrder {
   restaurantLng?: number;
   estimatedDeliveryTime?: string;
 }
+
+/** النقد وشام كاش يُقبضان عند الباب، والخادم يرفض الإكمال قبل تسجيلهما */
+const needsCollection = (o: DeliveryOrder): boolean =>
+  !o.isPaid && !o.paymentCollectedAt && (o.paymentMethod === 'cash' || o.paymentMethod === 'sham_cash');
+
+/** ما يقبضه السائق: الإجمالي ناقصاً عربوناً دُفع مسبقاً */
+const amountDue = (o: DeliveryOrder): number =>
+  Math.max(0, Number(o.total) - (o.depositPaidAt ? Number(o.depositAmount) || 0 : 0));
+
+/** المعرّف نفسه الذي يستعمله عميل الواجهة: الرسالة الواحدة لا تظهر مرّتين */
+const showError = (error: any, fallback: string): void => {
+  const text = error?.response?.data?.error || fallback;
+  toast.error(text, { id: text });
+};
 
 interface Rating {
   stars: number;
@@ -62,6 +79,7 @@ const DriverDashboard: React.FC = () => {
   const [rating, setRating] = useState<Rating>({ stars: 0, comment: '' });
   const [selectedOrderForRating, setSelectedOrderForRating] = useState<DeliveryOrder | null>(null);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [collecting, setCollecting] = useState(false);
   const [selectedPaymentOrder, setSelectedPaymentOrder] = useState<DeliveryOrder | null>(null);
 
   const locationInterval = useRef<NodeJS.Timeout>();
@@ -81,7 +99,7 @@ const DriverDashboard: React.FC = () => {
 
   const fetchOrders = async () => {
     try {
-      const response = await api.get('/delivery/driver/orders');
+      const response = await api.get<DeliveryOrder[]>('/delivery/driver/orders');
       setOrders(response);
     } catch (error) {
       console.error('Error fetching orders:', error);
@@ -126,6 +144,17 @@ const DriverDashboard: React.FC = () => {
   };
 
   const updateOrderStatus = async (orderId: string, status: string) => {
+    const target = orders.find(o => o.id === orderId);
+    if (status === 'delivered' && target && needsCollection(target)) {
+      setSelectedOrder(null);
+      setSelectedPaymentOrder(target);
+      setShowPaymentModal(true);
+      return;
+    }
+    await sendStatus(orderId, status);
+  };
+
+  const sendStatus = async (orderId: string, status: string) => {
     try {
       await api.patch(`/delivery/orders/${orderId}/status`, { status });
 
@@ -141,18 +170,26 @@ const DriverDashboard: React.FC = () => {
       toast.success(getStatusMessage(status));
       fetchOrders();
     } catch (error) {
-      toast.error('فشل تحديث الحالة');
+      showError(error, 'فشل تحديث الحالة');
     }
   };
 
-  const updatePaymentStatus = async (orderId: string, isPaid: boolean) => {
+  /** القبض ثم الإكمال: الأول يدخل تسوية التحصيل عند المحلّ، والثاني يشترطه */
+  const collectAndComplete = async (order: DeliveryOrder) => {
+    if (collecting) return;
+    setCollecting(true);
     try {
-      await api.patch(`/orders/${orderId}/payment`, { isPaid });
-      toast.success(isPaid ? 'تم تأكيد الدفع' : 'تم تحديث حالة الدفع');
+      await api.post(`/delivery/orders/${order.id}/confirm-payment`, {
+        paymentMethod: order.paymentMethod,
+        amountCollected: amountDue(order)
+      });
+      setOrders(prev => prev.map(o => (o.id === order.id ? { ...o, isPaid: true } : o)));
       setShowPaymentModal(false);
-      fetchOrders();
+      await sendStatus(order.id, 'delivered');
     } catch (error) {
-      toast.error('فشل تحديث حالة الدفع');
+      showError(error, 'فشل تسجيل المبلغ');
+    } finally {
+      setCollecting(false);
     }
   };
 
@@ -179,7 +216,8 @@ const DriverDashboard: React.FC = () => {
       toast.success('تم قبول الطلب');
       fetchOrders();
     } catch (error) {
-      toast.error('فشل قبول الطلب');
+      showError(error, 'فشل قبول الطلب');
+      fetchOrders();
     }
   };
 
@@ -629,18 +667,19 @@ const DriverDashboard: React.FC = () => {
             animate={{ scale: 1, opacity: 1 }}
             style={{ background: C.card, borderRadius: 16, maxWidth: 448, width: '100%', padding: 24, border: `1px solid ${C.border}` }}
           >
-            <h3 style={{ fontSize: 20, fontWeight: 700, color: C.text, marginTop: 0, marginBottom: 16 }}>تأكيد الدفع</h3>
+            <h3 style={{ fontSize: 20, fontWeight: 700, color: C.text, marginTop: 0, marginBottom: 16 }}>هل قبضت المبلغ؟</h3>
             <p style={{ color: C.muted, marginBottom: 16 }}>
               طلب <bdi>#{selectedPaymentOrder.orderNumber}</bdi>
               <br />
-              المبلغ: <span style={{ fontWeight: 700, color: C.accent }}>{selectedPaymentOrder.total} ل.س</span>
+              المبلغ: <span style={{ fontWeight: 700, color: C.accent }}>{amountDue(selectedPaymentOrder).toLocaleString('en-US')} ل.س</span>
             </p>
             <div style={{ display: 'flex', gap: 8 }}>
               <button
-                onClick={() => updatePaymentStatus(selectedPaymentOrder.id, true)}
+                onClick={() => collectAndComplete(selectedPaymentOrder)}
+                disabled={collecting}
                 style={{ flex: 1, background: C.accent, color: C.bg, padding: '8px 0', borderRadius: 12, border: 'none', cursor: 'pointer', fontWeight: 700, fontFamily: 'Cairo, sans-serif' }}
               >
-                تأكيد الدفع
+                {collecting ? 'جارٍ الحفظ…' : 'قبضته وسلّمت'}
               </button>
               <button
                 onClick={() => setShowPaymentModal(false)}
@@ -736,29 +775,22 @@ const DriverDashboard: React.FC = () => {
                       <span>طريقة الدفع:</span>
                       <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                         {getPaymentIcon(selectedOrder.paymentMethod)}
-                        {selectedOrder.paymentMethod === 'cash' ? 'كاش' : 'بطاقة'}
+                        {selectedOrder.paymentMethod === 'cash' ? 'كاش' : selectedOrder.paymentMethod === 'sham_cash' ? 'شام كاش' : 'بطاقة'}
                       </span>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: C.text }}>
                       <span>حالة الدفع:</span>
-                      <button
-                        onClick={() => {
-                          setSelectedPaymentOrder(selectedOrder);
-                          setShowPaymentModal(true);
-                          setSelectedOrder(null);
-                        }}
+                      <span
                         style={{
                           padding: '2px 8px',
                           borderRadius: 20,
                           fontSize: 11,
-                          border: 'none',
-                          cursor: 'pointer',
                           background: selectedOrder.isPaid ? 'rgba(var(--c-accent), 0.15)' : 'rgba(251,146,60,0.15)',
                           color: selectedOrder.isPaid ? C.accent : C.orange
                         }}
                       >
-                        {selectedOrder.isPaid ? 'مدفوع' : 'غير مدفوع - اضغط للتحديث'}
-                      </button>
+                        {selectedOrder.isPaid ? 'مدفوع' : 'غير مدفوع'}
+                      </span>
                     </div>
                   </div>
                 </div>
