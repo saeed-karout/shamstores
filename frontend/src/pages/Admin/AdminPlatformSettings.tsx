@@ -13,6 +13,7 @@ import AuthenticationSettings from '../../components/admin/AuthenticationSetting
 import ExchangeRateCard from '@/components/admin/ExchangeRateCard';
 import SnowEffectCard from '@/components/admin/SnowEffectCard';
 import SupportSettingsCard from '@/components/admin/SupportSettingsCard';
+import DriverContactsCard from '@/components/admin/DriverContactsCard';
 
 const C = {
   bg: 'rgb(var(--c-bg))', card: 'rgb(var(--c-card))', surf: 'rgb(var(--c-surf))', accent: 'rgb(var(--c-accent))',
@@ -32,7 +33,7 @@ interface Setting {
 /** لها بطاقاتٌ أو نموذجٌ خاصّ: لو ظهرت في القائمة أيضاً لكان للقيمة الواحدة حقلان */
 const OWN_FORM = new Set([
   'snow_enabled', 'maintenance_mode', 'maintenance_message', 'maintenance_message_en',
-  'usd_exchange_rate', 'support_whatsapp', 'support_tutorial_videos',
+  'usd_exchange_rate', 'support_whatsapp', 'support_tutorial_videos', 'driver_support_contacts',
   // تقييمٌ لا يأتي من مشترين حقيقيين لا يُنشر، فلا حقل له
   'schema_org_rating_value', 'schema_org_rating_count',
   'allow_registration', 'require_email_verification', 'max_login_attempts', 'enable_firebase_auth',
@@ -235,6 +236,9 @@ const AdminPlatformSettings: React.FC = () => {
 
       {/* رقم واتساب الدعم ومقاطع مركز المساعدة — قائمةٌ لا تصلح حقلاً نصّياً */}
       <SupportSettingsCard colors={C} />
+
+      {/* الأرقام التي يراها السائق حين يضغط SOS */}
+      <DriverContactsCard colors={C} />
 
       <SnowEffectCard colors={C} />
 

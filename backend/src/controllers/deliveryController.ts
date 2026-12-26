@@ -16,6 +16,7 @@ import {
   parseCoordinates,
   recordDriverLocation
 } from '../services/driverTracking.service';
+import { readDriverContacts } from '../services/driverContacts.service';
 
 // ==================== دوال مساعدة ====================
 
@@ -94,6 +95,15 @@ export const sendNotificationToDriver = async (
 
 // ==================== قبول الطلب ====================
 
+/** «غير متصل» يعني لا يقبل طلباً، مهما كان ما يعرضه التطبيق الذي بيده */
+const rejectOffline = (res: Response): void => {
+  res.status(403).json({
+    success: false,
+    code: 'DRIVER_OFFLINE',
+    error: 'أنت غير متصل. ابدأ نوبتك أولاً ثم اقبل الطلب'
+  });
+};
+
 export const acceptOrder = async (
   req: AuthRequest,
   res: Response
@@ -130,8 +140,13 @@ export const acceptOrder = async (
     // نشاط السائق — لا يقبل طلب متجر لا يعمل عنده
     const me = await prisma.user.findUnique({
       where: { id: driverId },
-      select: { restaurantId: true, storeId: true, lastLocationLat: true, lastLocationLng: true }
+      select: { restaurantId: true, storeId: true, isOnline: true, lastLocationLat: true, lastLocationLng: true }
     });
+
+    if (!me?.isOnline) {
+      rejectOffline(res);
+      return;
+    }
 
     const businessScope: any = me?.restaurantId
       ? { restaurantId: me.restaurantId }
@@ -179,11 +194,16 @@ export const acceptOrder = async (
     // يمرّان كلاهما من فحص «طلب نشط» أعلاه قبل أن يُكتب أيٌّ منهما.
     const claimed = await withDeadlockRetry(() =>
       prisma.$transaction(async (tx: any) => {
-        await tx.user.update({ where: { id: driverId }, data: { updatedAt: new Date() } });
+        // والحضور يُفصل تحت القفل نفسه: من أنهى نوبته في هذه اللحظة لا يخرج بطلب
+        const present = await tx.user.updateMany({
+          where: { id: driverId, isActive: true, isOnline: true },
+          data: { updatedAt: new Date() }
+        });
+        if (present.count === 0) return { count: 0, busy: false, offline: true };
         const busy = await tx.order.count({
           where: { assignedDriverId: driverId, status: 'delivering' }
         });
-        if (busy > 0) return { count: 0, busy: true };
+        if (busy > 0) return { count: 0, busy: true, offline: false };
         const result = await tx.order.updateMany({
           where: {
             id: orderId,
@@ -196,9 +216,14 @@ export const acceptOrder = async (
             driverAcceptedAt: new Date()
           }
         });
-        return { count: result.count, busy: false };
+        return { count: result.count, busy: false, offline: false };
       }, { isolationLevel: 'ReadCommitted' })
     );
+
+    if (claimed.offline) {
+      rejectOffline(res);
+      return;
+    }
 
     if (claimed.busy) {
       const mine = await prisma.order.count({
@@ -1333,8 +1358,17 @@ export const getDriverOrders = async (
     // نشاط السائق — به نعرف أي طلبات غير معيَّنة يحقّ له رؤيتها
     const me = await prisma.user.findUnique({
       where: { id: driverId },
-      select: { restaurantId: true, storeId: true, lastLocationLat: true, lastLocationLng: true }
+      select: { restaurantId: true, storeId: true, isOnline: true, lastLocationLat: true, lastLocationLng: true }
     });
+
+    // خارج النوبة لا تُعرض عليه طلبات. رحلته الجارية وحدها تبقى: البضاعة في
+    // يده، وإخفاؤها يقطعه عن الزبون. و`waiting` عددُ ما عُيّن له وينتظره.
+    const isOnline = me?.isOnline === true;
+    const waiting = isOnline
+      ? 0
+      : await prisma.order.count({
+          where: { assignedDriverId: driverId, status: { in: ['pending', 'preparing', 'ready'] } }
+        });
 
     const businessScope: any = me?.restaurantId
       ? { restaurantId: me.restaurantId }
@@ -1343,7 +1377,7 @@ export const getDriverOrders = async (
       : null;
 
     const orders = await prisma.order.findMany({
-      where: {
+      where: !isOnline ? { assignedDriverId: driverId, status: 'delivering' } : {
         OR: [
           {
             assignedDriverId: driverId,
@@ -1419,7 +1453,8 @@ export const getDriverOrders = async (
         ...shapeDriverOrder(order),
         /** طلبٌ من البركة: لم يُعيَّن بعد، ويقبله السائق فيصير له */
         isAvailable: order.assignedDriverId === null
-      }))
+      })),
+      meta: { isOnline, waiting }
     });
   } catch (error) {
     console.error('Error fetching driver orders:', error);
@@ -1960,7 +1995,8 @@ export const getSupportContact = async (
     //
     // والأهمّ: أقرب من يساعد السائق هو **المحلّ الذي يعمل عنده**، وكان
     // غائباً عن القائمة كلّياً.
-    const [platformSettings, me] = await Promise.all([
+    const [supportContacts, platformSettings, me] = await Promise.all([
+      readDriverContacts(),
       prisma.platformSetting.findFirst(),
       prisma.user.findUnique({
         where: { id: driverId },
@@ -1984,7 +2020,12 @@ export const getSupportContact = async (
       if (store) business = store;
     }
 
-    const contacts: Array<Record<string, unknown>> = [];
+    // أرقام الدعم التي يحدّدها مدير المنصّة من لوحته — أوّل ما يراه السائق
+    const contacts: Array<Record<string, unknown>> = supportContacts.map((contact, index) => ({
+      key: `support_${index + 1}`,
+      ...contact,
+      priority: 0
+    }));
 
     if (business?.phone) {
       contacts.push({
@@ -1997,7 +2038,8 @@ export const getSupportContact = async (
       });
     }
 
-    if (platformSettings?.contactPhone) {
+    // الرقم القديم يبقى ما لم يُدخل المدير أرقاماً
+    if (supportContacts.length === 0 && platformSettings?.contactPhone) {
       contacts.push({
         key: 'platform',
         label: 'دعم شام ستورز',
@@ -2020,8 +2062,8 @@ export const getSupportContact = async (
       data: {
         contacts,
         // تبقى للتوافق مع أي نسخة قديمة من التطبيق
-        phone: business?.phone || platformSettings?.contactPhone || null,
-        whatsapp: business?.whatsapp || platformSettings?.contactWhatsapp || null,
+        phone: business?.phone || supportContacts[0]?.phone || platformSettings?.contactPhone || null,
+        whatsapp: business?.whatsapp || supportContacts[0]?.whatsapp || platformSettings?.contactWhatsapp || null,
         email: platformSettings?.contactEmail || null,
         businessName: business?.name || null
       }
