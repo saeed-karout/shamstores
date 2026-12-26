@@ -16,7 +16,7 @@ import {
 } from '../controllers/orderController';
 import { authenticate, authorizeOwner, authorize, requireStaffPermission } from '../middleware/auth';
 import { checkPlanFeature } from '../middleware/checkPlan';
-import { rateOrder } from '../controllers/deliveryController';
+import { rateOrder, updateDeliveryStatus } from '../controllers/deliveryController';
 import { getReviewableItems, submitReview, getReviewableByLink, submitReviewByLink } from '../controllers/productReviewController';
 import rateLimit from 'express-rate-limit';
 import { exportOrders } from '../controllers/orderCsvController';
@@ -173,7 +173,11 @@ router.patch(
   '/delivery/:orderId/status',
   authenticate,
   authorize(['delivery_driver', 'owner', 'super_admin']),
-  updateDeliveryOrderStatus
+  // السائق يمرّ من القبول والإكمال وشروطهما: كان هذا الباب يتجاوز الحضور
+  // و«طلبٌ واحد في كل مرّة» والتحصيل قبل التسليم
+  (req: any, res) => req.user?.role === 'delivery_driver'
+    ? updateDeliveryStatus(req, res)
+    : updateDeliveryOrderStatus(req, res)
 );
 
 

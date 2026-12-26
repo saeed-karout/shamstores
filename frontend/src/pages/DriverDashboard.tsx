@@ -82,11 +82,16 @@ const DriverDashboard: React.FC = () => {
   const [collecting, setCollecting] = useState(false);
   const [selectedPaymentOrder, setSelectedPaymentOrder] = useState<DeliveryOrder | null>(null);
 
+  /** `null`: لم تُعرف بعد. الخادم لا يعرض طلباً ولا يقبله لغير المتصل */
+  const [online, setOnline] = useState<boolean | null>(null);
+  const [switching, setSwitching] = useState(false);
+
   const locationInterval = useRef<NodeJS.Timeout>();
   const mapRef = useRef<HTMLIFrameElement>(null);
 
   useEffect(() => {
     fetchOrders();
+    fetchOnline();
     startLocationTracking();
 
     const refreshInterval = setInterval(fetchOrders, 30000);
@@ -107,6 +112,31 @@ const DriverDashboard: React.FC = () => {
     } finally {
       setLoading(false);
       setRefreshing(false);
+    }
+  };
+
+  const fetchOnline = async () => {
+    try {
+      const data = await api.get<{ isOnline: boolean }>('/delivery/driver/availability');
+      setOnline(data.isOnline === true);
+    } catch (error) {
+      console.error('Error fetching availability:', error);
+    }
+  };
+
+  const toggleOnline = async () => {
+    if (switching) return;
+    const next = !online;
+    setSwitching(true);
+    try {
+      await api.post(next ? '/delivery/driver/online' : '/delivery/driver/offline', {});
+      setOnline(next);
+      toast.success(next ? 'بدأت نوبتك. تصلك الطلبات الآن' : 'انتهت نوبتك');
+      await fetchOrders();
+    } catch (error) {
+      showError(error, 'فشل تغيير حالتك');
+    } finally {
+      setSwitching(false);
     }
   };
 
@@ -317,12 +347,21 @@ const DriverDashboard: React.FC = () => {
               </div>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              {currentLocation && (
-                <div style={{ background: 'rgba(var(--c-accent), 0.1)', borderRadius: 8, padding: '4px 12px', fontSize: 13, display: 'flex', alignItems: 'center', gap: 4 }}>
-                  <div style={{ width: 8, height: 8, background: C.accent, borderRadius: '50%', animation: 'pulse 1.5s infinite' }}></div>
-                  <span>متصل</span>
-                </div>
-              )}
+              {/* كان يقول «متصل» لمجرّد أن المتصفّح أعطى الموقع */}
+              <button
+                role="switch"
+                aria-checked={online === true}
+                onClick={toggleOnline}
+                disabled={switching || online === null}
+                style={{
+                  background: online ? C.accent : 'rgba(var(--c-accent), 0.1)', color: online ? C.bg : C.text,
+                  border: 'none', borderRadius: 8, minHeight: 36, padding: '4px 12px', fontSize: 13, fontWeight: 700,
+                  fontFamily: 'inherit', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6
+                }}
+              >
+                <span style={{ width: 8, height: 8, background: online ? C.bg : C.muted, borderRadius: '50%' }} />
+                {switching || online === null ? 'لحظة…' : online ? 'متصل' : 'غير متصل'}
+              </button>
               <button
                 onClick={() => { setRefreshing(true); fetchOrders(); }}
                 disabled={refreshing}
@@ -410,8 +449,24 @@ const DriverDashboard: React.FC = () => {
         {activeOrders.length === 0 && completedOrders.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '64px 0', background: C.card, borderRadius: 16, border: `1px solid ${C.border}` }}>
             <IoCar style={{ fontSize: 64, color: C.muted, display: 'block', margin: '0 auto 16px' }} />
-            <p style={{ color: C.muted, fontSize: 18, margin: '0 0 8px' }}>لا توجد طلبات مخصصة لك حالياً</p>
-            <p style={{ fontSize: 13, color: C.muted, opacity: 0.7, margin: 0 }}>سيظهر هنا الطلبات عندما يتم تعيينك من قبل المطعم</p>
+            {online === false ? (
+              <>
+                <p style={{ color: C.text, fontSize: 18, margin: '0 0 8px' }}>أنت غير متصل</p>
+                <p style={{ fontSize: 13, color: C.muted, margin: '0 0 16px' }}>ابدأ نوبتك لتظهر لك الطلبات وتقبلها</p>
+                <button
+                  onClick={toggleOnline}
+                  disabled={switching}
+                  style={{ background: C.accent, color: C.bg, border: 'none', borderRadius: 10, padding: '12px 24px', fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer' }}
+                >
+                  {switching ? 'لحظة…' : 'ابدأ النوبة'}
+                </button>
+              </>
+            ) : (
+              <>
+                <p style={{ color: C.muted, fontSize: 18, margin: '0 0 8px' }}>لا توجد طلبات مخصصة لك حالياً</p>
+                <p style={{ fontSize: 13, color: C.muted, opacity: 0.7, margin: 0 }}>سيظهر هنا الطلبات عندما يتم تعيينك من قبل المطعم</p>
+              </>
+            )}
           </div>
         ) : (
           <>

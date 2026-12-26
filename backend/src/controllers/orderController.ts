@@ -1254,11 +1254,14 @@ export const getDeliveryOrdersForDriver = async (req: AuthRequest, res: Response
       return;
     }
 
+    // خارج النوبة لا يُعرض عليه إلا ما يوصله الآن
+    const me = await prisma.user.findUnique({ where: { id: driverId }, select: { isOnline: true } });
+
     const orders = await prisma.order.findMany({
       where: {
         assignedDriverId: driverId,
         orderType: 'delivery',
-        status: { in: ['ready', 'delivering'] }
+        status: { in: me?.isOnline ? ['ready', 'delivering'] : ['delivering'] }
       },
       orderBy: { estimatedDeliveryTime: 'asc' }
     });

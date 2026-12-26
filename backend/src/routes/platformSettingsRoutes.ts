@@ -19,6 +19,7 @@ import {
   updateExchangeRate
 } from '../controllers/platformSettingController';
 import { getPlatformEffects, updatePlatformEffects } from '../controllers/platformEffectsController';
+import { getDriverContacts, updateDriverContacts } from '../controllers/driverContactsController';
 
 const router = Router();
 
@@ -39,6 +40,10 @@ router.put('/exchange-rate', updateExchangeRate);
 
 // ثلج الشتاء — قبل `/:key` وإلا ابتلعه
 router.put('/effects', updatePlatformEffects);
+
+// أرقام الدعم في زرّ SOS عند السائقين
+router.get('/driver-contacts', getDriverContacts);
+router.put('/driver-contacts', updateDriverContacts);
 
 // وضع الصيانة (للسوبر أدمن)
 router.post('/maintenance-mode/toggle', toggleMaintenanceMode);
